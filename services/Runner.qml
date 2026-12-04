@@ -47,11 +47,7 @@ Singleton {
         // LÖVE stays open on its error screen, in the way of the editor: close it
         if (isGame) stop()
         if (!error?.file) return
-        if (nvim) {
-            const path = error.file.replace(/'/g, "''")
-            Quickshell.execDetached(["nvim", "--server", nvim, "--remote-send",
-                `<C-\\><C-N><Cmd>execute 'edit +${error.line} ' . fnameescape('${path}')<CR>`])
-        }
+        Nvim.open(nvim, error.file, error.line, 1)
         Hypr.focusTerminal(pids, zellij)
     }
     function dismiss() { errorShown = false }

@@ -43,6 +43,11 @@ Singleton {
         function onErrorShownChanged() { if (!Runner.errorShown) root.errorFocus = false }
     }
     readonly property bool expanded: hovered || pinned || peeking || dashboard
+    // Close after an action that takes you elsewhere (go to a line, a terminal). Focusing a
+    // window moves the pointer there, and the island isn't always told it left: until the
+    // pointer really comes back, it doesn't count as hovered.
+    signal collapsed()
+    function collapse() { pinned = false; dashboard = false; errorFocus = false; collapsed() }
     Connections {
         target: Launcher
         function onOpenChanged() { if (Launcher.open) { root.dashboard = false; root.errorFocus = false } }

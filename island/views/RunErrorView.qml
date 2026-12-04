@@ -18,13 +18,13 @@ View {
     property int sel: 2                  // Dismiss, Restart, Go to line
     readonly property int count: v.err?.file ? 3 : 2
     onKbdChanged: if (kbd) { sel = count - 1; keys.forceActiveFocus() }
-    function press(i) { [Runner.dismiss, Runner.restart, Runner.jump][i]() }
+    function press(i) { if (i === 2) IslandState.collapse(); [Runner.dismiss, Runner.restart, Runner.jump][i]() }
     function navKey(name) {
         if (!kbd) return false
         if (name === "h") sel = Math.max(0, sel - 1)
         else if (name === "l") sel = Math.min(count - 1, sel + 1)
         else if (name === "enter") press(sel)
-        else if (name === "g" && count === 3) Runner.jump()
+        else if (name === "g" && count === 3) { IslandState.collapse(); Runner.jump() }
         else if (name === "r") Runner.restart()
         else if (name === "esc" || name === "q") Runner.dismiss()
         else return false
@@ -96,7 +96,7 @@ View {
                 model: [
                     { label: "Dismiss", act: () => Runner.dismiss(), main: false },
                     { label: "Restart", act: () => Runner.restart(), main: false },
-                    { label: "Go to line", act: () => Runner.jump(), main: true, needs: true }
+                    { label: "Go to line", act: () => { IslandState.collapse(); Runner.jump() }, main: true, needs: true }
                 ]
                 Rectangle {
                     required property var modelData

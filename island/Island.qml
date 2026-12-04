@@ -110,7 +110,9 @@ Item {
         HoverHandler {
             id: hover
             property bool counted: false
+            property bool blocked: false     // after collapse(), until the pointer moves in or out
             onHoveredChanged: {
+                blocked = false
                 if (hovered) {
                     hoverDelay.restart()
                 } else {
@@ -126,10 +128,18 @@ Item {
             id: hoverDelay
             interval: Config.hoverDelay
             onTriggered: {
-                if (hover.hovered && !hover.counted) {
+                if (hover.hovered && !hover.counted && !hover.blocked) {
                     hover.counted = true
                     IslandState.hoverCount += 1
                 }
+            }
+        }
+        Connections {
+            target: IslandState
+            function onCollapsed() {
+                hoverDelay.stop()
+                hover.blocked = true
+                if (hover.counted) { hover.counted = false; IslandState.hoverCount -= 1 }
             }
         }
         // Clicking the closed pill opens it and keeps it open (pinned) until you click again or

@@ -14,7 +14,7 @@ View {
     readonly property real restWidth: Math.max(Theme.idleWidth, restRow.implicitWidth + 32)
     readonly property bool hasClaude: Claude.state !== ""
     readonly property bool showClaude: hasClaude || Claude.hasUsage
-    readonly property real expandedWidth: hasMedia || showClaude || Countdown.active ? 360 : 300
+    readonly property real expandedWidth: hasMedia || showClaude || Countdown.active || Nvim.hasProblems ? 360 : 300
     wantW: expanded ? expandedWidth : restWidth
     wantH: expanded ? hoverCol.implicitHeight + 26 : Theme.restHeight
 
@@ -25,7 +25,7 @@ View {
         id: restRow
         anchors.horizontalCenter: parent.horizontalCenter
         y: (Theme.restHeight - height) / 2   // stays in the top strip while the pill grows
-        spacing: 5
+        spacing: 0                           // gaps live inside each piece, so hidden ones leave none
         opacity: v.expanded ? 0 : 1
         // Fade out at once when opening; when closing, wait for the big clock to fade first.
         Behavior on opacity {
@@ -35,13 +35,46 @@ View {
             }
         }
 
-        Label {
-            text: Qt.formatDateTime(clock.date, "ddd d MMM")
-            color: Qt.rgba(1, 1, 1, 0.8)
+        // With Neovim problems to show, just the time: the date slides away
+        Reveal {
+            shown: !Nvim.hasProblems
+            alignRight: true
+            anchors.verticalCenter: parent.verticalCenter
+            Label {
+                rightPadding: 5
+                text: Qt.formatDateTime(clock.date, "ddd d MMM")
+                color: Qt.rgba(1, 1, 1, 0.8)
+            }
         }
         Label {
+            id: restTime
+            anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(clock.date, "h:mm AP")
             font.weight: Font.DemiBold
+        }
+        // Neovim's errors and warnings, when it has any
+        Repeater {
+            model: [
+                { kind: "errors", icon: Theme.icons.diagError, color: Theme.red },
+                { kind: "warnings", icon: Theme.icons.diagWarn, color: Theme.yellow }
+            ]
+            Reveal {
+                id: badge
+                required property var modelData
+                readonly property int n: Nvim[modelData.kind]
+                property int lastN: 0               // keeps showing the count while fading out
+                onNChanged: if (n > 0) lastN = n
+                Component.onCompleted: lastN = n
+                shown: n > 0
+                anchors.verticalCenter: parent.verticalCenter
+                Row {
+                    height: restTime.implicitHeight  // the icon font is taller: don't push the row down
+                    leftPadding: 7
+                    spacing: 3
+                    Icon { height: parent.height; text: badge.modelData.icon; size: 13; color: badge.modelData.color }
+                    Label { height: parent.height; verticalAlignment: Text.AlignVCenter; text: badge.lastN; color: badge.modelData.color; font.weight: Font.DemiBold }
+                }
+            }
         }
     }
 
@@ -327,6 +360,91 @@ View {
             }
         }
 
+        // ---- Neovim diagnostics: counts, and the first few; click one to go to it ----
+        Rectangle {
+            id: diagCard
+            visible: Nvim.hasProblems
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            implicitHeight: diagCol.implicitHeight + 18
+            radius: 14
+            color: Theme.surface
+
+            ColumnLayout {
+                id: diagCol
+                anchors { fill: parent; margins: 9; leftMargin: 12; rightMargin: 10 }
+                spacing: 4
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 2
+                    spacing: 10
+                    Icon {
+                        text: Theme.icons.code
+                        size: 17
+                        color: Nvim.errors > 0 ? Theme.red : Theme.yellow
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Label {
+                            Layout.fillWidth: true
+                            text: Nvim.current?.project ?? ""
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: [Nvim.errors > 0 ? Nvim.errors + (Nvim.errors > 1 ? " errors" : " error") : "",
+                                   Nvim.warnings > 0 ? Nvim.warnings + (Nvim.warnings > 1 ? " warnings" : " warning") : ""]
+                                  .filter(s => s).join(" · ") + "  ·  Neovim"
+                            color: Theme.fgDim
+                            font.pixelSize: Theme.fontSizeSmall
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+                Repeater {
+                    id: diagItems
+                    model: Nvim.items.slice(0, 3)
+                    Rectangle {
+                        id: diagRow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: diagText.implicitHeight + 8
+                        radius: 8
+                        color: diagMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.2)
+                        RowLayout {
+                            id: diagText
+                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
+                            spacing: 6
+                            Icon {
+                                text: diagRow.modelData.sev === "error" ? Theme.icons.diagError : Theme.icons.diagWarn
+                                size: 12
+                                color: diagRow.modelData.sev === "error" ? Theme.red : Theme.yellow
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: diagRow.modelData.rel.split("/").pop() + ":" + diagRow.modelData.line
+                                      + "  " + diagRow.modelData.msg
+                                color: Theme.fgDim
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSizeSmall
+                                elide: Text.ElideRight
+                            }
+                        }
+                        MouseArea {
+                            id: diagMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { IslandState.collapse(); Nvim.jump(diagRow.modelData) }
+                        }
+                    }
+                }
+            }
+        }
+
         // ---- scripts/run: the program, running or not, its last error, and what it printed ----
         Rectangle {
             id: gameCard
@@ -372,7 +490,7 @@ View {
                             visible: modelData === "jump" ? !!Runner.error?.file : modelData === "stop" ? Runner.running : true
                             icon: modelData === "jump" ? Theme.icons.code : modelData === "restart" ? Theme.icons.restart : Theme.icons.stop
                             iconSize: 15
-                            onClicked: modelData === "jump" ? Runner.jump() : modelData === "restart" ? Runner.restart() : Runner.stop()
+                            onClicked: modelData === "jump" ? (IslandState.collapse(), Runner.jump()) : modelData === "restart" ? Runner.restart() : Runner.stop()
                         }
                     }
                 }
@@ -530,7 +648,7 @@ View {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 enabled: v.hasClaude      // jump to the terminal only while Claude is working
-                onClicked: Claude.jump()
+                onClicked: { IslandState.collapse(); Claude.jump() }
             }
         }
     }
@@ -560,14 +678,19 @@ View {
             { item: timerBtns.itemAt(0), press: () => Countdown.add(60) },
             { item: timerBtns.itemAt(1), press: () => Countdown.toggle() },
             { item: timerBtns.itemAt(2), press: () => Countdown.cancel() }])
+        if (diagCard.visible)
+            for (let i = 0; i < diagItems.count; i++) {
+                const it = Nvim.items[i]
+                rows.push([{ item: diagItems.itemAt(i), press: () => { IslandState.collapse(); Nvim.jump(it) } }])
+            }
         if (gameCard.visible) {
             const g = []
-            if (Runner.error?.file) g.push({ item: gameBtns.itemAt(0), press: () => { IslandState.dashboard = false; Runner.jump() } })
+            if (Runner.error?.file) g.push({ item: gameBtns.itemAt(0), press: () => { IslandState.collapse(); Runner.jump() } })
             g.push({ item: gameBtns.itemAt(1), press: () => Runner.restart() })
             if (Runner.running) g.push({ item: gameBtns.itemAt(2), press: () => Runner.stop() })
             rows.push(g)
         }
-        if (v.hasClaude) rows.push([{ item: claudeCard, press: () => { IslandState.dashboard = false; Claude.jump() } }])
+        if (v.hasClaude) rows.push([{ item: claudeCard, press: () => { IslandState.collapse(); Claude.jump() } }])
         return rows
     }
     readonly property var navItem: navRows[navRow]?.[navCol] ?? null
