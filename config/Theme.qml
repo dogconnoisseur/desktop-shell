@@ -1,0 +1,67 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// Visual constants: colors, fonts, sizes, icons.
+Singleton {
+    // Layout
+    readonly property int windowHeight: 280   // room for the island to expand downward
+    readonly property int islandTop: 2
+    readonly property int restHeight: 24      // resting island height
+    readonly property int islandMaxRadius: 30
+    readonly property int idleWidth: 110
+    readonly property int mediaExtraWidth: 40   // playing pill = date/time pill + this
+    readonly property int mediaHeight: 30       // playing pill height
+    readonly property int dropWidth: 300      // focus pop-up when it drops down
+
+    // Colors (dark, Apple-ish)
+    readonly property color island: Qt.rgba(0, 0, 0, 0.5)   // translucent; blurred via hypr/shell.lua
+    readonly property color fg: "#f2f2f7"
+    readonly property color fgDim: "#8e8e93"
+    readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
+    readonly property color surface: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color accent: "#0a84ff"
+    readonly property color green: "#30d158"
+    readonly property color orange: "#ff9f0a"
+    readonly property color red: "#ff453a"
+    readonly property color yellow: "#ffd60a"
+
+    // Fonts
+    readonly property string font: "CaskaydiaCove Nerd Font Propo"   // proportional version of the terminal font
+    readonly property string iconFont: "CaskaydiaCove Nerd Font Propo"
+    readonly property int fontSize: 12
+    readonly property int fontSizeSmall: 10
+    readonly property int fontSizeLarge: 15
+
+    // Island spring
+    readonly property real spring: 3.2
+    readonly property real damping: 0.26
+    readonly property int fadeMs: 180
+
+    // Nerd Font (Material Design) glyphs
+    function g(cp) { return String.fromCodePoint(cp) }
+    readonly property var icons: ({
+        volHigh: g(0xF057E), volMid: g(0xF0580), volLow: g(0xF057F), volMute: g(0xF0581),
+        bright: g(0xF00E0), brightLow: g(0xF00DF),
+        wifi1: g(0xF091F), wifi2: g(0xF0922), wifi3: g(0xF0925), wifi4: g(0xF0928),
+        wifiOff: g(0xF092E), ethernet: g(0xF0200),
+        bat: [g(0xF007A), g(0xF007B), g(0xF007C), g(0xF007D), g(0xF007E),
+              g(0xF007F), g(0xF0080), g(0xF0081), g(0xF0082), g(0xF0079)],
+        batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
+        bell: g(0xF009A), bellOff: g(0xF009B),
+        play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
+        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156)
+    })
+
+    function volumeIcon(v, muted) {
+        if (muted || v <= 0.001) return icons.volMute
+        return v < 0.34 ? icons.volLow : v < 0.67 ? icons.volMid : icons.volHigh
+    }
+    function batteryIcon(pct, charging) {
+        if (charging) return icons.batCharging
+        return icons.bat[Math.max(0, Math.min(9, Math.ceil(pct / 10) - 1))]
+    }
+    function wifiIcon(strength) {
+        return strength > 75 ? icons.wifi4 : strength > 50 ? icons.wifi3 : strength > 25 ? icons.wifi2 : icons.wifi1
+    }
+}

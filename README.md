@@ -1,0 +1,35 @@
+# desktop_shell
+
+A Quickshell (QML) shell for Hyprland: an Apple-style "Dynamic Island" floating at the top center of the screen.
+
+The island shows, in order of priority:
+1. **Volume/brightness OSD**: a draggable slider when the value changes.
+2. **Notifications**: the shell is the notification daemon. Hover the island to see the full text and actions; click to pin it open.
+3. **Status events**: charger plugged/unplugged, low battery, network connect/disconnect, workspace switch.
+4. **Now playing**: album art and an equalizer; hover for the full player.
+5. **Idle**: a small pill. Hover it to see the time, date and notification count.
+
+## Run
+```sh
+sudo pacman -S quickshell
+pkill swaync; pkill dunst   # only one notification daemon at a time
+qs -p ~/Documents/Projects/desktop_shell  # live-reloads on save
+```
+For autostart, see `hypr/shell.lua`.
+
+## Layout
+- `shell.qml`: entry point, one `IslandWindow` per screen
+- `config/`: `Theme` (looks) and `Config` (timeouts, toggles)
+- `services/`: data singletons (Audio, Brightness, Media, Notifs, Battery, Network, Hypr) plus `IslandState`, which decides what the island shows
+- `island/`: the island window, the pill, and its views
+- `components/`: small reusable widgets
+
+## Test it
+```sh
+wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
+brightnessctl set 10%-
+notify-send -A ok=OK "Hello" "This is the island"
+notify-send -u critical "Critical" "Stays until dismissed"
+playerctl play-pause
+nmcli radio wifi off; sleep 3; nmcli radio wifi on
+```

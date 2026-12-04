@@ -1,0 +1,199 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Notifications
+import qs.config
+
+// Decides what the island shows. Priority: osd > notification > status > media > idle.
+Singleton {
+    id: root
+
+    // Ignore the burst of "changes" services report while starting up.
+    property bool armed: false
+    Timer { interval: 2500; running: true; onTriggered: root.armed = true }
+
+    readonly property string mode:
+        osdActive ? "osd"
+        : currentNotif ? "notification"
+        : currentStatus ? "status"
+        : Media.active ? "media"
+        : "idle"
+
+    // Hover expands; click pins open (cleared by clicking elsewhere).
+    property int hoverCount: 0
+    readonly property bool hovered: hoverCount > 0
+    property bool pinned: false
+    property bool peeking: false
+    readonly property bool expanded: hovered || pinned || peeking
+    onModeChanged: if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
+
+    // ---------- OSD ----------
+    property string osdKind: ""       // "volume" | "brightness"
+    property bool osdActive: false
+    Timer { id: osdTimer; interval: Config.osdTimeout; onTriggered: root.osdActive = false }
+
+    function showOsd(kind) {
+        if (!armed) return
+        osdKind = kind
+        osdActive = true
+        osdTimer.restart()
+    }
+    // Keep the OSD open while the user drags its slider.
+    function holdOsd() { if (osdActive) osdTimer.restart() }
+
+    // ---------- Notifications ----------
+    property var notifQueue: []
+    property Notification currentNotif: null
+    property int notifElapsed: 0
+
+    function pushNotif(n) {
+        if (!currentNotif) showNotif(n)
+        else notifQueue = notifQueue.concat([n])
+    }
+    function showNotif(n) {
+        currentNotif = n
+        notifElapsed = 0
+    }
+    function nextNotif() {
+        const q = notifQueue.filter(n => n)
+        const next = q.shift() ?? null
+        notifQueue = q
+        if (next) showNotif(next)
+        else currentNotif = null
+        if (!next) pinned = false
+    }
+    function dismissCurrent() {
+        const n = currentNotif
+        nextNotif()
+        n?.dismiss()
+    }
+    function invokeAction(action) {
+        const n = currentNotif
+        nextNotif()
+        action.invoke()
+        if (n && !n.resident) n.dismiss()
+    }
+
+    Connections {
+        target: root.currentNotif
+        function onClosed() { root.nextNotif() }
+    }
+
+    Timer {
+        interval: 100
+        repeat: true
+        running: root.currentNotif !== null
+        onTriggered: {
+            if (root.expanded || root.osdActive) return
+            if (root.currentNotif.urgency === NotificationUrgency.Critical) return
+            root.notifElapsed += interval
+            if (root.notifElapsed >= Config.notifTimeout) root.nextNotif()
+        }
+    }
+
+    // ---------- Status events ----------
+    // { key, icon, title, subtitle, color }
+    property var statusQueue: []
+    property var currentStatus: null
+    property int statusElapsed: 0
+
+    function pushStatus(ev) {
+        if (!armed) return
+        if (currentStatus && currentStatus.key === ev.key) {
+            currentStatus = ev               // replace in place (e.g. rapid workspace switching)
+            statusElapsed = 0
+        } else if (!currentStatus) {
+            currentStatus = ev
+            statusElapsed = 0
+        } else {
+            statusQueue = statusQueue.filter(e => e.key !== ev.key).concat([ev])
+        }
+    }
+    function nextStatus() {
+        const q = statusQueue.slice()
+        currentStatus = q.shift() ?? null
+        statusQueue = q
+        statusElapsed = 0
+    }
+
+    Timer {
+        interval: 100
+        repeat: true
+        running: root.currentStatus !== null
+        onTriggered: {
+            // Status only counts down while it's actually visible.
+            if (root.expanded || root.mode !== "status") return
+            root.statusElapsed += interval
+            const limit = root.currentStatus.key === "focus" ? Config.focusTimeout : Config.statusTimeout
+            if (root.statusElapsed >= limit) root.nextStatus()
+        }
+    }
+
+    // Debug: `qs ipc -p <shell dir> call island focus <appId> <title>`
+    IpcHandler {
+        target: "island"
+        function focus(appId: string, title: string): void { root.showFocus(appId, title, Hypr.focusedId) }
+        function workspace(id: int): void { Hypr.emptyWorkspaceFocused(id) }
+        // Open/close the hover view without a mouse.
+        function peek(open: bool): void { root.peeking = open }
+    }
+
+    function showFocus(appId, title, workspace) {
+        const entry = appId ? DesktopEntries.heuristicLookup(appId) : null
+        const name = entry?.name || appId || title
+        pushStatus({ key: "focus", icon: Theme.icons.grid, color: Theme.fg,
+                     image: entry?.icon ? Quickshell.iconPath(entry.icon, true) : "",
+                     title: name, subtitle: title !== name ? title : "", workspace: workspace ?? -1 })
+    }
+
+    // ---------- Wiring ----------
+    Connections {
+        target: Audio
+        function onChanged() { root.showOsd("volume") }
+    }
+    Connections {
+        target: Brightness
+        function onChanged() { root.showOsd("brightness") }
+    }
+    Connections {
+        target: Notifs
+        function onArrived(n) { root.pushNotif(n) }
+    }
+    Connections {
+        target: Battery
+        function onPlugged() {
+            root.pushStatus({ key: "power", icon: Theme.icons.batCharging, color: Theme.green,
+                              title: "Charging", subtitle: Battery.percent + "%" })
+        }
+        function onUnplugged() {
+            root.pushStatus({ key: "power", icon: Theme.batteryIcon(Battery.percent, false), color: Theme.fg,
+                              title: "On battery", subtitle: Battery.percent + "%" })
+        }
+        function onLow() {
+            root.pushStatus({ key: "lowbat", icon: Theme.icons.batAlert, color: Theme.red,
+                              title: "Low battery", subtitle: Battery.percent + "%" })
+        }
+    }
+    Connections {
+        target: Network
+        function onConnectedTo(type, name) {
+            root.pushStatus({ key: "net", color: Theme.accent,
+                              icon: type === "wifi" ? Theme.icons.wifi4 : Theme.icons.ethernet,
+                              title: "Connected", subtitle: name })
+        }
+        function onDisconnected(lastName) {
+            root.pushStatus({ key: "net", icon: Theme.icons.wifiOff, color: Theme.fgDim,
+                              title: "Disconnected", subtitle: lastName })
+        }
+    }
+    Connections {
+        target: Hypr
+        enabled: Config.showFocusEvents
+        function onFocusedAppChanged(appId, title, workspace) { root.showFocus(appId, title, workspace) }
+        function onEmptyWorkspaceFocused(id) {
+            root.pushStatus({ key: "focus", badge: String(id), image: "",
+                              title: "Empty workspace", subtitle: "" })
+        }
+    }
+}

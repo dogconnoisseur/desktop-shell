@@ -1,0 +1,206 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
+import qs.config
+import qs.services
+import qs.components
+
+View {
+    id: v
+    // Hover: clock, plus media controls whenever a player has a track (even paused).
+    readonly property bool hasMedia: Media.player !== null && Media.title !== ""
+    // Resting width (date + time); the playing-media pill matches it.
+    readonly property real restWidth: Math.max(Theme.idleWidth, restRow.implicitWidth + 32)
+    wantW: expanded ? (hasMedia ? 360 : 300) : restWidth
+    wantH: expanded ? hoverCol.implicitHeight + 26 : Theme.restHeight
+
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+
+    // ---- resting: date and time ----
+    Row {
+        id: restRow
+        anchors.centerIn: parent
+        spacing: 5
+        opacity: v.expanded ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+
+        Label {
+            text: Qt.formatDateTime(clock.date, "ddd d MMM")
+            color: Qt.rgba(1, 1, 1, 0.8)
+        }
+        Label {
+            text: Qt.formatDateTime(clock.date, "h:mm AP")
+            font.weight: Font.DemiBold
+        }
+    }
+
+    ColumnLayout {
+        id: hoverCol
+        anchors.top: parent.top
+        anchors.topMargin: 12
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        spacing: 2
+        opacity: v.expanded ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            text: Qt.formatDateTime(clock.date, "h:mm AP")
+            font.pixelSize: 30
+            font.weight: Font.DemiBold
+        }
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            color: Theme.fgDim
+            text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+        }
+
+        // Notification count; click to clear the history.
+        Rectangle {
+            visible: Notifs.count > 0
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 6
+            implicitWidth: notifRow.implicitWidth + 20
+            implicitHeight: 24
+            radius: 12
+            color: notifMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Theme.surface
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            Row {
+                id: notifRow
+                anchors.centerIn: parent
+                spacing: 6
+                Icon { size: 12; text: Theme.icons.bell }
+                Label {
+                    text: notifMouse.containsMouse
+                        ? "Clear all"
+                        : `${Notifs.count} notification${Notifs.count > 1 ? "s" : ""}`
+                    font.pixelSize: Theme.fontSizeSmall + 1
+                }
+            }
+            MouseArea {
+                id: notifMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Notifs.clearAll()
+            }
+        }
+
+        // ---- battery + wifi tiles ----
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 12
+            spacing: 8
+
+            Tile {
+                visible: Battery.available
+                icon: Theme.batteryIcon(Battery.percent, Battery.charging)
+                iconColor: Battery.charging ? Theme.green
+                         : Battery.percent <= Config.lowBattery ? Theme.red : Theme.fg
+                title: Battery.percent + "%"
+                subtitle: Battery.charging ? "Charging" : Battery.full ? "Full" : "On battery"
+                progress: Battery.percent / 100
+                progressColor: iconColor
+            }
+            Tile {
+                icon: Network.type === "ethernet" ? Theme.icons.ethernet
+                    : Network.type === "wifi" ? Theme.wifiIcon(Network.strength)
+                    : Theme.icons.wifiOff
+                iconColor: Network.connected ? Theme.accent : Theme.fgDim
+                title: Network.connected ? Network.name : "Offline"
+                subtitle: Network.type === "wifi" ? `Wi-Fi · ${Network.strength}%`
+                        : Network.type === "ethernet" ? "Ethernet" : "No connection"
+                progress: Network.type === "wifi" ? Network.strength / 100 : -1
+                progressColor: Theme.accent
+            }
+        }
+
+        // ---- media row ----
+        Rectangle {
+            visible: v.hasMedia
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            implicitHeight: mediaCol.implicitHeight + 16
+            radius: 14
+            color: Theme.surface
+
+            ColumnLayout {
+                id: mediaCol
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 6
+
+            RowLayout {
+                id: mediaRow
+                Layout.fillWidth: true
+                spacing: 10
+
+                ClippingRectangle {
+                    implicitWidth: 40
+                    implicitHeight: 40
+                    radius: 8
+                    color: Theme.surface
+                    Image {
+                        id: idleArt
+                        anchors.fill: parent
+                        source: Media.artUrl
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        sourceSize.width: 96
+                        sourceSize.height: 96
+                    }
+                    Icon {
+                        anchors.centerIn: parent
+                        visible: idleArt.status !== Image.Ready
+                        text: Theme.icons.music
+                        color: Theme.fgDim
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Label { Layout.fillWidth: true; text: Media.title; font.weight: Font.DemiBold }
+                    Label {
+                        Layout.fillWidth: true
+                        text: Media.artist || (Media.player?.identity ?? "")
+                        color: Theme.fgDim
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                }
+                IconButton { icon: Theme.icons.prev; iconSize: 16; onClicked: Media.previous() }
+                IconButton { icon: Media.playing ? Theme.icons.pause : Theme.icons.play; iconSize: 20; onClicked: Media.toggle() }
+                IconButton { icon: Theme.icons.next; iconSize: 16; onClicked: Media.next() }
+            }
+
+            // Seek bar
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                visible: Media.length > 0
+                spacing: 8
+                Label { text: v.fmt(Media.position); color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+                Track {
+                    Layout.fillWidth: true
+                    implicitHeight: 4
+                    value: Media.length > 0 ? Media.position / Media.length : 0
+                    interactive: Media.player?.canSeek ?? false
+                    onMoved: val => Media.seek(val)
+                }
+                Label { text: v.fmt(Media.length); color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+            }
+            }
+        }
+    }
+
+    function fmt(s) {
+        s = Math.max(0, Math.floor(s))
+        const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = String(s % 60).padStart(2, "0")
+        return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`
+    }
+}

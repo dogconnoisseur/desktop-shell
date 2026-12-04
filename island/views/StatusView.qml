@@ -1,0 +1,103 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Widgets
+import qs.config
+import qs.services
+import qs.components
+
+View {
+    id: v
+    readonly property var ev: IslandState.currentStatus
+    readonly property bool hasImage: (ev?.image ?? "") !== ""
+
+    // Focus changes drop down into a wider pill.
+    readonly property bool focusEvent: ev?.key === "focus"
+    wantW: focusEvent ? Theme.dropWidth : 290
+    wantH: focusEvent ? 56 : 34
+
+    // ---- regular status: one row ----
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 14
+        anchors.rightMargin: 16
+        spacing: 10
+        visible: !v.focusEvent
+
+        Icon { size: 16; text: v.ev?.icon ?? ""; color: v.ev?.color ?? Theme.fg }
+        Label {
+            Layout.maximumWidth: 150
+            text: v.ev?.title ?? ""
+            font.weight: Font.DemiBold
+        }
+        Item { Layout.fillWidth: true }
+        Label {
+            Layout.maximumWidth: 150
+            text: v.ev?.subtitle ?? ""
+            color: v.ev?.color ?? Theme.fgDim
+        }
+    }
+
+    // ---- focused program: icon + name, window title underneath ----
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        spacing: 10
+        visible: v.focusEvent
+
+        IconImage {
+            visible: v.hasImage
+            implicitSize: 26
+            source: v.ev?.image ?? ""
+        }
+        Icon {
+            visible: !v.hasImage && !v.ev?.badge
+            size: 22
+            text: v.ev?.icon ?? ""
+        }
+        // Number badge (empty workspace)
+        Rectangle {
+            visible: !!v.ev?.badge
+            implicitWidth: 28
+            implicitHeight: 28
+            radius: 8
+            color: Qt.rgba(1, 1, 1, 0.14)
+            Label {
+                anchors.centerIn: parent
+                text: v.ev?.badge ?? ""
+                font.pixelSize: 15
+                font.weight: Font.Bold
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+            Label {
+                Layout.fillWidth: true
+                text: v.ev?.title ?? ""
+                font.weight: Font.DemiBold
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: v.ev?.subtitle ?? ""
+                color: Theme.fgDim
+                font.pixelSize: Theme.fontSizeSmall
+            }
+        }
+        // Workspace number of the focused window
+        Rectangle {
+            visible: (v.ev?.workspace ?? -1) > 0
+            implicitWidth: 22
+            implicitHeight: 22
+            radius: 7
+            color: Qt.rgba(1, 1, 1, 0.14)
+            Label {
+                anchors.centerIn: parent
+                text: v.ev?.workspace ?? ""
+                font.pixelSize: 12
+                font.weight: Font.Bold
+            }
+        }
+    }
+}

@@ -1,0 +1,31 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.config
+
+// One window per screen holding the island. The window is tall so the island can
+// expand downward over windows; input passes through everywhere except the pill.
+PanelWindow {
+    id: win
+    required property var modelData
+    screen: modelData
+
+    anchors { top: true; left: true; right: true }
+    implicitHeight: Theme.windowHeight
+    // Reserve no space: windows go up to the top edge and the island floats over them.
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+
+    WlrLayershell.namespace: "deskshell"
+    WlrLayershell.layer: WlrLayer.Top
+
+    // Only the island takes input; everything else passes through.
+    mask: Region { item: island.hitbox }
+
+    Island {
+        id: island
+        window: win
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Theme.islandTop
+    }
+}

@@ -1,0 +1,121 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
+import Quickshell.Services.Notifications
+import qs.config
+import qs.services
+import qs.components
+
+View {
+    id: v
+    readonly property Notification n: IslandState.currentNotif
+    readonly property bool critical: n?.urgency === NotificationUrgency.Critical
+    readonly property int queued: IslandState.notifQueue.length
+
+    wantW: expanded ? 420 : 380
+    wantH: expanded ? Math.max(76, content.implicitHeight + 28) : 64
+
+    // Cache the last notification so content doesn't blank out while fading away.
+    property var shownN: null
+    onNChanged: if (n) shownN = n
+
+    RowLayout {
+        id: content
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 14
+        spacing: 12
+
+        // App icon or image
+        ClippingRectangle {
+            Layout.alignment: Qt.AlignTop
+            implicitWidth: 36
+            implicitHeight: 36
+            radius: 10
+            color: Theme.surface
+            Image {
+                id: notifImg
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                source: {
+                    const n = v.shownN
+                    if (!n) return ""
+                    if (n.image) return n.image
+                    if (n.appIcon) return n.appIcon.startsWith("/") || n.appIcon.includes("://")
+                        ? n.appIcon : Quickshell.iconPath(n.appIcon, true)
+                    return ""
+                }
+                visible: status === Image.Ready
+            }
+            Icon {
+                anchors.centerIn: parent
+                text: Theme.icons.bell
+                color: v.critical ? Theme.red : Theme.fgDim
+                visible: notifImg.status !== Image.Ready
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true
+                    text: v.shownN?.summary ?? ""
+                    font.weight: Font.DemiBold
+                    color: v.critical ? Theme.red : Theme.fg
+                }
+                Label {
+                    text: (v.shownN?.appName ?? "") + (v.queued > 0 ? `  +${v.queued}` : "")
+                    color: Theme.fgDim
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                text: v.shownN?.body ?? ""
+                textFormat: Text.StyledText
+                color: Theme.fgDim
+                wrapMode: v.expanded ? Text.Wrap : Text.NoWrap
+                maximumLineCount: v.expanded ? 6 : 1
+                visible: text !== ""
+                onLinkActivated: link => Qt.openUrlExternally(link)
+            }
+
+            // Actions (expanded only)
+            Flow {
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                spacing: 6
+                visible: v.expanded
+
+                Repeater {
+                    model: v.shownN?.actions ?? []
+                    Pill {
+                        required property NotificationAction modelData
+                        text: modelData.text
+                        onClicked: IslandState.invokeAction(modelData)
+                    }
+                }
+                Pill { text: "Dismiss"; onClicked: IslandState.dismissCurrent() }
+            }
+        }
+    }
+
+    component Pill: Rectangle {
+        id: pill
+        property alias text: lbl.text
+        signal clicked()
+        implicitWidth: lbl.implicitWidth + 22
+        implicitHeight: 26
+        radius: 13
+        color: ma.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Theme.surface
+        Label { id: lbl; anchors.centerIn: parent; font.pixelSize: Theme.fontSizeSmall + 1 }
+        MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: pill.clicked() }
+    }
+}
