@@ -7,11 +7,10 @@ Singleton {
     // Layout
     readonly property int windowHeight: 280   // room for the island to expand downward
     readonly property int islandTop: 2
-    readonly property int restHeight: 24      // resting island height
+    readonly property int restHeight: 30      // resting island height (date/time and playing pills)
     readonly property int islandMaxRadius: 30
     readonly property int idleWidth: 110
     readonly property int mediaExtraWidth: 40   // playing pill = date/time pill + this
-    readonly property int mediaHeight: 30       // playing pill height
     readonly property int dropWidth: 300      // focus pop-up when it drops down
 
     // Colors (dark, Apple-ish)

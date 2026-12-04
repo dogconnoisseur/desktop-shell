@@ -10,7 +10,7 @@ View {
     id: v
     property real restWidth: Theme.idleWidth   // set by Island to the date/time pill's width
     wantW: restWidth + Theme.mediaExtraWidth
-    wantH: Theme.mediaHeight
+    wantH: Theme.restHeight
 
     SystemClock { id: mediaClock; precision: SystemClock.Minutes }
 

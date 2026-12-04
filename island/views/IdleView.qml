@@ -10,7 +10,7 @@ View {
     id: v
     // Hover: clock, plus media controls whenever a player has a track (even paused).
     readonly property bool hasMedia: Media.player !== null && Media.title !== ""
-    // Resting width (date + time); the playing-media pill matches it.
+    // Resting width (date + time). The playing pill is this plus Theme.mediaExtraWidth.
     readonly property real restWidth: Math.max(Theme.idleWidth, restRow.implicitWidth + 32)
     wantW: expanded ? (hasMedia ? 360 : 300) : restWidth
     wantH: expanded ? hoverCol.implicitHeight + 26 : Theme.restHeight

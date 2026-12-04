@@ -137,6 +137,9 @@ Singleton {
         function workspace(id: int): void { Hypr.emptyWorkspaceFocused(id) }
         // Open/close the hover view without a mouse.
         function peek(open: bool): void { root.peeking = open }
+        // List the notification history: "id summary" per line.
+        function notifs(): string { return Notifs.list.map(n => `${n.id} ${n.summary}`).join("\n") }
+        function clearNotifs(): void { Notifs.clearAll() }
     }
 
     function showFocus(appId, title, workspace) {

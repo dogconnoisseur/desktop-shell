@@ -38,8 +38,6 @@ Item {
         height: root.current.wantH
         radius: Math.min(height / 2, Theme.islandMaxRadius)
         color: Theme.island
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.07)
         clip: true
 
         Behavior on width { SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
