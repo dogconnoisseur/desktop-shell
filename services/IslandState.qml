@@ -171,6 +171,10 @@ Singleton {
             root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
                               title: "Claude needs you", subtitle: project })
         }
+        function onUsageHigh(what, pct, resets) {
+            root.pushStatus({ key: "claude", icon: "✻", color: pct >= 95 ? Theme.red : Theme.orange,
+                              title: "Claude usage " + pct + "%", subtitle: resets ? "Resets " + resets : "" })
+        }
         function onFinished(project, seconds) {
             if (seconds >= 15)
                 root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),

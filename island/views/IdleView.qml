@@ -13,7 +13,8 @@ View {
     // Resting width (date + time). The playing pill is this plus Theme.mediaExtraWidth.
     readonly property real restWidth: Math.max(Theme.idleWidth, restRow.implicitWidth + 32)
     readonly property bool hasClaude: Claude.state !== ""
-    readonly property real expandedWidth: hasMedia || hasClaude ? 360 : 300
+    readonly property bool showClaude: hasClaude || Claude.hasUsage
+    readonly property real expandedWidth: hasMedia || showClaude ? 360 : 300
     wantW: expanded ? expandedWidth : restWidth
     wantH: expanded ? hoverCol.implicitHeight + 26 : Theme.restHeight
 
@@ -232,7 +233,7 @@ View {
 
         // ---- Claude Code: what it's doing, recent steps; click to jump to its terminal ----
         Rectangle {
-            visible: v.hasClaude
+            visible: v.showClaude
             Layout.fillWidth: true
             Layout.topMargin: 8
             implicitHeight: claudeCol.implicitHeight + 18
@@ -247,6 +248,7 @@ View {
                 spacing: 5
 
                 RowLayout {
+                    visible: v.hasClaude
                     Layout.fillWidth: true
                     spacing: 10
                     // Fixed box: the spinner's characters come from fonts of different heights,
@@ -286,7 +288,7 @@ View {
                     }
                 }
                 Repeater {
-                    model: Claude.recent
+                    model: v.hasClaude ? Claude.recent : []
                     Label {
                         required property string modelData
                         Layout.fillWidth: true
@@ -296,12 +298,71 @@ View {
                         font.pixelSize: Theme.fontSizeSmall
                     }
                 }
+
+                // Title when Claude isn't working (the status row above is hidden then)
+                Label {
+                    visible: !v.hasClaude
+                    text: "✻  Claude usage"
+                    color: Qt.lighter(Theme.accent, 1.45)
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.DemiBold
+                }
+                Repeater {
+                    model: [
+                        { name: "Session", pct: Claude.sessionPct, reset: Claude.sessionReset },
+                        { name: "Week", pct: Claude.weekPct, reset: Claude.weekReset }
+                    ]
+                    RowLayout {
+                        required property var modelData
+                        visible: modelData.pct >= 0
+                        Layout.fillWidth: true
+                        Layout.topMargin: v.hasClaude && index === 0 ? 4 : 0
+                        required property int index
+                        spacing: 8
+                        Label {
+                            Layout.preferredWidth: 52
+                            text: modelData.name
+                            color: Theme.fgDim
+                            font.pixelSize: Theme.fontSizeSmall
+                        }
+                        Track {
+                            Layout.fillWidth: true
+                            implicitHeight: 4
+                            interactive: false
+                            value: modelData.pct / 100
+                            fill: modelData.pct >= 95 ? Theme.red : modelData.pct >= 80 ? Theme.orange : Theme.accent
+                        }
+                        Label {
+                            text: Math.round(modelData.pct) + "%"
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: Font.DemiBold
+                        }
+                        // When the window resets
+                        Row {
+                            visible: modelData.reset > 0
+                            spacing: 3
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Theme.icons.resets
+                                size: 11
+                                color: Theme.fgDim
+                            }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Claude.resetText(modelData.reset)
+                                color: Theme.fgDim
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+                        }
+                    }
+                }
             }
             MouseArea {
                 id: claudeMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                enabled: v.hasClaude      // jump to the terminal only while Claude is working
                 onClicked: Claude.jump()
             }
         }

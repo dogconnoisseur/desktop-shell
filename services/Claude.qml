@@ -123,6 +123,44 @@ Singleton {
         }
     }
 
+    // ---- plan usage (from hooks/claude-statusline.py) ----
+    // -1 = unknown. Windows whose reset time has passed count as unknown.
+    property real now: Date.now()
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: { root.now = Date.now(); usageFile.reload() } }
+    property var usage: ({})
+    readonly property real sessionPct: live(usage.session) ? usage.session.pct : -1
+    readonly property real weekPct: live(usage.week) ? usage.week.pct : -1
+    readonly property real sessionReset: usage.session?.reset ?? 0
+    readonly property real weekReset: usage.week?.reset ?? 0
+    readonly property bool hasUsage: sessionPct >= 0 || weekPct >= 0
+    function live(w) { return !!w && w.pct !== undefined && (!w.reset || w.reset * 1000 > now) }
+
+    FileView {
+        id: usageFile
+        path: Quickshell.env("HOME") + "/.cache/deskshell/claude-usage.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.usage = JSON.parse(text()) } catch (e) {} }
+    }
+
+    // Heads-up when the session window crosses 80% and 95%
+    signal usageHigh(string what, int pct, string resets)
+    property int warned: 0
+    onSessionPctChanged: {
+        const level = sessionPct >= 95 ? 95 : sessionPct >= 80 ? 80 : 0
+        if (level > warned) usageHigh("session", Math.round(sessionPct), resetText(sessionReset, false))
+        warned = level
+    }
+
+    // "3:40 PM" for today, "Mon 9 AM" further out
+    function resetText(epoch, long) {
+        if (!epoch) return ""
+        const d = new Date(epoch * 1000)
+        const sameDay = d.toDateString() === new Date(now).toDateString()
+        return Qt.formatDateTime(d, sameDay ? "h:mm AP" : (long ? "ddd h AP" : "ddd h AP"))
+    }
+
     function fmt(s) {
         const m = Math.floor(s / 60)
         return m > 0 ? `${m}m ${s % 60}s` : `${s}s`
