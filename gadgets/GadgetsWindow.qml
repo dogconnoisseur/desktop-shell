@@ -63,7 +63,13 @@ PanelWindow {
     }
 
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === Quickshell.screens[0]?.name) ?? null
-    visible: Config.gadgets && (raised || (monitor?.activeWorkspace?.id ?? -1) !== Config.widgetWorkspace)
+    // Drawn only when they can be seen: in front (SUPER+G), or on a workspace with no windows
+    // to cover them. Elsewhere they'd sit hidden behind windows and still cost CPU every
+    // second (the clock), so they're switched off.
+    readonly property var workspace: monitor?.activeWorkspace ?? null
+    readonly property bool uncovered: !!workspace && workspace.id !== Config.widgetWorkspace
+                                      && (workspace.toplevels?.values?.length ?? 0) === 0
+    visible: Config.gadgets && (raised || uncovered)
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
