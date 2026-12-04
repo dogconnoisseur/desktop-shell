@@ -40,6 +40,8 @@ Item {
         color: Theme.island
         clip: true
 
+        // Hidden (instantly) while a screenshot is taken.
+        opacity: Screenshot.capturing ? 0 : 1
         Behavior on width { SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
         Behavior on height { SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
 

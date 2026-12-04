@@ -5,7 +5,7 @@ import qs.config
 Item {
     id: root
     property real value: 0           // 0..1
-    property color fill: Theme.fg
+    property color fill: Theme.accent
     property bool interactive: true
     signal moved(real value)
 

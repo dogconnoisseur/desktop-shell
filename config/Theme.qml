@@ -19,11 +19,12 @@ Singleton {
     readonly property color fgDim: "#8e8e93"
     readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
     readonly property color surface: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color accent: "#0a84ff"
+    readonly property color accent: "#8b6cf6"   // violet, matches the wallpaper
     readonly property color green: "#30d158"
     readonly property color orange: "#ff9f0a"
     readonly property color red: "#ff453a"
     readonly property color yellow: "#ffd60a"
+    readonly property color selection: accent      // desktop drag-select box
 
     // Fonts
     readonly property string font: "CaskaydiaCove Nerd Font Propo"   // proportional version of the terminal font
@@ -49,7 +50,7 @@ Singleton {
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
         bell: g(0xF009A), bellOff: g(0xF009B),
         play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
-        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156)
+        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C)
     })
 
     function volumeIcon(v, muted) {

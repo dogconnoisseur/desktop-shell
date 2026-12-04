@@ -125,7 +125,9 @@ Singleton {
             // Status only counts down while it's actually visible.
             if (root.expanded || root.mode !== "status") return
             root.statusElapsed += interval
-            const limit = root.currentStatus.key === "focus" ? Config.focusTimeout : Config.statusTimeout
+            const key = root.currentStatus.key
+            const limit = key === "focus" ? Config.focusTimeout
+                        : key === "shot" ? Config.shotTimeout : Config.statusTimeout
             if (root.statusElapsed >= limit) root.nextStatus()
         }
     }
@@ -140,6 +142,8 @@ Singleton {
         // List the notification history: "id summary" per line.
         function notifs(): string { return Notifs.list.map(n => `${n.id} ${n.summary}`).join("\n") }
         function clearNotifs(): void { Notifs.clearAll() }
+        // Show the charging pop-up without plugging in.
+        function charge(): void { root.showCharging() }
     }
 
     function showFocus(appId, title, workspace) {
@@ -148,6 +152,11 @@ Singleton {
         pushStatus({ key: "focus", icon: Theme.icons.grid, color: Theme.fg,
                      image: entry?.icon ? Quickshell.iconPath(entry.icon, true) : "",
                      title: name, subtitle: title !== name ? title : "", workspace: workspace ?? -1 })
+    }
+
+    function showCharging() {
+        pushStatus({ key: "charge", icon: Theme.icons.batCharging, color: Theme.green,
+                     title: "Charging", subtitle: Battery.percent + "%" })
     }
 
     // ---------- Wiring ----------
@@ -160,15 +169,19 @@ Singleton {
         function onChanged() { root.showOsd("brightness") }
     }
     Connections {
+        target: Screenshot
+        function onCaptured(path) {
+            root.pushStatus({ key: "shot", image: "file://" + path, path: path,
+                              title: "Screenshot", subtitle: "Copied · click to open" })
+        }
+    }
+    Connections {
         target: Notifs
         function onArrived(n) { root.pushNotif(n) }
     }
     Connections {
         target: Battery
-        function onPlugged() {
-            root.pushStatus({ key: "power", icon: Theme.icons.batCharging, color: Theme.green,
-                              title: "Charging", subtitle: Battery.percent + "%" })
-        }
+        function onPlugged() { root.showCharging() }
         function onUnplugged() {
             root.pushStatus({ key: "power", icon: Theme.batteryIcon(Battery.percent, false), color: Theme.fg,
                               title: "On battery", subtitle: Battery.percent + "%" })

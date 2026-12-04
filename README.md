@@ -22,6 +22,7 @@ For autostart, see `hypr/shell.lua`.
 - `config/`: `Theme` (looks) and `Config` (timeouts, toggles)
 - `services/`: data singletons (Audio, Brightness, Media, Notifs, Battery, Network, Hypr) plus `IslandState`, which decides what the island shows
 - `island/`: the island window, the pill, and its views
+- `desktop/`: a transparent layer above the wallpaper for click-and-drag selection on the empty desktop
 - `components/`: small reusable widgets
 
 ## Test it

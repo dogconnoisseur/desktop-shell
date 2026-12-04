@@ -31,7 +31,7 @@ View {
         Track {
             Layout.fillWidth: true
             value: v.value
-            fill: v.isVolume && Audio.muted ? Theme.fgDim : Theme.fg
+            fill: v.isVolume && Audio.muted ? Theme.fgDim : Theme.accent
             onMoved: val => {
                 if (v.isVolume) Audio.setVolume(val)
                 else Brightness.set(val)

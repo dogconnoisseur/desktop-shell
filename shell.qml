@@ -3,6 +3,8 @@
 import QtQuick
 import Quickshell
 import qs.island
+import qs.desktop
+import qs.cheatsheet
 
 ShellRoot {
     // One island window per monitor.
@@ -10,4 +12,13 @@ ShellRoot {
         model: Quickshell.screens
         IslandWindow {}
     }
+
+    // Click-and-drag selection box on the empty desktop.
+    Variants {
+        model: Quickshell.screens
+        DesktopWindow {}
+    }
+
+    // Shortcut cheat sheet (SUPER + /).
+    CheatSheet {}
 }

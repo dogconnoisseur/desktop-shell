@@ -59,11 +59,14 @@ View {
             text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
         }
 
-        // Notification count; click to clear the history.
-        Rectangle {
-            visible: Notifs.count > 0
+        // Notification count (click to clear) and a shortcuts button.
+        Row {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 6
+            spacing: 6
+
+        Rectangle {
+            visible: Notifs.count > 0
             implicitWidth: notifRow.implicitWidth + 20
             implicitHeight: 24
             radius: 12
@@ -89,6 +92,29 @@ View {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Notifs.clearAll()
             }
+        }
+
+        Rectangle {
+            implicitWidth: kbRow.implicitWidth + 20
+            implicitHeight: 24
+            radius: 12
+            color: kbMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Theme.surface
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Row {
+                id: kbRow
+                anchors.centerIn: parent
+                spacing: 6
+                Icon { size: 12; text: Theme.icons.keyboard }
+                Label { text: "Shortcuts"; font.pixelSize: Theme.fontSizeSmall + 1 }
+            }
+            MouseArea {
+                id: kbMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Shortcuts.open = true
+            }
+        }
         }
 
         // ---- battery + wifi tiles ----

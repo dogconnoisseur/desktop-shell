@@ -73,7 +73,7 @@ View {
                 width: 3
                 radius: 1.5
                 anchors.bottom: parent.bottom
-                color: Theme.fg
+                color: Theme.accent
                 height: 4
                 SequentialAnimation on height {
                     running: bars.playing

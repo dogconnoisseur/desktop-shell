@@ -12,8 +12,9 @@ View {
 
     // Focus changes drop down into a wider pill.
     readonly property bool focusEvent: ev?.key === "focus"
-    wantW: focusEvent ? Theme.dropWidth : 290
-    wantH: focusEvent ? 56 : 34
+    readonly property bool shotEvent: ev?.key === "shot"
+    wantW: shotEvent || focusEvent ? Theme.dropWidth : 290
+    wantH: shotEvent ? 76 : focusEvent ? 56 : 34
 
     // ---- regular status: one row ----
     RowLayout {
@@ -21,7 +22,7 @@ View {
         anchors.leftMargin: 14
         anchors.rightMargin: 16
         spacing: 10
-        visible: !v.focusEvent
+        visible: !v.focusEvent && !v.shotEvent
 
         Icon { size: 16; text: v.ev?.icon ?? ""; color: v.ev?.color ?? Theme.fg }
         Label {
@@ -98,6 +99,50 @@ View {
                 font.pixelSize: 12
                 font.weight: Font.Bold
             }
+        }
+    }
+
+    // ---- screenshot: thumbnail + text; click to open ----
+    RowLayout {
+        anchors.fill: parent
+        anchors.margins: 10
+        anchors.leftMargin: 12
+        spacing: 12
+        visible: v.shotEvent
+
+        ClippingRectangle {
+            implicitWidth: 96
+            implicitHeight: 54
+            radius: 8
+            color: Theme.surface
+            Image {
+                anchors.fill: parent
+                source: v.shotEvent ? v.ev.image : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                sourceSize.width: 240
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            Label { Layout.fillWidth: true; text: v.ev?.title ?? ""; font.weight: Font.DemiBold }
+            Label {
+                Layout.fillWidth: true
+                text: v.ev?.subtitle ?? ""
+                color: Theme.fgDim
+                font.pixelSize: Theme.fontSizeSmall
+            }
+        }
+    }
+    MouseArea {
+        anchors.fill: parent
+        visible: v.shotEvent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+            Screenshot.open(v.ev.path)
+            IslandState.nextStatus()
         }
     }
 }

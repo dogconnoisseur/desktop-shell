@@ -10,12 +10,12 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd(launch)
 end)
 
--- Frosted bar: blur behind the shell's layer surface, skipping transparent pixels.
+-- Frosted glass: blur behind the island and the shortcut cheat sheet, skipping transparent pixels.
 -- Wrapped in pcall so a wrong field name can't break the rest of the config.
 local ok, err = pcall(function()
 	hl.layer_rule({
 		name = "deskshell-blur",
-		match = { namespace = "^deskshell$" },
+		match = { namespace = "^deskshell(-shortcuts)?$" },
 		blur = true,
 		ignore_alpha = 0.01,
 	})
@@ -23,6 +23,16 @@ end)
 if not ok then
 	print("deskshell: layer rule failed: " .. tostring(err))
 end
+
+-- Screenshots (handled by the shell: saved to ~/Pictures/Screenshots and copied).
+local shot = "qs ipc -p " .. shellDir .. " call screenshot "
+hl.bind("Print", hl.dsp.exec_cmd(shot .. "region"))
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd(shot .. "region"))  -- SUPER+SHIFT+S is your scratchpad bind
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(shot .. "screen"))
+hl.bind("ALT + Print", hl.dsp.exec_cmd(shot .. "window"))
+
+-- Shortcut cheat sheet.
+hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shortcuts toggle"))
 
 -- Restart the shell.
 hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd("pkill -x qs; " .. launch))

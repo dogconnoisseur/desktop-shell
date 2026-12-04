@@ -8,6 +8,7 @@ Singleton {
     readonly property int notifTimeout: 5000
     readonly property int statusTimeout: 2500
     readonly property int focusTimeout: 1200      // window/workspace switch pop-up
+    readonly property int shotTimeout: 4000       // screenshot preview
     readonly property int mediaLinger: 4000       // keep showing paused media for this long
     readonly property int lowBattery: 15          // percent
     readonly property bool showFocusEvents: true
