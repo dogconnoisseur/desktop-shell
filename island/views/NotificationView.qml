@@ -40,6 +40,9 @@ View {
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                // Decode at thumbnail size: a screenshot's notification image is the whole screen
+                sourceSize.width: 72
+                sourceSize.height: 72
                 source: {
                     const n = v.shownN
                     if (!n) return ""

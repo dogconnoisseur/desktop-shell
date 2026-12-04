@@ -19,8 +19,9 @@ Item {
         : (mode === "media" || mode === "claude" || mode === "timer") && expanded ? "idle" : mode
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
-        notification: notifView, status: statusView, launcher: launcherView, mirror: mirrorView,
-        recording: recordingView, timer: timerView, runerror: runErrorView, claude: claudeView, approval: approvalView
+        notification: notifView, status: statusView, launcher: launcherView.item, mirror: mirrorView.item,
+        recording: recordingView.item, timer: timerView.item, runerror: runErrorView.item, claude: claudeView,
+        approval: approvalView.item
     })[view] ?? idleView
 
     width: pill.width
@@ -157,12 +158,13 @@ Item {
         OsdView { id: osdView; shown: root.view === "osd"; expanded: root.expanded }
         NotificationView { id: notifView; shown: root.view === "notification"; expanded: root.expanded }
         StatusView { id: statusView; shown: root.view === "status"; expanded: root.expanded }
-        LauncherView { id: launcherView; shown: root.view === "launcher" }
-        MirrorView { id: mirrorView; shown: root.view === "mirror" }
-        RecordingView { id: recordingView; shown: root.view === "recording"; restWidth: idleView.restWidth }
-        RunErrorView { id: runErrorView; shown: root.view === "runerror" }
-        TimerView { id: timerView; shown: root.view === "timer"; restWidth: idleView.restWidth }
-        ApprovalView { id: approvalView; shown: root.view === "approval" }
+        // Rarely up: built only while shown
+        LazyView { id: launcherView; shown: root.view === "launcher"; sourceComponent: Component { LauncherView {} } }
+        LazyView { id: mirrorView; shown: root.view === "mirror"; sourceComponent: Component { MirrorView {} } }
+        LazyView { id: recordingView; shown: root.view === "recording"; sourceComponent: Component { RecordingView { restWidth: idleView.restWidth } } }
+        LazyView { id: runErrorView; shown: root.view === "runerror"; sourceComponent: Component { RunErrorView {} } }
+        LazyView { id: timerView; shown: root.view === "timer"; sourceComponent: Component { TimerView { restWidth: idleView.restWidth } } }
+        LazyView { id: approvalView; shown: root.view === "approval"; sourceComponent: Component { ApprovalView {} } }
         ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
     }
 }

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "emoji.js" as Emoji
 
 // Search that opens inside the island (SUPER+Space).
@@ -74,6 +75,8 @@ Singleton {
           action: () => Recorder.start("screen") },
         { id: "rec-area", name: "Record area", desc: "Pick an area to record", words: ["record area", "record region"], icon: "record",
           action: () => Recorder.start("region") },
+        { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
+          action: () => { Shortcuts.open = true } },
         { id: "lock", name: "Lock", desc: "Lock the screen", words: ["lock"], icon: "lock",
           run: ["sh", "-c", "pidof hyprlock || hyprlock"] },
         { id: "sleep", name: "Sleep", desc: "Suspend (locks first)", words: ["sleep", "suspend"], icon: "sleep",
@@ -132,6 +135,8 @@ Singleton {
         function toggle(): void { root.toggle() }
         // Open with text already typed (handy for scripts and testing).
         function search(text: string): void { if (!root.open) root.show(); root.typed(text) }
+        // Press Enter on the selected result.
+        function activate(): void { if (root.open) root.activate() }
         function clipboard(): void { root.openWith(">") }
         function emoji(): void { root.openWith(":") }
         function windows(): void { root.openWith("/") }

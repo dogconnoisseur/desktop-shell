@@ -100,8 +100,10 @@ View {
             text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
         }
 
-        // Notification count (click to clear) and a shortcuts button.
+        // Notification count (click to clear). The shortcuts are on SUPER+/ (or "shortcuts" in
+        // the launcher).
         Row {
+            visible: Notifs.count > 0
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 6
             spacing: 6
@@ -136,28 +138,6 @@ View {
             }
         }
 
-        Rectangle {
-            id: kbChip
-            implicitWidth: kbRow.implicitWidth + 20
-            implicitHeight: 24
-            radius: 12
-            color: kbMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Theme.surface
-            Behavior on color { ColorAnimation { duration: 120 } }
-            Row {
-                id: kbRow
-                anchors.centerIn: parent
-                spacing: 6
-                Icon { size: 12; text: Theme.icons.keyboard }
-                Label { text: "Shortcuts"; font.pixelSize: Theme.fontSizeSmall + 1 }
-            }
-            MouseArea {
-                id: kbMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Shortcuts.open = true
-            }
-        }
         }
 
         // ---- battery + wifi tiles ----
@@ -672,14 +652,13 @@ View {
     property int navCol: 0
     readonly property var navRows: {
         const rows = []
-        const chips = []
-        if (Notifs.count > 0) chips.push({ item: notifChip, press: () => Notifs.clearAll() })
-        chips.push({ item: kbChip, press: () => { IslandState.dashboard = false; Shortcuts.open = true } })
-        rows.push(chips)
+        if (Notifs.count > 0) rows.push([{ item: notifChip, press: () => Notifs.clearAll() }])
+        rows.media = rows.length
         if (v.hasMedia) rows.push([
             { item: prevBtn, press: () => Media.previous() },
             { item: playBtn, press: () => Media.toggle() },
             { item: nextBtn, press: () => Media.next() }])
+        rows.timer = rows.length
         if (Countdown.active) rows.push([
             { item: timerBtns.itemAt(0), press: () => Countdown.add(60) },
             { item: timerBtns.itemAt(1), press: () => Countdown.toggle() },
@@ -707,14 +686,14 @@ View {
             navRow = Math.max(0, Math.min(navRows.length - 1, navRow + dRow))
             navCol = Math.min(navCol, navRows[navRow].length - 1)
         } else {
-            navCol = Math.max(0, Math.min(navRows[navRow].length - 1, navCol + dCol))
+            navCol = Math.max(0, Math.min((navRows[navRow]?.length ?? 1) - 1, navCol + dCol))
         }
     }
     onKbdChanged: if (kbd) {
-        // Start on the row with the most to do: timer, then media, then the chips
-        const want = Countdown.active ? (v.hasMedia ? 2 : 1) : v.hasMedia ? 1 : 0
-        navRow = Math.min(want, navRows.length - 1)
-        navCol = navRow > 0 && navRows[navRow].length === 3 ? 1 : 0
+        // Start on the row with the most to do: timer, then media, then the top
+        const want = Countdown.active ? navRows.timer : v.hasMedia ? navRows.media : 0
+        navRow = Math.max(0, Math.min(want, navRows.length - 1))
+        navCol = navRows[navRow]?.length === 3 ? 1 : 0    // media/timer: the middle button
         keys.forceActiveFocus()
     }
     onNavRowsChanged: { navRow = Math.min(navRow, Math.max(0, navRows.length - 1)); navMove(0, 0) }

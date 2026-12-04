@@ -13,7 +13,7 @@ The island shows, in order of priority:
 ```sh
 sudo pacman -S quickshell
 pkill swaync; pkill dunst   # only one notification daemon at a time
-qs -p ~/Documents/Projects/desktop_shell  # live-reloads on save
+~/Documents/Projects/desktop_shell/scripts/start   # qs -p <dir>, minus huge pages; live-reloads on save
 ```
 For autostart, see `hypr/shell.lua`.
 

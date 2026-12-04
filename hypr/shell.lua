@@ -3,7 +3,8 @@
 --   dofile(os.getenv("HOME") .. "/Documents/Projects/desktop_shell/hypr/shell.lua")
 
 local shellDir = os.getenv("HOME") .. "/Documents/Projects/desktop_shell"
-local launch = "qs -p " .. shellDir
+-- scripts/start turns off transparent huge pages for the shell (~40% less memory), then runs qs
+local launch = shellDir .. "/scripts/start"
 
 -- Start once per session (not on every config reload).
 hl.on("hyprland.start", function()
