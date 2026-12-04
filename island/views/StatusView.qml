@@ -12,7 +12,7 @@ View {
 
     // Focus changes drop down into a wider pill.
     readonly property bool focusEvent: ev?.key === "focus"
-    readonly property bool shotEvent: ev?.key === "shot"
+    readonly property bool shotEvent: ev?.key === "shot" || ev?.key === "rec"   // image preview + click to open
     wantW: shotEvent || focusEvent ? Theme.dropWidth : 290
     wantH: shotEvent ? 76 : focusEvent ? 56 : 34
 

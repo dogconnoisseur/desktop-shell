@@ -34,6 +34,11 @@ hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd(shot .. "region"))  -- SUPER+SHIFT+
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd(shot .. "screen"))
 hl.bind("ALT + Print", hl.dsp.exec_cmd(shot .. "window"))
 
+-- Screen recording (press again to stop). Saved to ~/Videos/Recordings.
+local rec = "qs ipc -p " .. shellDir .. " call recorder "
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(rec .. "region"))
+hl.bind("SUPER + CTRL + R", hl.dsp.exec_cmd(rec .. "screen"))
+
 -- Launcher in the island.
 hl.bind("SUPER + space", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher toggle"))
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher clipboard"))

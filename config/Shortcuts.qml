@@ -47,11 +47,13 @@ Singleton {
             { keys: ["SUPER", "S"], text: "Toggle scratchpad" },
             { keys: ["SUPER", "SHIFT", "S"], text: "Move window to scratchpad" },
         ]},
-        { title: "Screenshots", items: [
+        { title: "Screenshots & recording", items: [
             { keys: ["Print"], text: "Region" },
             { keys: ["SUPER", "SHIFT", "P"], text: "Region" },
             { keys: ["SHIFT", "Print"], text: "Whole screen" },
             { keys: ["ALT", "Print"], text: "Current window" },
+            { keys: ["SUPER", "SHIFT", "R"], text: "Record area (again to stop)" },
+            { keys: ["SUPER", "CTRL", "R"], text: "Record screen (again to stop)" },
         ]},
         { title: "Media & hardware", items: [
             { keys: ["Volume keys"], text: "Volume up / down / mute" },

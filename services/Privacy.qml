@@ -17,7 +17,8 @@ Singleton {
     PwObjectTracker { objects: root.micStreams }
 
     readonly property var micApps: {
-        const names = micStreams.map(n => n.properties?.["application.name"] || n.description || n.name || "An app")
+        // Streams capturing speaker output (screen recorders, visualizers) aren't the microphone.
+        const names = micStreams.filter(n => String(n.properties?.["stream.capture.sink"]) !== "true").map(n => n.properties?.["application.name"] || n.description || n.name || "An app")
         return [...new Set(names)].filter(n => !ignoredMicApps.includes(n.toLowerCase()))
     }
     readonly property bool mic: micApps.length > 0

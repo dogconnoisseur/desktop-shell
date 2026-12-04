@@ -19,6 +19,7 @@ Singleton {
         : osdActive ? "osd"
         : currentNotif ? "notification"
         : currentStatus ? "status"
+        : Recorder.recording ? "recording"
         : Media.active ? "media"
         : "idle"
 
@@ -129,7 +130,7 @@ Singleton {
             root.statusElapsed += interval
             const key = root.currentStatus.key
             const limit = key === "focus" ? Config.focusTimeout
-                        : key === "shot" ? Config.shotTimeout : Config.statusTimeout
+                        : key === "shot" || key === "rec" ? Config.shotTimeout : Config.statusTimeout
             if (root.statusElapsed >= limit) root.nextStatus()
         }
     }
@@ -162,6 +163,13 @@ Singleton {
     }
 
     // ---------- Wiring ----------
+    Connections {
+        target: Recorder
+        function onSaved(path, seconds) {
+            root.pushStatus({ key: "rec", image: "file://" + Recorder.thumbPath + "?" + Date.now(), path: path,
+                              title: "Recording saved", subtitle: Recorder.fmt(seconds) + "  ·  click to open" })
+        }
+    }
     // Announce when an app starts using the mic or camera (the dots beside the pill stay on).
     Connections {
         target: Privacy

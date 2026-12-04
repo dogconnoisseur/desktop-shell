@@ -66,6 +66,10 @@ Singleton {
 
     // ---- power commands ----
     readonly property var commands: [
+        { id: "rec-screen", name: "Record screen", desc: "Screen recording · click the island to stop", words: ["record", "record screen", "screen record"], icon: "record",
+          action: () => Recorder.start("screen") },
+        { id: "rec-area", name: "Record area", desc: "Pick an area to record", words: ["record area", "record region"], icon: "record",
+          action: () => Recorder.start("region") },
         { id: "lock", name: "Lock", desc: "Lock the screen", words: ["lock"], icon: "lock",
           run: ["sh", "-c", "pidof hyprlock || hyprlock"] },
         { id: "sleep", name: "Sleep", desc: "Suspend (locks first)", words: ["sleep", "suspend"], icon: "sleep",
@@ -264,7 +268,8 @@ Singleton {
             const c = item.cmd
             if (c.confirm && confirming !== c.id) { confirming = c.id; return }   // ask once more
             close()
-            if (c.dispatch) Hypr.dispatch(c.dispatch)
+            if (c.action) Qt.callLater(c.action)   // after the launcher has closed
+            else if (c.dispatch) Hypr.dispatch(c.dispatch)
             else Quickshell.execDetached(c.run)
             return
         } else if (item.kind === "emoji") {
