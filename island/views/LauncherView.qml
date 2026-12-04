@@ -48,7 +48,7 @@ View {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.text === ""
-                text: "Search apps or calculate…"
+                text: "Search"
                 color: Theme.fgDim
                 font.pixelSize: 16
             }
@@ -60,6 +60,10 @@ View {
             Keys.onDownPressed: Launcher.move(1)
             Keys.onTabPressed: Launcher.move(1)
             Keys.onBacktabPressed: Launcher.move(-1)
+            Keys.onDeletePressed: event => {
+                if (Launcher.mode === "clip" && input.cursorPosition === input.text.length) Launcher.removeSelected()
+                else event.accepted = false
+            }
         }
     }
 
@@ -82,6 +86,10 @@ View {
                 required property var modelData
                 required property int index
                 readonly property bool isCalc: modelData.kind === "calc"
+                readonly property bool isApp: modelData.kind === "app"
+                readonly property bool isClip: modelData.kind === "clip"
+                readonly property bool isEmoji: modelData.kind === "emoji"
+                readonly property bool isImage: isClip && modelData.clip.text.startsWith("[[ binary data")
                 readonly property bool current: index === Launcher.selected
 
                 width: parent.width
@@ -99,7 +107,7 @@ View {
                     Item {
                         implicitWidth: 26
                         implicitHeight: 26
-                        readonly property string iconSrc: row.isCalc ? "" : Quickshell.iconPath(row.modelData.app.icon ?? "", true)
+                        readonly property string iconSrc: row.isApp ? Quickshell.iconPath(row.modelData.app.icon ?? "", true) : ""
                         IconImage {
                             anchors.fill: parent
                             visible: parent.iconSrc !== ""
@@ -108,8 +116,8 @@ View {
                         // App without an icon in your theme
                         Icon {
                             anchors.centerIn: parent
-                            visible: !row.isCalc && parent.iconSrc === ""
-                            text: Theme.icons.app
+                            visible: !row.isCalc && !row.isEmoji && parent.iconSrc === ""
+                            text: row.isImage ? Theme.icons.image : row.isClip ? Theme.icons.clipboard : Theme.icons.app
                             size: 20
                             color: Theme.fgDim
                         }
@@ -120,16 +128,35 @@ View {
                             color: Qt.alpha(Theme.accent, 0.3)
                             Label { anchors.centerIn: parent; text: "="; font.pixelSize: 16; font.weight: Font.Bold }
                         }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: row.isEmoji
+                            text: row.isEmoji ? row.modelData.char : ""
+                            font.family: Theme.emojiFont
+                            font.pixelSize: 21
+                        }
                     }
 
                     Label {
-                        text: row.isCalc ? row.modelData.value : row.modelData.app.name
+                        // Takes the spare width when there's no description, so it stays left-aligned
+                        Layout.fillWidth: subtitle.text === ""
+                        Layout.maximumWidth: subtitle.text === "" ? 2000 : 380
+                        text: row.isCalc ? row.modelData.value
+                            : row.isClip ? (row.isImage ? "Image" : row.modelData.clip.text.replace(/\s+/g, " ").trim())
+                            : row.isEmoji ? row.modelData.name
+                            : row.modelData.app.name
                         font.pixelSize: row.isCalc ? 16 : Theme.fontSize + 1
-                        font.weight: row.current ? Font.DemiBold : Font.Normal
+                        font.weight: row.current && !row.isClip ? Font.DemiBold : Font.Normal
                     }
                     Label {
+                        id: subtitle
                         Layout.fillWidth: true
+                        // An emoticon hint like "xd" never gets squeezed out by a long name
+                        Layout.minimumWidth: row.isEmoji ? implicitWidth : 0
+                        visible: text !== ""
                         text: row.isCalc ? "Enter to copy"
+                            : row.isClip ? (row.isImage ? row.modelData.clip.text.replace(/^\[\[ binary data |\]\]$/g, "") : "")
+                            : row.isEmoji ? (row.modelData.alias ?? "")
                             : (row.modelData.app.genericName || row.modelData.app.comment || "")
                         color: Theme.fgDim
                         font.pixelSize: Theme.fontSizeSmall + 1

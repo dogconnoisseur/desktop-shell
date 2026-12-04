@@ -8,6 +8,9 @@ local launch = "qs -p " .. shellDir
 -- Start once per session (not on every config reload).
 hl.on("hyprland.start", function()
 	hl.exec_cmd(launch)
+	-- Record clipboard history (text and images) for the launcher's ">" mode.
+	hl.exec_cmd("wl-paste --type text --watch cliphist store")
+	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
 -- Frosted glass: blur behind the island, cheat sheet and widgets, skipping transparent pixels.
@@ -33,6 +36,8 @@ hl.bind("ALT + Print", hl.dsp.exec_cmd(shot .. "window"))
 
 -- Launcher in the island.
 hl.bind("SUPER + space", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher toggle"))
+hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher clipboard"))
+hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher emoji"))
 
 -- Shortcut cheat sheet.
 hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shortcuts toggle"))

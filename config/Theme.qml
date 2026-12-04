@@ -29,6 +29,7 @@ Singleton {
     // Fonts
     readonly property string font: "CaskaydiaCove Nerd Font Propo"   // proportional version of the terminal font
     readonly property string iconFont: "CaskaydiaCove Nerd Font Propo"
+    readonly property string emojiFont: "Twemoji"
     readonly property int fontSize: 12
     readonly property int fontSizeSmall: 10
     readonly property int fontSizeLarge: 15
@@ -50,7 +51,7 @@ Singleton {
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
         bell: g(0xF009A), bellOff: g(0xF009B),
         play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
-        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6)
+        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), image: g(0xF02E9)
     })
 
     function volumeIcon(v, muted) {
