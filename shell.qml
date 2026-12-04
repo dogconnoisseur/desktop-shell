@@ -5,6 +5,7 @@ import Quickshell
 import qs.island
 import qs.desktop
 import qs.cheatsheet
+import qs.widgets
 
 ShellRoot {
     // One island window per monitor.
@@ -17,6 +18,12 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         DesktopWindow {}
+    }
+
+    // Widgets on the widget workspace (Config.widgetWorkspace).
+    Variants {
+        model: Quickshell.screens
+        WidgetsWindow {}
     }
 
     // Shortcut cheat sheet (SUPER + /).

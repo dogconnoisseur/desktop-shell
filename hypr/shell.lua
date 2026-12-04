@@ -10,12 +10,12 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd(launch)
 end)
 
--- Frosted glass: blur behind the island and the shortcut cheat sheet, skipping transparent pixels.
+-- Frosted glass: blur behind the island, cheat sheet and widgets, skipping transparent pixels.
 -- Wrapped in pcall so a wrong field name can't break the rest of the config.
 local ok, err = pcall(function()
 	hl.layer_rule({
 		name = "deskshell-blur",
-		match = { namespace = "^deskshell(-shortcuts)?$" },
+		match = { namespace = "^deskshell(-shortcuts|-widgets)?$" },
 		blur = true,
 		ignore_alpha = 0.01,
 	})
