@@ -7,7 +7,6 @@ import qs.island
 import qs.desktop
 import qs.cheatsheet
 import qs.widgets
-import qs.gadgets
 
 ShellRoot {
     // One island window per monitor.
@@ -27,9 +26,6 @@ ShellRoot {
         model: Quickshell.screens
         WidgetsWindow {}
     }
-
-    // Desktop gadgets: clock, weather, slideshow, sticky note (main monitor).
-    GadgetsWindow {}
 
     // Shortcut cheat sheet (SUPER + /).
     CheatSheet {}
