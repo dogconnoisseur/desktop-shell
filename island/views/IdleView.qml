@@ -327,6 +327,76 @@ View {
             }
         }
 
+        // ---- LÖVE game: running or not, its last error, and what it printed ----
+        Rectangle {
+            id: gameCard
+            visible: Love.game !== "" && (Love.running || Love.error !== null || Love.lines.length > 0)
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            implicitHeight: gameCol.implicitHeight + 20
+            radius: 14
+            color: Theme.surface
+
+            ColumnLayout {
+                id: gameCol
+                anchors { fill: parent; margins: 10; leftMargin: 12; rightMargin: 10 }
+                spacing: 6
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Icon {
+                        text: Theme.icons.game
+                        size: 17
+                        color: Love.error ? Theme.red : Love.running ? Qt.lighter(Theme.accent, 1.45) : Theme.fgDim
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Label { Layout.fillWidth: true; text: Love.game; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Label {
+                            Layout.fillWidth: true
+                            text: Love.error ? "Crashed · " + (Love.error.rel ? Love.error.rel + ":" + Love.error.line : "Lua error")
+                                : Love.running ? "LÖVE · running" : "LÖVE · closed"
+                            color: Love.error ? Theme.red : Theme.fgDim
+                            font.pixelSize: Theme.fontSizeSmall
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Repeater {
+                        id: gameBtns
+                        // Go to the error (when there is one), restart, stop (while running)
+                        model: ["jump", "restart", "stop"]
+                        IconButton {
+                            required property string modelData
+                            visible: modelData === "jump" ? !!Love.error?.file : modelData === "stop" ? Love.running : true
+                            icon: modelData === "jump" ? Theme.icons.code : modelData === "restart" ? Theme.icons.restart : Theme.icons.stop
+                            iconSize: 15
+                            onClicked: modelData === "jump" ? Love.jump() : modelData === "restart" ? Love.restart() : Love.stop()
+                        }
+                    }
+                }
+                // The last few things it printed
+                Rectangle {
+                    visible: Love.lines.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: printed.implicitHeight + 10
+                    radius: 8
+                    color: Qt.rgba(0, 0, 0, 0.25)
+                    Text {
+                        id: printed
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
+                        text: Love.lines.slice(-4).join("\n")
+                        color: Theme.fgDim
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSizeSmall - 1
+                        elide: Text.ElideRight
+                        maximumLineCount: 4
+                    }
+                }
+            }
+        }
+
         // ---- Claude Code: what it's doing, recent steps; click to jump to its terminal ----
         Rectangle {
             id: claudeCard
@@ -490,6 +560,13 @@ View {
             { item: timerBtns.itemAt(0), press: () => Countdown.add(60) },
             { item: timerBtns.itemAt(1), press: () => Countdown.toggle() },
             { item: timerBtns.itemAt(2), press: () => Countdown.cancel() }])
+        if (gameCard.visible) {
+            const g = []
+            if (Love.error?.file) g.push({ item: gameBtns.itemAt(0), press: () => { IslandState.dashboard = false; Love.jump() } })
+            g.push({ item: gameBtns.itemAt(1), press: () => Love.restart() })
+            if (Love.running) g.push({ item: gameBtns.itemAt(2), press: () => Love.stop() })
+            rows.push(g)
+        }
         if (v.hasClaude) rows.push([{ item: claudeCard, press: () => { IslandState.dashboard = false; Claude.jump() } }])
         return rows
     }

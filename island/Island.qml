@@ -20,7 +20,7 @@ Item {
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView, mirror: mirrorView,
-        recording: recordingView, timer: timerView, claude: claudeView, approval: approvalView
+        recording: recordingView, timer: timerView, gameerror: gameErrorView, claude: claudeView, approval: approvalView
     })[view] ?? idleView
 
     width: pill.width
@@ -28,7 +28,7 @@ Item {
 
     // Clicking anywhere outside closes the launcher or mirror. The grab starts a moment after
     // opening: activating it in the same instant the island takes the keyboard clears it.
-    readonly property bool modal: Launcher.open || Mirror.open || IslandState.dashboard
+    readonly property bool modal: Launcher.open || Mirror.open || IslandState.keyboard
     property bool modalGrab: false
     onModalChanged: {
         modalGrab = false
@@ -38,7 +38,7 @@ Item {
     HyprlandFocusGrab {
         windows: [root.window]
         active: root.modalGrab
-        onCleared: { Launcher.close(); Mirror.close(); IslandState.dashboard = false }
+        onCleared: { Launcher.close(); Mirror.close(); IslandState.dashboard = false; IslandState.errorFocus = false }
     }
 
     // Privacy dots in a small capsule just right of the pill: violet = microphone, orchid = camera.
@@ -150,6 +150,7 @@ Item {
         LauncherView { id: launcherView; shown: root.view === "launcher" }
         MirrorView { id: mirrorView; shown: root.view === "mirror" }
         RecordingView { id: recordingView; shown: root.view === "recording"; restWidth: idleView.restWidth }
+        GameErrorView { id: gameErrorView; shown: root.view === "gameerror" }
         TimerView { id: timerView; shown: root.view === "timer"; restWidth: idleView.restWidth }
         ApprovalView { id: approvalView; shown: root.view === "approval" }
         ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }

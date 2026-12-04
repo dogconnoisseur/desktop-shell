@@ -20,6 +20,7 @@ Singleton {
         : osdActive ? "osd"
         : currentNotif ? "notification"
         : currentStatus ? "status"
+        : Love.errorShown ? "gameerror"
         : Recorder.recording ? "recording"
         : Countdown.active ? "timer"
         : Claude.state !== "" ? "claude"
@@ -33,11 +34,18 @@ Singleton {
     property bool peeking: false
     // SUPER+D: the dashboard opened from the keyboard (h/j/k/l to move, Enter to press, Esc to close)
     property bool dashboard: false
+    // SUPER+D while a game error is up: keyboard on the error pop-up instead
+    property bool errorFocus: false
+    readonly property bool keyboard: dashboard || errorFocus
     signal navKey(string name)
+    Connections {
+        target: Love
+        function onErrorShownChanged() { if (!Love.errorShown) root.errorFocus = false }
+    }
     readonly property bool expanded: hovered || pinned || peeking || dashboard
     Connections {
         target: Launcher
-        function onOpenChanged() { if (Launcher.open) root.dashboard = false }
+        function onOpenChanged() { if (Launcher.open) { root.dashboard = false; root.errorFocus = false } }
     }
     Connections {
         target: Mirror
@@ -158,7 +166,11 @@ Singleton {
         // Open/close the hover view without a mouse.
         function peek(open: bool): void { root.peeking = open }
         // Open/close the dashboard with keyboard focus (SUPER+D).
-        function dashboard(): void { root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open }
+        function dashboard(): void {
+            if (root.mode === "gameerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
+            root.errorFocus = false
+            root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open
+        }
         // Drive the open dashboard as the keys do: h, j, k, l, enter, esc
         function key(name: string): void { root.navKey(name) }
         // List the notification history: "id summary" per line.
@@ -214,7 +226,7 @@ Singleton {
         function onFinished(project, seconds) {
             if (seconds >= 15)
                 root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
-                                  title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: "Claude Code  ·  " + project })
+                                  title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: project })
         }
     }
     Connections {

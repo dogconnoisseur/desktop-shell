@@ -24,7 +24,7 @@ Singleton {
     readonly property string spark: state === "waiting" ? "✻" : frames[frame]
     Timer {
         running: root.state !== "" && root.state !== "waiting"
-        interval: 120
+        interval: 200
         repeat: true
         onTriggered: root.frame = (root.frame + 1) % root.frames.length
     }
@@ -115,23 +115,7 @@ Singleton {
     }
 
     // Focus the terminal window this session runs in (switching workspace if needed).
-    function jump() { findWindow.running = true }
-    Process {
-        id: findWindow
-        command: ["hyprctl", "clients", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const clients = JSON.parse(text)
-                    // The terminal is an ancestor of Claude Code, unless zellij sits in between:
-                    // its windows are titled "<session> | …"
-                    const win = clients.find(c => root.pids.includes(c.pid))
-                             ?? (root.zellij ? clients.find(c => c.title.startsWith(root.zellij + " ")) : undefined)
-                    if (win) Hypr.dispatch(`hl.dsp.focus({ window = "address:${win.address}" })`)
-                } catch (e) {}
-            }
-        }
-    }
+    function jump() { Hypr.focusTerminal(pids, zellij) }
 
     function wait(what) {
         const fresh = state !== "waiting"

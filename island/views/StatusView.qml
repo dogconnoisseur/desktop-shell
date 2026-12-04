@@ -13,7 +13,9 @@ View {
     // Focus changes drop down into a wider pill.
     readonly property bool focusEvent: ev?.key === "focus"
     readonly property bool shotEvent: ev?.key === "shot" || ev?.key === "rec"   // image preview + click to open
-    wantW: shotEvent || focusEvent ? Theme.dropWidth : 290
+    // A plain status is as wide as its text needs (290–460); longer text gets "…"
+    readonly property real textW: 14 + 16 + 10 + statusTitle.implicitWidth + 24 + statusSub.implicitWidth + 16
+    wantW: shotEvent || focusEvent ? Theme.dropWidth : Math.min(460, Math.max(290, textW))
     wantH: shotEvent ? 76 : focusEvent ? 56 : 34
 
     // ---- regular status: one row ----
@@ -26,15 +28,19 @@ View {
 
         Icon { size: 16; text: v.ev?.icon ?? ""; color: v.ev?.color ?? Theme.fg }
         Label {
-            Layout.maximumWidth: 150
+            id: statusTitle
+            Layout.maximumWidth: 230
             text: v.ev?.title ?? ""
             font.weight: Font.DemiBold
+            elide: Text.ElideRight
         }
         Item { Layout.fillWidth: true }
         Label {
-            Layout.maximumWidth: 150
+            id: statusSub
+            Layout.maximumWidth: 240
             text: v.ev?.subtitle ?? ""
             color: v.ev?.color ?? Theme.fgDim
+            elide: Text.ElideRight
         }
     }
 

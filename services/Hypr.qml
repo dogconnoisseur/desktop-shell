@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 
 // Thin wrapper over Quickshell.Hyprland. Your Hyprland uses the Lua config, so
 // dispatches are Lua expressions (same as `hyprctl dispatch 'hl.dsp.exit()'`).
@@ -48,5 +49,30 @@ Singleton {
     function isOccupied(id) {
         const ws = workspaces.find(w => w.id === id)
         return ws ? (ws.toplevels?.values?.length ?? 0) > 0 : false
+    }
+
+    // Focus the terminal window a program runs in: the window whose process is one of
+    // `pids` (the program's ancestors), or, under zellij (whose server isn't an ancestor),
+    // the window titled "<session> …".
+    function focusTerminal(pids, zellij) {
+        termFinder.pids = pids ?? []
+        termFinder.zellij = zellij ?? ""
+        termFinder.running = true
+    }
+    Process {
+        id: termFinder
+        property var pids: []
+        property string zellij: ""
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const clients = JSON.parse(text)
+                    const win = clients.find(c => termFinder.pids.includes(c.pid))
+                             ?? (termFinder.zellij ? clients.find(c => c.title.startsWith(termFinder.zellij + " ")) : undefined)
+                    if (win) root.dispatch(`hl.dsp.focus({ window = "address:${win.address}" })`)
+                } catch (e) {}
+            }
+        }
     }
 }
