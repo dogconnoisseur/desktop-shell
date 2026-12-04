@@ -70,6 +70,8 @@ Singleton {
           action: () => Recorder.start("screen") },
         { id: "rec-area", name: "Record area", desc: "Pick an area to record", words: ["record area", "record region"], icon: "record",
           action: () => Recorder.start("region") },
+        { id: "gadgets", name: "Show gadgets", desc: "Desktop gadgets to the front, and any you closed back", words: ["gadgets", "show gadgets", "widgets"], icon: "grid",
+          run: ["qs", "ipc", "-p", Quickshell.shellDir, "call", "gadgets", "show"] },
         { id: "lock", name: "Lock", desc: "Lock the screen", words: ["lock"], icon: "lock",
           run: ["sh", "-c", "pidof hyprlock || hyprlock"] },
         { id: "sleep", name: "Sleep", desc: "Suspend (locks first)", words: ["sleep", "suspend"], icon: "sleep",

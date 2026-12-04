@@ -43,6 +43,8 @@ hl.bind("SUPER + CTRL + R", hl.dsp.exec_cmd(rec .. "screen"))
 hl.bind("SUPER + space", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher toggle"))
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher clipboard"))
 hl.bind("SUPER + Tab", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher windows"))
+-- Desktop gadgets to the front (like Win+G on Windows 7); again or Esc to send them back.
+hl.bind("SUPER + G", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call gadgets toggle"))
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call mirror toggle"))
 hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher emoji"))
 

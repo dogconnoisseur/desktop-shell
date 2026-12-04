@@ -25,6 +25,7 @@ Singleton {
             { keys: ["SUPER", "SHIFT", "V"], text: "Clipboard history" },
             { keys: ["SUPER", "."], text: "Emoji picker" },
             { keys: ["SUPER", "C"], text: "Camera mirror" },
+            { keys: ["SUPER", "G"], text: "Desktop gadgets to the front" },
             { keys: ["SUPER", "Tab"], text: "Switch window" },
             { keys: ["SUPER", "L"], text: "Lock screen" },
             { keys: ["SUPER", "M"], text: "Exit Hyprland" },
