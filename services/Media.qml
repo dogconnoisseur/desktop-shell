@@ -27,7 +27,10 @@ Singleton {
     property bool lingering: false
     readonly property bool active: player !== null && title !== "" && (playing || lingering)
 
-    onPlayerChanged: if (player?.isPlaying) lastActive = player
+    onPlayerChanged: {
+        if (player?.isPlaying) lastActive = player
+        position = player?.position ?? 0      // read once even if paused (the timer only runs while playing)
+    }
     onPlayingChanged: {
         position = player?.position ?? 0
         if (playing) {

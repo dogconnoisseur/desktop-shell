@@ -15,11 +15,12 @@ Item {
     readonly property bool expanded: IslandState.expanded
     // Hovering the resting or playing pill opens the same dashboard
     // (clock, battery/Wi-Fi, media card), so `view` can differ from `mode`.
-    readonly property string view: (mode === "media" || mode === "claude") && expanded ? "idle" : mode
+    readonly property string view: IslandState.dashboard && mode !== "approval" ? "idle"
+        : (mode === "media" || mode === "claude" || mode === "timer") && expanded ? "idle" : mode
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView, mirror: mirrorView,
-        recording: recordingView, claude: claudeView, approval: approvalView
+        recording: recordingView, timer: timerView, claude: claudeView, approval: approvalView
     })[view] ?? idleView
 
     width: pill.width
@@ -27,7 +28,7 @@ Item {
 
     // Clicking anywhere outside closes the launcher or mirror. The grab starts a moment after
     // opening: activating it in the same instant the island takes the keyboard clears it.
-    readonly property bool modal: Launcher.open || Mirror.open
+    readonly property bool modal: Launcher.open || Mirror.open || IslandState.dashboard
     property bool modalGrab: false
     onModalChanged: {
         modalGrab = false
@@ -37,7 +38,7 @@ Item {
     HyprlandFocusGrab {
         windows: [root.window]
         active: root.modalGrab
-        onCleared: { Launcher.close(); Mirror.close() }
+        onCleared: { Launcher.close(); Mirror.close(); IslandState.dashboard = false }
     }
 
     // Privacy dots in a small capsule just right of the pill: violet = microphone, orchid = camera.
@@ -149,6 +150,7 @@ Item {
         LauncherView { id: launcherView; shown: root.view === "launcher" }
         MirrorView { id: mirrorView; shown: root.view === "mirror" }
         RecordingView { id: recordingView; shown: root.view === "recording"; restWidth: idleView.restWidth }
+        TimerView { id: timerView; shown: root.view === "timer"; restWidth: idleView.restWidth }
         ApprovalView { id: approvalView; shown: root.view === "approval" }
         ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
     }

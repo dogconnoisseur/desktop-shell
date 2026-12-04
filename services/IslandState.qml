@@ -21,6 +21,7 @@ Singleton {
         : currentNotif ? "notification"
         : currentStatus ? "status"
         : Recorder.recording ? "recording"
+        : Countdown.active ? "timer"
         : Claude.state !== "" ? "claude"
         : Media.active ? "media"
         : "idle"
@@ -30,7 +31,18 @@ Singleton {
     readonly property bool hovered: hoverCount > 0
     property bool pinned: false
     property bool peeking: false
-    readonly property bool expanded: hovered || pinned || peeking
+    // SUPER+D: the dashboard opened from the keyboard (h/j/k/l to move, Enter to press, Esc to close)
+    property bool dashboard: false
+    signal navKey(string name)
+    readonly property bool expanded: hovered || pinned || peeking || dashboard
+    Connections {
+        target: Launcher
+        function onOpenChanged() { if (Launcher.open) root.dashboard = false }
+    }
+    Connections {
+        target: Mirror
+        function onOpenChanged() { if (Mirror.open) root.dashboard = false }
+    }
     onModeChanged: if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
 
     // ---------- OSD ----------
@@ -131,7 +143,8 @@ Singleton {
             if (root.expanded || root.mode !== "status") return
             root.statusElapsed += interval
             const key = root.currentStatus.key
-            const limit = key === "focus" ? Config.focusTimeout
+            const limit = root.currentStatus.timeout ? root.currentStatus.timeout
+                        : key === "focus" ? Config.focusTimeout
                         : key === "shot" || key === "rec" ? Config.shotTimeout : Config.statusTimeout
             if (root.statusElapsed >= limit) root.nextStatus()
         }
@@ -144,6 +157,10 @@ Singleton {
         function workspace(id: int): void { Hypr.emptyWorkspaceFocused(id) }
         // Open/close the hover view without a mouse.
         function peek(open: bool): void { root.peeking = open }
+        // Open/close the dashboard with keyboard focus (SUPER+D).
+        function dashboard(): void { root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open }
+        // Drive the open dashboard as the keys do: h, j, k, l, enter, esc
+        function key(name: string): void { root.navKey(name) }
         // List the notification history: "id summary" per line.
         function notifs(): string { return Notifs.list.map(n => `${n.id} ${n.summary}`).join("\n") }
         function clearNotifs(): void { Notifs.clearAll() }
@@ -166,6 +183,17 @@ Singleton {
 
     // ---------- Wiring ----------
     // Claude Code: say when it needs you, and when a longer turn is done.
+    // Time's up (stays up a while, and rings)
+    Connections {
+        target: Countdown
+        function onDone(label, seconds) {
+            const next = Countdown.pomodoro ? Countdown.label + " · " + Countdown.describe(Countdown.total) : ""
+            root.pushStatus({ key: "timer", icon: Theme.icons.timer, color: Qt.lighter(Theme.accent, 1.35),
+                              title: Countdown.pomodoro ? label + " done" : "Time's up",
+                              subtitle: next ? "Next: " + next : label + "  ·  " + Countdown.describe(seconds),
+                              timeout: 10000 })
+        }
+    }
     Connections {
         target: Claude
         // While the island itself asks, a "needs you" pop-up would only repeat it

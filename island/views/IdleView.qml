@@ -14,7 +14,7 @@ View {
     readonly property real restWidth: Math.max(Theme.idleWidth, restRow.implicitWidth + 32)
     readonly property bool hasClaude: Claude.state !== ""
     readonly property bool showClaude: hasClaude || Claude.hasUsage
-    readonly property real expandedWidth: hasMedia || showClaude ? 360 : 300
+    readonly property real expandedWidth: hasMedia || showClaude || Countdown.active ? 360 : 300
     wantW: expanded ? expandedWidth : restWidth
     wantH: expanded ? hoverCol.implicitHeight + 26 : Theme.restHeight
 
@@ -74,6 +74,7 @@ View {
             spacing: 6
 
         Rectangle {
+            id: notifChip
             visible: Notifs.count > 0
             implicitWidth: notifRow.implicitWidth + 20
             implicitHeight: 24
@@ -103,6 +104,7 @@ View {
         }
 
         Rectangle {
+            id: kbChip
             implicitWidth: kbRow.implicitWidth + 20
             implicitHeight: 24
             radius: 12
@@ -206,9 +208,9 @@ View {
                         font.pixelSize: Theme.fontSizeSmall
                     }
                 }
-                IconButton { icon: Theme.icons.prev; iconSize: 16; onClicked: Media.previous() }
-                IconButton { icon: Media.playing ? Theme.icons.pause : Theme.icons.play; iconSize: 20; onClicked: Media.toggle() }
-                IconButton { icon: Theme.icons.next; iconSize: 16; onClicked: Media.next() }
+                IconButton { id: prevBtn; icon: Theme.icons.prev; iconSize: 16; onClicked: Media.previous() }
+                IconButton { id: playBtn; icon: Media.playing ? Theme.icons.pause : Theme.icons.play; iconSize: 20; onClicked: Media.toggle() }
+                IconButton { id: nextBtn; icon: Theme.icons.next; iconSize: 16; onClicked: Media.next() }
             }
 
             // Seek bar
@@ -231,8 +233,103 @@ View {
             }
         }
 
+        // ---- Timer: time left, progress, and controls ----
+        Rectangle {
+            visible: Countdown.active
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            implicitHeight: timerCol.implicitHeight + 22
+            radius: 14
+            color: Theme.surface
+
+            ColumnLayout {
+                id: timerCol
+                anchors { fill: parent; margins: 11; leftMargin: 14; rightMargin: 14 }
+                spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Icon {
+                        text: Theme.icons.timer
+                        size: 18
+                        color: Qt.lighter(Theme.accent, 1.45)
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Label { Layout.fillWidth: true; text: Countdown.label; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Label {
+                            Layout.fillWidth: true
+                            text: (Countdown.pomodoro ? "Pomodoro · round " + Countdown.round + "  ·  " : "")
+                                  + Countdown.describe(Countdown.total) + (Countdown.paused ? "  ·  paused" : "")
+                            color: Theme.fgDim
+                            font.pixelSize: Theme.fontSizeSmall
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Label {
+                        text: Countdown.clock(Countdown.left)
+                        font.pixelSize: 24
+                        font.weight: Font.DemiBold
+                        font.features: { "tnum": 1 }
+                    }
+                }
+                Track {
+                    Layout.fillWidth: true
+                    implicitHeight: 4
+                    interactive: false
+                    value: Countdown.progress
+                    fill: Qt.lighter(Theme.accent, 1.45)
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        // Fixed list; the pause button reads the state itself so it updates in place
+                        id: timerBtns
+                        model: ["add", "toggle", "cancel"]
+                        Rectangle {
+                            required property string modelData
+                            readonly property bool main: modelData === "toggle"
+                            Layout.fillWidth: true
+                            implicitHeight: 28
+                            radius: 14
+                            color: main ? (btn.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent)
+                                                  : (btn.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08))
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 5
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    size: 13
+                                    text: modelData === "add" ? Theme.icons.plus : modelData === "cancel" ? Theme.icons.stop
+                                        : Countdown.paused ? Theme.icons.play : Theme.icons.pause
+                                }
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    font.pixelSize: Theme.fontSizeSmall + 1
+                                    text: modelData === "add" ? "+1 min" : modelData === "cancel" ? "Cancel"
+                                        : Countdown.paused ? "Resume" : "Pause"
+                                }
+                            }
+                            MouseArea {
+                                id: btn
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: modelData === "add" ? Countdown.add(60)
+                                         : modelData === "cancel" ? Countdown.cancel() : Countdown.toggle()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ---- Claude Code: what it's doing, recent steps; click to jump to its terminal ----
         Rectangle {
+            id: claudeCard
             visible: v.showClaude
             Layout.fillWidth: true
             Layout.topMargin: 8
@@ -372,5 +469,92 @@ View {
         s = Math.max(0, Math.floor(s))
         const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = String(s % 60).padStart(2, "0")
         return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`
+    }
+
+    // ---- keyboard: SUPER+D opens this with focus; h/j/k/l (or arrows) move, Enter/Space
+    // presses, Esc or SUPER+D closes. Rows are rebuilt from what's showing. ----
+    readonly property bool kbd: IslandState.dashboard
+    property int navRow: 0
+    property int navCol: 0
+    readonly property var navRows: {
+        const rows = []
+        const chips = []
+        if (Notifs.count > 0) chips.push({ item: notifChip, press: () => Notifs.clearAll() })
+        chips.push({ item: kbChip, press: () => { IslandState.dashboard = false; Shortcuts.open = true } })
+        rows.push(chips)
+        if (v.hasMedia) rows.push([
+            { item: prevBtn, press: () => Media.previous() },
+            { item: playBtn, press: () => Media.toggle() },
+            { item: nextBtn, press: () => Media.next() }])
+        if (Countdown.active) rows.push([
+            { item: timerBtns.itemAt(0), press: () => Countdown.add(60) },
+            { item: timerBtns.itemAt(1), press: () => Countdown.toggle() },
+            { item: timerBtns.itemAt(2), press: () => Countdown.cancel() }])
+        if (v.hasClaude) rows.push([{ item: claudeCard, press: () => { IslandState.dashboard = false; Claude.jump() } }])
+        return rows
+    }
+    readonly property var navItem: navRows[navRow]?.[navCol] ?? null
+
+    function navMove(dRow, dCol) {
+        if (!navRows.length) return
+        if (dRow) {
+            navRow = Math.max(0, Math.min(navRows.length - 1, navRow + dRow))
+            navCol = Math.min(navCol, navRows[navRow].length - 1)
+        } else {
+            navCol = Math.max(0, Math.min(navRows[navRow].length - 1, navCol + dCol))
+        }
+    }
+    onKbdChanged: if (kbd) {
+        // Start on the row with the most to do: timer, then media, then the chips
+        const want = Countdown.active ? (v.hasMedia ? 2 : 1) : v.hasMedia ? 1 : 0
+        navRow = Math.min(want, navRows.length - 1)
+        navCol = navRow > 0 && navRows[navRow].length === 3 ? 1 : 0
+        keys.forceActiveFocus()
+    }
+    onNavRowsChanged: { navRow = Math.min(navRow, Math.max(0, navRows.length - 1)); navMove(0, 0) }
+
+    function navKey(name) {
+        if (!kbd) return false
+        if (name === "esc") IslandState.dashboard = false
+        else if (name === "j") navMove(1, 0)
+        else if (name === "k") navMove(-1, 0)
+        else if (name === "h") navMove(0, -1)
+        else if (name === "l") navMove(0, 1)
+        else if (name === "enter") navItem?.press()
+        else return false
+        return true
+    }
+    Connections { target: IslandState; function onNavKey(name) { v.navKey(name) } }
+    Item {
+        id: keys
+        focus: v.kbd
+        readonly property var names: ({
+            [Qt.Key_Escape]: "esc", [Qt.Key_J]: "j", [Qt.Key_Down]: "j", [Qt.Key_K]: "k", [Qt.Key_Up]: "k",
+            [Qt.Key_H]: "h", [Qt.Key_Left]: "h", [Qt.Key_L]: "l", [Qt.Key_Right]: "l",
+            [Qt.Key_Return]: "enter", [Qt.Key_Enter]: "enter", [Qt.Key_Space]: "enter"
+        })
+        Keys.onPressed: event => { event.accepted = v.navKey(names[event.key] ?? "") }
+    }
+
+    // Focus ring around the selected control
+    Rectangle {
+        id: ring
+        visible: v.kbd && v.expanded && !!v.navItem?.item
+        readonly property rect box: {
+            const it = v.navItem?.item
+            // re-read when the layout moves (the pill grows as it opens)
+            v.width; v.height; hoverCol.y
+            return it ? it.mapToItem(v, 0, 0, it.width, it.height) : Qt.rect(0, 0, 0, 0)
+        }
+        x: box.x - 3; y: box.y - 3
+        width: box.width + 6; height: box.height + 6
+        radius: Math.min(height / 2, 17)
+        color: "transparent"
+        border.width: 2
+        border.color: Qt.lighter(Theme.accent, 1.45)
+        Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
     }
 }

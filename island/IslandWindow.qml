@@ -20,7 +20,7 @@ PanelWindow {
     WlrLayershell.namespace: "deskshell"
     WlrLayershell.layer: WlrLayer.Top
     // Take the keyboard only while the launcher is open.
-    WlrLayershell.keyboardFocus: Launcher.open || Mirror.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: Launcher.open || Mirror.open || IslandState.dashboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // Only the island takes input; everything else passes through.
     mask: Region { item: island.hitbox }

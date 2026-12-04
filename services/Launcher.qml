@@ -84,6 +84,42 @@ Singleton {
           run: ["systemctl", "poweroff"], confirm: true }
     ]
     property string confirming: ""   // id of a command waiting for a second Enter
+
+    // Timer: "timer 25", "timer 4m tea", "timer 1h30", "pomodoro"; plus controls while one runs
+    function timerCommands(q) {
+        const out = []
+        const cmd = (id, name, desc, icon, action) => ({ id, name, desc, icon, words: [], action })
+        const m = /^(?:timer|tim|ti)\b\s*(.*)$/.exec(q)
+        if (m) {
+            const rest = m[1].trim()
+            // Longest leading duration, the rest is a label: "4m tea" -> 4 min, "tea"
+            const words = rest.split(/\s+/).filter(w => w)
+            let secs = 0, used = 0
+            for (let n = Math.min(3, words.length); n > 0 && !secs; n--) {
+                secs = Countdown.parse(words.slice(0, n).join(" "))
+                if (secs) used = n
+            }
+            const label = words.slice(used).join(" ")
+            if (secs) {
+                const name = label ? label.charAt(0).toUpperCase() + label.slice(1) : "Timer"
+                out.push(cmd("timer-start", "Start " + Countdown.describe(secs) + " timer" + (label ? " · " + name : ""),
+                             Countdown.active ? "Replaces the running timer" : "Counts down in the island",
+                             "timer", () => Countdown.start(secs, name)))
+            } else if (rest === "") {
+                for (const p of [5, 10, 25])
+                    out.push(cmd("timer-" + p, p + " min timer", "Counts down in the island", "timer", () => Countdown.start(p * 60, "Timer")))
+            }
+        }
+        if (/^(pom|pomo|pomodoro)/.test(q) || (m && m[1].trim() === ""))
+            out.push(cmd("pomodoro", "Pomodoro", "25 min focus, 5 min break, repeating", "timer", () => Countdown.startPomodoro()))
+        if (Countdown.active && (m || /^(pom|pause|resume|cancel)/.test(q))) {
+            out.push(cmd("timer-toggle", Countdown.paused ? "Resume timer" : "Pause timer", Countdown.label + " · " + Countdown.clock(Countdown.left) + " left",
+                         Countdown.paused ? "play" : "pause", () => Countdown.toggle()))
+            out.push(cmd("timer-add", "Add 1 minute", Countdown.label, "plus", () => Countdown.add(60)))
+            out.push(cmd("timer-cancel", "Cancel timer", Countdown.label + " · " + Countdown.clock(Countdown.left) + " left", "stop", () => Countdown.cancel()))
+        }
+        return out
+    }
     function matchCommands(q) {
         if (q.length < 2) return []
         return commands.filter(c => c.words.some(w => w.startsWith(q)))
@@ -234,7 +270,7 @@ Singleton {
                        .map(x => x.a)
         }
         // Power commands go after apps whose name starts with what you typed ("re" → Remmina, then Reboot)
-        const cmds = matchCommands(q).map(c => ({ kind: "cmd", cmd: c }))
+        const cmds = timerCommands(q).concat(matchCommands(q)).map(c => ({ kind: "cmd", cmd: c }))
         const appItems = list.slice(0, maxResults - cmds.length).map(a => ({ kind: "app", app: a }))
         const strong = q === "" ? 0 : appItems.filter(x => score(x.app, q) >= 80).length
         const items = appItems.slice(0, strong).concat(cmds, appItems.slice(strong))
