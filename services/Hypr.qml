@@ -20,14 +20,18 @@ Singleton {
     signal focusedAppChanged(string appId, string title, int workspace)
     signal emptyWorkspaceFocused(int id)
 
-    // Workspace switches and focus changes arrive as separate events; debounce so a
-    // switch to a workspace with windows reports only the app.
+    // Reported only when you land on another workspace, not when focus moves between
+    // windows on the same one (the window border shows that). Workspace switches and focus
+    // changes arrive as separate events; debounce so a switch reports only the app.
+    property int reportedWs: -1
     onActiveToplevelChanged: focusDebounce.restart()
     onFocusedIdChanged: focusDebounce.restart()
     Timer {
         id: focusDebounce
         interval: 80
         onTriggered: {
+            if (root.focusedId === root.reportedWs) return
+            root.reportedWs = root.focusedId
             const t = root.activeToplevel
             const onThisWs = t && (t.workspace?.id ?? root.focusedId) === root.focusedId
             if (!onThisWs || !root.isOccupied(root.focusedId)) {
