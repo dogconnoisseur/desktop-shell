@@ -64,6 +64,7 @@ Singleton {
 
     function handle(ev) {
         lastEvent = Date.now()
+        usageFile.reload()          // the status line has likely just written new numbers
         if (ev.project) project = ev.project
         if (ev.pids?.length) pids = ev.pids
         if (ev.zellij !== undefined) zellij = ev.zellij
@@ -150,7 +151,9 @@ Singleton {
     // ---- plan usage (from hooks/claude-statusline.py) ----
     // -1 = unknown. Windows whose reset time has passed count as unknown.
     property real now: Date.now()
-    Timer { interval: 30000; running: true; repeat: true; onTriggered: root.now = Date.now() }
+    // Also re-read the file: it's replaced (not rewritten) on each update, which can end the
+    // file watch, and then the island would keep the old numbers.
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: { root.now = Date.now(); usageFile.reload() } }
     property var usage: ({})
     readonly property real sessionPct: live(usage.session) ? usage.session.pct : -1
     readonly property real weekPct: live(usage.week) ? usage.week.pct : -1
@@ -165,7 +168,13 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { try { root.usage = JSON.parse(text()) } catch (e) {} }
+        onLoaded: {
+            try { root.usage = JSON.parse(text()) } catch (e) {}
+            // The status line replaces the file (write a copy, rename it over), which leaves the
+            // watch on the old one: watch the new one
+            watchChanges = false
+            watchChanges = true
+        }
     }
 
     // Heads-up when the session window crosses 80% and 95%
