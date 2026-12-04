@@ -1,4 +1,5 @@
 //@ pragma UseQApplication
+//@ pragma IconTheme Reversal
 // Entry point. Run with:  qs -p ~/Documents/Projects/desktop_shell
 import QtQuick
 import Quickshell

@@ -21,6 +21,7 @@ Singleton {
         { title: "Apps", items: [
             { keys: ["SUPER", "Q"], text: "Terminal (Alacritty)" },
             { keys: ["SUPER", "E"], text: "Files (Nautilus)" },
+            { keys: ["SUPER", "Space"], text: "Island launcher" },
             { keys: ["SUPER", "R"], text: "Launcher (Walker)" },
             { keys: ["SUPER", "L"], text: "Lock screen" },
             { keys: ["SUPER", "M"], text: "Exit Hyprland" },

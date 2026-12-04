@@ -31,6 +31,9 @@ hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd(shot .. "region"))  -- SUPER+SHIFT+
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd(shot .. "screen"))
 hl.bind("ALT + Print", hl.dsp.exec_cmd(shot .. "window"))
 
+-- Launcher in the island.
+hl.bind("SUPER + space", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher toggle"))
+
 -- Shortcut cheat sheet.
 hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shortcuts toggle"))
 

@@ -14,7 +14,8 @@ Singleton {
     Timer { interval: 2500; running: true; onTriggered: root.armed = true }
 
     readonly property string mode:
-        osdActive ? "osd"
+        Launcher.open ? "launcher"
+        : osdActive ? "osd"
         : currentNotif ? "notification"
         : currentStatus ? "status"
         : Media.active ? "media"

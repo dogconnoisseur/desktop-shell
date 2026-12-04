@@ -12,7 +12,8 @@ View {
     readonly property bool hasMedia: Media.player !== null && Media.title !== ""
     // Resting width (date + time). The playing pill is this plus Theme.mediaExtraWidth.
     readonly property real restWidth: Math.max(Theme.idleWidth, restRow.implicitWidth + 32)
-    wantW: expanded ? (hasMedia ? 360 : 300) : restWidth
+    readonly property real expandedWidth: hasMedia ? 360 : 300
+    wantW: expanded ? expandedWidth : restWidth
     wantH: expanded ? hoverCol.implicitHeight + 26 : Theme.restHeight
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -20,10 +21,17 @@ View {
     // ---- resting: date and time ----
     Row {
         id: restRow
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: (Theme.restHeight - height) / 2   // stays in the top strip while the pill grows
         spacing: 5
         opacity: v.expanded ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+        // Fade out at once when opening; when closing, wait for the big clock to fade first.
+        Behavior on opacity {
+            SequentialAnimation {
+                PauseAnimation { duration: restRow.opacity < 0.5 ? 140 : 0 }
+                NumberAnimation { duration: Theme.fadeMs }
+            }
+        }
 
         Label {
             text: Qt.formatDateTime(clock.date, "ddd d MMM")
@@ -39,10 +47,8 @@ View {
         id: hoverCol
         anchors.top: parent.top
         anchors.topMargin: 12
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: v.expandedWidth - 32       // fixed: gets clipped while shrinking, never squeezed
         spacing: 2
         opacity: v.expanded ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.config
+import qs.services
 
 // One window per screen holding the island. The window is tall so the island can
 // expand downward over windows; input passes through everywhere except the pill.
@@ -18,6 +19,8 @@ PanelWindow {
 
     WlrLayershell.namespace: "deskshell"
     WlrLayershell.layer: WlrLayer.Top
+    // Take the keyboard only while the launcher is open.
+    WlrLayershell.keyboardFocus: Launcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // Only the island takes input; everything else passes through.
     mask: Region { item: island.hitbox }

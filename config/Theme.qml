@@ -5,7 +5,7 @@ import Quickshell
 // Visual constants: colors, fonts, sizes, icons.
 Singleton {
     // Layout
-    readonly property int windowHeight: 280   // room for the island to expand downward
+    readonly property int windowHeight: 420   // room for the island to expand downward (launcher is tallest)
     readonly property int islandTop: 2
     readonly property int restHeight: 30      // resting island height (date/time and playing pills)
     readonly property int islandMaxRadius: 30
@@ -35,7 +35,7 @@ Singleton {
 
     // Island spring
     readonly property real spring: 3.2
-    readonly property real damping: 0.26
+    readonly property real damping: 0.34   // lower = bouncier
     readonly property int fadeMs: 180
 
     // Nerd Font (Material Design) glyphs
@@ -50,7 +50,7 @@ Singleton {
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
         bell: g(0xF009A), bellOff: g(0xF009B),
         play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
-        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C)
+        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6)
     })
 
     function volumeIcon(v, muted) {
