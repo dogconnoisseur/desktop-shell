@@ -6,16 +6,20 @@ import qs.config
 import qs.services
 import qs.components
 
-// The island as a search box. Keys: type to search, Up/Down/Tab to select,
-// Enter to launch (or copy a calculation), Esc to close.
+// The island as a search box. Keys: type to search, arrows/Tab or Ctrl+h/j/k/l (Ctrl+n/p) to
+// select, Enter to launch (or copy a calculation), Esc to close.
 View {
     id: v
     readonly property int rowH: 46
-    readonly property int count: Launcher.results.length
+    readonly property int count: Launcher.browsing ? 0 : Launcher.results.length
+    // The app grid when nothing is typed: 4 rows show, the rest scroll
+    readonly property int cellW: Math.floor((wantW - 28) / Launcher.gridColumns)
+    readonly property int cellH: 92
+    readonly property int gridRows: Launcher.browsing ? Math.min(4, Math.ceil(Launcher.results.length / Launcher.gridColumns)) : 0
     wantW: 520
     cornerRadius: 24
     // header + rows + 7px above the list + 14px below it
-    wantH: 52 + (count > 0 ? count * rowH + 21 : 0)
+    wantH: 52 + (count > 0 ? count * rowH + 21 : 0) + (gridRows > 0 ? gridRows * cellH + 21 : 0)
 
     onShownChanged: if (shown) { input.text = ""; input.forceActiveFocus() }
     Connections {
@@ -48,16 +52,29 @@ View {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.text === ""
-                text: "Search"
+                text: "Search, or pick an app"
                 color: Theme.fgDim
                 font.pixelSize: 16
             }
 
             Keys.onEscapePressed: Launcher.close()
+            // Vim-style, as in Telescope/fzf: Ctrl+j/k (or n/p) down/up, Ctrl+h/l left/right in the grid
+            Keys.onPressed: event => {
+                if (!(event.modifiers & Qt.ControlModifier)) return
+                const dir = ({ [Qt.Key_J]: [0, 1], [Qt.Key_N]: [0, 1], [Qt.Key_K]: [0, -1], [Qt.Key_P]: [0, -1],
+                               [Qt.Key_H]: [-1, 0], [Qt.Key_L]: [1, 0] })[event.key]
+                if (!dir) return
+                if (Launcher.browsing) Launcher.moveGrid(dir[0], dir[1])
+                else if (dir[1]) Launcher.move(dir[1])
+                event.accepted = true
+            }
             Keys.onReturnPressed: Launcher.activate()
             Keys.onEnterPressed: Launcher.activate()
-            Keys.onUpPressed: Launcher.move(-1)
-            Keys.onDownPressed: Launcher.move(1)
+            Keys.onUpPressed: Launcher.browsing ? Launcher.moveGrid(0, -1) : Launcher.move(-1)
+            Keys.onDownPressed: Launcher.browsing ? Launcher.moveGrid(0, 1) : Launcher.move(1)
+            // Left/right move in the grid (there's no text to move the cursor through)
+            Keys.onLeftPressed: event => { if (Launcher.browsing) Launcher.moveGrid(-1, 0); else event.accepted = false }
+            Keys.onRightPressed: event => { if (Launcher.browsing) Launcher.moveGrid(1, 0); else event.accepted = false }
             Keys.onTabPressed: Launcher.move(1)
             Keys.onBacktabPressed: Launcher.move(-1)
             Keys.onDeletePressed: event => {
@@ -68,18 +85,31 @@ View {
     }
 
     Rectangle {
-        visible: v.count > 0
+        visible: v.count > 0 || v.gridRows > 0
         anchors { top: header.bottom; left: parent.left; right: parent.right; leftMargin: 20; rightMargin: 20 }
         height: 1
         color: Qt.rgba(1, 1, 1, 0.08)
     }
 
     // ---- results ----
+    // The selection: slides to the selected row instead of jumping
+    Item {
+        anchors { top: header.bottom; left: parent.left; right: parent.right; topMargin: 7; leftMargin: 14; rightMargin: 14 }
+        visible: v.count > 0
+        Rectangle {
+            width: parent.width
+            height: v.rowH
+            radius: 12
+            y: Launcher.selected * v.rowH
+            color: Qt.rgba(1, 1, 1, 0.12)
+            Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+        }
+    }
     Column {
         anchors { top: header.bottom; left: parent.left; right: parent.right; topMargin: 7; leftMargin: 14; rightMargin: 14 }
 
         Repeater {
-            model: Launcher.results
+            model: Launcher.browsing ? [] : Launcher.results
 
             Rectangle {
                 id: row
@@ -98,7 +128,7 @@ View {
                 width: parent.width
                 height: v.rowH
                 radius: 12
-                color: current ? Qt.rgba(1, 1, 1, 0.12) : mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                color: !current && mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"   // the selection slides behind
 
                 RowLayout {
                     anchors.fill: parent
@@ -198,6 +228,76 @@ View {
                     onClicked: Launcher.activate(row.index)
                     onEntered: Launcher.selected = row.index
                 }
+            }
+        }
+    }
+
+    // ---- every app, as a grid (nothing typed) ----
+    GridView {
+        id: grid
+        visible: Launcher.browsing
+        anchors { top: header.bottom; left: parent.left; right: parent.right; topMargin: 7; leftMargin: 14; rightMargin: 14 }
+        height: v.gridRows * v.cellH
+        clip: true
+        cellWidth: v.cellW
+        cellHeight: v.cellH
+        model: Launcher.browsing ? Launcher.results : []
+        currentIndex: Launcher.selected
+        highlightFollowsCurrentItem: false
+        // The selection: slides to the selected app instead of jumping
+        highlight: Rectangle {
+            width: v.cellW
+            height: v.cellH
+            radius: 14
+            x: grid.currentItem?.x ?? 0
+            y: grid.currentItem?.y ?? 0
+            color: Qt.rgba(1, 1, 1, 0.12)
+            Behavior on x { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+        }
+        boundsBehavior: Flickable.StopAtBounds
+        onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain)
+        onModelChanged: positionViewAtBeginning()
+
+        delegate: Rectangle {
+            id: cell
+            required property var modelData
+            required property int index
+            readonly property bool current: index === Launcher.selected
+            width: v.cellW
+            height: v.cellH
+            radius: 14
+            color: !current && cellMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"   // the selection slides behind
+
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 10
+                spacing: 6
+                Item {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 44; height: 44
+                    readonly property string iconSrc: Quickshell.iconPath(cell.modelData.app.icon ?? "", true)
+                    IconImage { anchors.fill: parent; visible: parent.iconSrc !== ""; source: parent.iconSrc }
+                    Icon { anchors.centerIn: parent; visible: parent.iconSrc === ""; text: Theme.icons.app; size: 34; color: Theme.fgDim }
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: cell.modelData.app.name
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: cell.current ? Font.DemiBold : Font.Normal
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+            }
+            MouseArea {
+                id: cellMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Launcher.activate(cell.index)
+                onEntered: Launcher.selected = cell.index
             }
         }
     }

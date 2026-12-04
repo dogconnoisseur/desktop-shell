@@ -21,7 +21,7 @@ Singleton {
         { title: "Apps", items: [
             { keys: ["SUPER", "Q"], text: "Terminal (Alacritty)" },
             { keys: ["SUPER", "E"], text: "Files (Nautilus)" },
-            { keys: ["SUPER", "Space"], text: "Launcher (also SUPER+R)" },
+            { keys: ["SUPER", "Space"], text: "Launcher (also SUPER+R) · Ctrl+h/j/k/l to move" },
             { keys: ["SUPER", "SHIFT", "V"], text: "Clipboard history" },
             { keys: ["SUPER", "."], text: "Emoji picker" },
             { keys: ["SUPER", "C"], text: "Camera mirror" },

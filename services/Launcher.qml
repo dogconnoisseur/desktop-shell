@@ -5,6 +5,7 @@ import Quickshell.Io
 import "emoji.js" as Emoji
 
 // Search that opens inside the island (SUPER+Space).
+//   (nothing)   every installed app, as a grid: most used first, then A to Z
 //   plain text  apps, ranked by match quality, then by how often you launch each one
 //   12*7+3      calculator
 //   >text       clipboard history (cliphist)          SUPER+SHIFT+V
@@ -34,6 +35,9 @@ Singleton {
     readonly property string mode: query.startsWith(">") ? "clip" : query.startsWith(":") ? "emoji"
                                  : query.startsWith("/") ? "window" : "app"
     readonly property string term: (mode === "app" ? query : query.slice(1)).trim().toLowerCase()
+    // Nothing typed: browse every app in a grid
+    readonly property bool browsing: query === ""
+    readonly property int gridColumns: 6
     onModeChanged: {
         if (mode === "clip") refreshClips()
         if (mode === "window") refreshWindows()
@@ -258,6 +262,9 @@ Singleton {
             return list.slice(0, maxResults)
         }
         const freq = a => counts[a.id] ?? 0
+        if (browsing)
+            return apps.slice().sort((a, b) => (freq(b) - freq(a)) || a.name.localeCompare(b.name))
+                       .map(a => ({ kind: "app", app: a }))
         let list
         if (q === "") {
             list = apps.filter(a => freq(a) > 0).sort((a, b) => freq(b) - freq(a))
@@ -289,6 +296,13 @@ Singleton {
     function move(delta) {
         if (results.length === 0) return
         selected = (selected + delta + results.length) % results.length
+    }
+    // In the grid: up/down a row, left/right one app (stopping at the edges)
+    function moveGrid(dx, dy) {
+        if (results.length === 0) return
+        const next = selected + dx + dy * gridColumns
+        if (dy !== 0 && (next < 0 || next >= results.length)) return
+        selected = Math.max(0, Math.min(results.length - 1, next))
     }
 
     function activate(index) {
