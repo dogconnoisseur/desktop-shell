@@ -18,27 +18,62 @@ Item {
     readonly property string view: mode === "media" && expanded ? "idle" : mode
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
-        notification: notifView, status: statusView, launcher: launcherView
+        notification: notifView, status: statusView, launcher: launcherView, mirror: mirrorView
     })[view] ?? idleView
 
     width: pill.width
     height: pill.height
 
-    // Clicking anywhere outside closes the launcher. The grab starts a moment after
+    // Clicking anywhere outside closes the launcher or mirror. The grab starts a moment after
     // opening: activating it in the same instant the island takes the keyboard clears it.
-    property bool launcherGrab: false
-    Connections {
-        target: Launcher
-        function onOpenChanged() {
-            root.launcherGrab = false
-            if (Launcher.open) grabDelay.restart()
-        }
+    readonly property bool modal: Launcher.open || Mirror.open
+    property bool modalGrab: false
+    onModalChanged: {
+        modalGrab = false
+        if (modal) grabDelay.restart()
     }
-    Timer { id: grabDelay; interval: 150; onTriggered: root.launcherGrab = Launcher.open }
+    Timer { id: grabDelay; interval: 150; onTriggered: root.modalGrab = root.modal }
     HyprlandFocusGrab {
         windows: [root.window]
-        active: root.launcherGrab
-        onCleared: Launcher.close()
+        active: root.modalGrab
+        onCleared: { Launcher.close(); Mirror.close() }
+    }
+
+    // Privacy dots in a small capsule just right of the pill: violet = microphone, orchid = camera.
+    Rectangle {
+        id: privacy
+        readonly property bool any: Privacy.mic || Privacy.camera
+        x: pill.x + pill.width + 6
+        y: (Theme.restHeight - height) / 2
+        width: dots.width + 12
+        height: 17
+        radius: height / 2
+        color: Theme.island
+        opacity: any && !Screenshot.capturing ? 1 : 0
+        scale: any ? 1 : 0.6
+        Behavior on opacity { NumberAnimation { duration: 250 } }
+        Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+        Behavior on width { NumberAnimation { duration: 200 } }
+
+        Row {
+            id: dots
+            anchors.centerIn: parent
+            spacing: 4
+            Repeater {
+                model: [
+                    { on: Privacy.mic, color: Theme.micColor },
+                    { on: Privacy.camera, color: Theme.cameraColor }
+                ]
+                Rectangle {
+                    required property var modelData
+                    visible: modelData.on
+                    width: 7
+                    height: 7
+                    radius: 3.5
+                    color: modelData.color
+                }
+            }
+        }
     }
 
     // Clicking anywhere outside the island un-pins it.
@@ -105,5 +140,6 @@ Item {
         NotificationView { id: notifView; shown: root.view === "notification"; expanded: root.expanded }
         StatusView { id: statusView; shown: root.view === "status"; expanded: root.expanded }
         LauncherView { id: launcherView; shown: root.view === "launcher" }
+        MirrorView { id: mirrorView; shown: root.view === "mirror" }
     }
 }

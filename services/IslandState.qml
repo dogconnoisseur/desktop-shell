@@ -15,6 +15,7 @@ Singleton {
 
     readonly property string mode:
         Launcher.open ? "launcher"
+        : Mirror.open ? "mirror"
         : osdActive ? "osd"
         : currentNotif ? "notification"
         : currentStatus ? "status"
@@ -161,6 +162,21 @@ Singleton {
     }
 
     // ---------- Wiring ----------
+    // Announce when an app starts using the mic or camera (the dots beside the pill stay on).
+    Connections {
+        target: Privacy
+        function onMicChanged() {
+            if (Privacy.mic && root.armed)
+                root.pushStatus({ key: "mic", icon: Theme.icons.mic, color: Theme.micColor,
+                                  title: "Microphone", subtitle: Privacy.micApps.join(", ") })
+        }
+        function onCameraChanged() {
+            // The island's own mirror doesn't need announcing (its dot still shows).
+            if (Privacy.camera && root.armed && !Mirror.open)
+                root.pushStatus({ key: "camera", icon: Theme.icons.camera, color: Theme.cameraColor,
+                                  title: "Camera", subtitle: Privacy.cameraApps.join(", ") })
+        }
+    }
     Connections {
         target: Audio
         function onChanged() { root.showOsd("volume") }

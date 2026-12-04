@@ -20,6 +20,9 @@ Singleton {
     readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
     readonly property color surface: Qt.rgba(1, 1, 1, 0.10)
     readonly property color accent: "#8b6cf6"   // violet, matches the wallpaper
+    // Privacy indicators, in the violet family rather than the usual orange/green
+    readonly property color micColor: accent                 // violet
+    readonly property color cameraColor: "#e27bf0"           // orchid
     readonly property color green: "#30d158"
     readonly property color orange: "#ff9f0a"
     readonly property color red: "#ff453a"
@@ -51,7 +54,7 @@ Singleton {
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
         bell: g(0xF009A), bellOff: g(0xF009B),
         play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
-        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), image: g(0xF02E9)
+        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), mic: g(0xF036C), camera: g(0xF05A0), image: g(0xF02E9)
     })
 
     function volumeIcon(v, muted) {
