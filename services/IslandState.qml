@@ -186,7 +186,7 @@ Singleton {
         function onFinished(project, seconds) {
             if (seconds >= 15)
                 root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
-                                  title: "Claude is done", subtitle: project + "  ·  " + Claude.fmt(seconds) })
+                                  title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: "Claude Code  ·  " + project })
         }
     }
     Connections {

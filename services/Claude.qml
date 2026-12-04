@@ -38,6 +38,30 @@ Singleton {
         label = text
     }
 
+    // While thinking, a whimsical phrase in the spirit of Claude Code's spinner, picked
+    // afresh each turn (Claude Code doesn't share which one it shows, so they differ).
+    // [present, past]
+    readonly property var phrases: [
+        ["Brewing", "Brewed"], ["Simmering", "Simmered"], ["Sautéing", "Sautéed"], ["Baking", "Baked"],
+        ["Whisking", "Whisked"], ["Marinating", "Marinated"], ["Percolating", "Percolated"],
+        ["Crunching", "Crunched"], ["Cooking", "Cooked"], ["Kneading", "Kneaded"], ["Stewing", "Stewed"],
+        ["Pondering", "Pondered"], ["Mulling", "Mulled"], ["Noodling", "Noodled"], ["Musing", "Mused"],
+        ["Ruminating", "Ruminated"], ["Cogitating", "Cogitated"], ["Contemplating", "Contemplated"],
+        ["Tinkering", "Tinkered"], ["Whittling", "Whittled"], ["Puttering", "Puttered"], ["Forging", "Forged"],
+        ["Conjuring", "Conjured"], ["Spelunking", "Spelunked"], ["Moseying", "Moseyed"], ["Meandering", "Meandered"],
+        ["Bootstrapping", "Bootstrapped"], ["Untangling", "Untangled"], ["Hatching", "Hatched"],
+        ["Germinating", "Germinated"], ["Distilling", "Distilled"], ["Fermenting", "Fermented"],
+        ["Sculpting", "Sculpted"], ["Weaving", "Wove"], ["Orchestrating", "Orchestrated"], ["Wrangling", "Wrangled"],
+        ["Finagling", "Finagled"], ["Schlepping", "Schlepped"], ["Scheming", "Schemed"], ["Clauding", "Clauded"]
+    ]
+    property var phrase: phrases[0]
+    readonly property string thinkingText: phrase[0] + "…"
+    function newPhrase() {
+        let next = phrase
+        while (next === phrase) next = phrases[Math.floor(Math.random() * phrases.length)]
+        phrase = next
+    }
+
     function handle(ev) {
         lastEvent = Date.now()
         if (ev.project) project = ev.project
@@ -48,7 +72,8 @@ Singleton {
             pending = null
             since = Date.now()
             recent = []
-            set("thinking", "Thinking…")
+            newPhrase()
+            set("thinking", thinkingText)
             break
         case "PreToolUse":
             if (ev.tool === "AskUserQuestion") wait("Has a question for you")
@@ -57,7 +82,7 @@ Singleton {
         case "PostToolUse":
         case "PostToolUseFailure":
             if (ev.detail) remember((ev.event === "PostToolUseFailure" ? "Failed: " : "") + past(ev.detail))
-            if (state !== "") set("thinking", "Thinking…")
+            if (state !== "") set("thinking", thinkingText)
             break
         case "PermissionRequest":
             wait("Needs permission · " + (ev.detail || ev.tool))
