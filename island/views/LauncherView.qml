@@ -10,7 +10,7 @@ import qs.components
 // Enter to launch (or copy a calculation), Esc to close.
 View {
     id: v
-    readonly property int rowH: 42
+    readonly property int rowH: 46
     readonly property int count: Launcher.results.length
     wantW: 520
     cornerRadius: 24
@@ -108,8 +108,8 @@ View {
 
                     // App icon, or "=" for a calculation
                     Item {
-                        implicitWidth: 26
-                        implicitHeight: 26
+                        implicitWidth: 30
+                        implicitHeight: 30
                         readonly property string iconSrc: row.isApp ? Quickshell.iconPath(row.modelData.app.icon ?? "", true)
                             : row.isWindow ? Quickshell.iconPath(row.modelData.win.icon ?? "", true) : ""
                         IconImage {
@@ -122,25 +122,25 @@ View {
                             anchors.centerIn: parent
                             visible: !row.isCalc && !row.isEmoji && !row.isCmd && parent.iconSrc === ""
                             text: row.isImage ? Theme.icons.image : row.isClip ? Theme.icons.clipboard : Theme.icons.app
-                            size: 20
+                            size: 23
                             color: Theme.fgDim
                         }
                         Rectangle {
                             anchors.fill: parent
                             visible: row.isCalc
-                            radius: 8
+                            radius: 9
                             color: Qt.alpha(Theme.accent, 0.3)
-                            Label { anchors.centerIn: parent; text: "="; font.pixelSize: 16; font.weight: Font.Bold }
+                            Label { anchors.centerIn: parent; text: "="; font.pixelSize: 18; font.weight: Font.Bold }
                         }
                         // Power command: glyph on a tinted square (red while asking to confirm)
                         Rectangle {
                             anchors.fill: parent
                             visible: row.isCmd
-                            radius: 8
+                            radius: 9
                             color: row.confirming ? Qt.alpha(Theme.red, 0.35) : Qt.alpha(Theme.accent, 0.3)
                             Icon {
                                 anchors.centerIn: parent
-                                size: 15
+                                size: 17
                                 text: row.isCmd ? Theme.icons[row.modelData.cmd.icon] : ""
                             }
                         }
@@ -149,7 +149,7 @@ View {
                             visible: row.isEmoji
                             text: row.isEmoji ? row.modelData.char : ""
                             font.family: Theme.emojiFont
-                            font.pixelSize: 21
+                            font.pixelSize: 24
                         }
                     }
 
