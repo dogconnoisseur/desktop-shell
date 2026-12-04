@@ -166,7 +166,7 @@ Singleton {
     // ---- plan usage (from hooks/claude-statusline.py) ----
     // -1 = unknown. Windows whose reset time has passed count as unknown.
     property real now: Date.now()
-    Timer { interval: 30000; running: true; repeat: true; onTriggered: { root.now = Date.now(); usageFile.reload() } }
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: root.now = Date.now() }
     property var usage: ({})
     readonly property real sessionPct: live(usage.session) ? usage.session.pct : -1
     readonly property real weekPct: live(usage.week) ? usage.week.pct : -1

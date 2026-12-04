@@ -26,7 +26,8 @@ Singleton {
         stdout: SplitParser { onRead: debounce.restart() }
     }
     Timer { id: debounce; interval: 600; onTriggered: root.refresh() }
-    Timer { interval: 20000; running: true; repeat: true; onTriggered: root.refresh() }
+    // `nmcli monitor` reports changes; this only catches signal strength drifting
+    Timer { interval: 60000; running: true; repeat: true; onTriggered: root.refresh() }
 
     Process {
         id: devProc

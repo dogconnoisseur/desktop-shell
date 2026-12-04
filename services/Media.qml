@@ -29,6 +29,7 @@ Singleton {
 
     onPlayerChanged: if (player?.isPlaying) lastActive = player
     onPlayingChanged: {
+        position = player?.position ?? 0
         if (playing) {
             lastActive = player
             lingering = false
@@ -45,9 +46,9 @@ Singleton {
         onTriggered: root.lingering = false
     }
 
-    // MPRIS position isn't pushed continuously; sample it.
+    // MPRIS position isn't pushed continuously; sample it while playing (and once on pause).
     Timer {
-        running: root.player !== null
+        running: root.player !== null && root.playing
         interval: 1000
         repeat: true
         triggeredOnStart: true
