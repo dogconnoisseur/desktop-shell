@@ -20,7 +20,7 @@ Singleton {
         : osdActive ? "osd"
         : currentNotif ? "notification"
         : currentStatus ? "status"
-        : Love.errorShown ? "gameerror"
+        : Runner.errorShown ? "runerror"
         : Recorder.recording ? "recording"
         : Countdown.active ? "timer"
         : Claude.state !== "" ? "claude"
@@ -34,13 +34,13 @@ Singleton {
     property bool peeking: false
     // SUPER+D: the dashboard opened from the keyboard (h/j/k/l to move, Enter to press, Esc to close)
     property bool dashboard: false
-    // SUPER+D while a game error is up: keyboard on the error pop-up instead
+    // SUPER+D while a run error is up: keyboard on the error pop-up instead
     property bool errorFocus: false
     readonly property bool keyboard: dashboard || errorFocus
     signal navKey(string name)
     Connections {
-        target: Love
-        function onErrorShownChanged() { if (!Love.errorShown) root.errorFocus = false }
+        target: Runner
+        function onErrorShownChanged() { if (!Runner.errorShown) root.errorFocus = false }
     }
     readonly property bool expanded: hovered || pinned || peeking || dashboard
     Connections {
@@ -167,7 +167,7 @@ Singleton {
         function peek(open: bool): void { root.peeking = open }
         // Open/close the dashboard with keyboard focus (SUPER+D).
         function dashboard(): void {
-            if (root.mode === "gameerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
+            if (root.mode === "runerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
             root.errorFocus = false
             root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open
         }

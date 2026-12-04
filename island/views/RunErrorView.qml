@@ -4,12 +4,12 @@ import qs.config
 import qs.services
 import qs.components
 
-// The LÖVE game crashed: where, and the Lua error. "Go to line" opens it in Neovim.
+// A program started with scripts/run failed: where, and the error. "Go to line" opens it in Neovim.
 // SUPER+D puts the keyboard here: h/l to pick a button, Enter to press it; or directly
 // g = go to line, r = restart, Esc/q = dismiss.
 View {
     id: v
-    readonly property var err: Love.error
+    readonly property var err: Runner.error
     wantW: 440
     wantH: col.implicitHeight + 26
     cornerRadius: 24
@@ -18,15 +18,15 @@ View {
     property int sel: 2                  // Dismiss, Restart, Go to line
     readonly property int count: v.err?.file ? 3 : 2
     onKbdChanged: if (kbd) { sel = count - 1; keys.forceActiveFocus() }
-    function press(i) { [Love.dismiss, Love.restart, Love.jump][i]() }
+    function press(i) { [Runner.dismiss, Runner.restart, Runner.jump][i]() }
     function navKey(name) {
         if (!kbd) return false
         if (name === "h") sel = Math.max(0, sel - 1)
         else if (name === "l") sel = Math.min(count - 1, sel + 1)
         else if (name === "enter") press(sel)
-        else if (name === "g" && count === 3) Love.jump()
-        else if (name === "r") Love.restart()
-        else if (name === "esc" || name === "q") Love.dismiss()
+        else if (name === "g" && count === 3) Runner.jump()
+        else if (name === "r") Runner.restart()
+        else if (name === "esc" || name === "q") Runner.dismiss()
         else return false
         return true
     }
@@ -53,15 +53,15 @@ View {
             Rectangle {
                 implicitWidth: 26; implicitHeight: 26; radius: 13
                 color: Qt.rgba(1, 0.27, 0.23, 0.2)
-                Icon { anchors.centerIn: parent; text: Theme.icons.game; size: 15; color: Theme.red }
+                Icon { anchors.centerIn: parent; text: Runner.isGame ? Theme.icons.game : Theme.icons.console; size: 15; color: Theme.red }
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                Label { Layout.fillWidth: true; text: Love.game + " crashed"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Label { Layout.fillWidth: true; text: Runner.name + (Runner.running && !Runner.isGame ? " error" : " crashed"); font.weight: Font.DemiBold; elide: Text.ElideRight }
                 Label {
                     Layout.fillWidth: true
-                    text: v.err?.rel ? v.err.rel + ":" + v.err.line : "Lua error"
+                    text: (v.err?.rel ? v.err.rel + ":" + v.err.line : "Error") + (Runner.kind ? "  ·  " + Runner.kind : "")
                     color: Theme.fgDim
                     font.pixelSize: Theme.fontSizeSmall
                     elide: Text.ElideMiddle
@@ -79,7 +79,7 @@ View {
                 id: msg
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 10 }
                 // The location is shown above; drop it from the message
-                text: (v.err?.message ?? "").replace(/^(Syntax error: )?[\w.\/\-]+\.lua:\d+:\s*/, "$1")
+                text: (v.err?.message ?? "").replace(/^(Syntax error: )?[\w.\/\-]+\.\w+:\d+(:\d+)?:\s*/, "$1")
                 color: Theme.fg
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSizeSmall + 1
@@ -94,9 +94,9 @@ View {
             spacing: 8
             Repeater {
                 model: [
-                    { label: "Dismiss", act: () => Love.dismiss(), main: false },
-                    { label: "Restart", act: () => Love.restart(), main: false },
-                    { label: "Go to line", act: () => Love.jump(), main: true, needs: true }
+                    { label: "Dismiss", act: () => Runner.dismiss(), main: false },
+                    { label: "Restart", act: () => Runner.restart(), main: false },
+                    { label: "Go to line", act: () => Runner.jump(), main: true, needs: true }
                 ]
                 Rectangle {
                     required property var modelData

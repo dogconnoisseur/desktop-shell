@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Run a project (or a single file) and report to the desktop island.
+
+    run [--file FILE] [DIR] [-- COMMAND ...]
+
+What it runs, first match wins:
+  - COMMAND after "--", in DIR (default: the current directory)
+  - a `.deskrun` file (one shell command) in DIR or a folder above it
+  - the nearest project above DIR: main.lua -> love, Cargo.toml -> cargo run,
+    go.mod -> go run ., package.json -> npm run dev / npm start, main.py -> python
+  - FILE by its extension: .py .lua .js .mjs .ts .sh .rb .go .rs .c .cpp
+    (DIR then only names the folder it runs in)
+
+- Running it again for the same project restarts it instead of starting a second copy.
+- Output goes to the island's dashboard (last lines).
+- An error (a Lua/LÖVE error, Python traceback, Node exception, Rust/Go panic, a compiler
+  error, or any non-zero exit) pops up in the island with file and line; "Go to line" opens it
+  in the Neovim that started the run ($NVIM, which Neovim sets for jobs it starts). The last
+  error is also saved to ~/.cache/deskshell/run-error.json, with every step of the trace that
+  is in your code under "frames", for a Neovim mapping to jump to.
+"""
+import hashlib, json, os, re, secrets, shlex, signal, subprocess, sys, threading, time
+
+SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/desktop_shell")
+CACHE = os.path.join(os.path.expanduser("~"), ".cache/deskshell")
+ERROR_FILE = os.path.join(CACHE, "run-error.json")
+
+
+def ipc(obj):
+    try:
+        subprocess.run(["qs", "ipc", "-p", SHELL_DIR, "call", "run", "event", json.dumps(obj)],
+                       capture_output=True, timeout=3)
+    except Exception:
+        pass
+
+
+def ancestors(limit=12):
+    pids, pid = [], os.getppid()
+    while pid > 1 and len(pids) < limit:
+        pids.append(pid)
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                pid = int(f.read().rsplit(")", 1)[1].split()[1])
+        except Exception:
+            break
+    return pids
+
+
+# ---- what to run ----
+
+def find_up(start, names):
+    """Nearest folder at or above start holding one of names -> (folder, name)."""
+    d = os.path.abspath(start)
+    while True:
+        for n in names:
+            if os.path.exists(os.path.join(d, n)):
+                return d, n
+        if d == "/":
+            return None, None
+        d = os.path.dirname(d)
+
+
+def project_command(root, marker):
+    if marker == "main.lua":
+        return "LÖVE", ["love", root]
+    if marker == "Cargo.toml":
+        return "Cargo", ["cargo", "run", "--quiet"]
+    if marker == "go.mod":
+        return "Go", ["go", "run", "."]
+    if marker == "package.json":
+        try:
+            with open(os.path.join(root, "package.json")) as f:
+                scripts = json.load(f).get("scripts", {})
+        except Exception:
+            scripts = {}
+        for s in ("dev", "start"):
+            if s in scripts:
+                return "npm", ["npm", "run", "--silent", s]
+        return "Node", ["node", "."]
+    if marker == "main.py":
+        return "Python", ["python3", "-u", "main.py"]
+    return None, None
+
+
+FILE_RUNNERS = {
+    ".py": ("Python", lambda f: ["python3", "-u", f]),
+    ".lua": ("Lua", lambda f: ["lua", f]),
+    ".js": ("Node", lambda f: ["node", f]),
+    ".mjs": ("Node", lambda f: ["node", f]),
+    ".ts": ("Node", lambda f: ["npx", "--yes", "tsx", f]),
+    ".sh": ("Shell", lambda f: ["bash", f]),
+    ".rb": ("Ruby", lambda f: ["ruby", f]),
+    ".go": ("Go", lambda f: ["go", "run", f]),
+    ".rs": ("Rust", lambda f: ["sh", "-c", 'rustc -o /tmp/deskrun-rs "$1" && exec /tmp/deskrun-rs', "sh", f]),
+    ".c": ("C", lambda f: ["sh", "-c", 'cc -g -Wall -o /tmp/deskrun-c "$1" && exec /tmp/deskrun-c', "sh", f]),
+    ".cpp": ("C++", lambda f: ["sh", "-c", 'c++ -g -Wall -o /tmp/deskrun-cpp "$1" && exec /tmp/deskrun-cpp', "sh", f]),
+}
+
+PROJECT_MARKERS = ["main.lua", "Cargo.toml", "go.mod", "package.json", "main.py"]
+
+
+AGAIN = []
+
+
+def resolve(args):
+    file, cmd, rest = None, None, []
+    i = 0
+    while i < len(args):
+        if args[i] == "--":
+            cmd = args[i + 1:]
+            break
+        if args[i] == "--file" and i + 1 < len(args):
+            file = os.path.abspath(args[i + 1])
+            i += 1
+        else:
+            rest.append(args[i])
+        i += 1
+    start = os.path.abspath(rest[0] if rest else os.getcwd())
+    # The same request with absolute paths, for the island's Restart
+    AGAIN[:] = (["--file", file] if file else []) + [start] + (["--"] + cmd if cmd else [])
+
+    if cmd:
+        return start, os.path.basename(cmd[0]), cmd
+    d, _ = find_up(start, [".deskrun"])
+    if d:
+        with open(os.path.join(d, ".deskrun")) as f:
+            line = next((l.strip() for l in f if l.strip() and not l.startswith("#")), "")
+        if line:
+            return d, shlex.split(line)[0], ["sh", "-c", line]
+    d, marker = find_up(start, PROJECT_MARKERS)
+    # A lone script outside any project runs on its own
+    if d and (not file or file.startswith(d + os.sep)):
+        kind, c = project_command(d, marker)
+        return d, kind, c
+    if file and os.path.splitext(file)[1] in FILE_RUNNERS:
+        kind, make = FILE_RUNNERS[os.path.splitext(file)[1]]
+        return os.path.dirname(file), kind, make(file)
+    if d:
+        kind, c = project_command(d, marker)
+        return d, kind, c
+    return start, None, None
+
+
+# ---- errors ----
+
+# A line that starts an error report
+ERROR_START = re.compile(
+    r"^(Error: |Syntax error: |lua: |\S+\.lua:\d+: |Traceback \(most recent call last\):|"
+    r"thread '.*panicked at |panic: |fatal error: |error(\[\w+\])?: |\S+:\d+:\d+: (fatal )?error|"
+    r"Uncaught |\S+\.(js|mjs|cjs|ts):\d+$|\S+\.rb:\d+:in )")
+# The line that says what went wrong
+MESSAGE = re.compile(r"^((\w+\.)*\w*(Error|Exception|Interrupt|Exit)\b|panic: |error(\[\w+\])?: |Error: |"
+                     r"Syntax error: |lua: |\S+:\d+(:\d+)?: (fatal )?error)")
+# file:line[:col], or Python's File "file", line N
+LOCATION = re.compile(r"""File "([^"]+)", line (\d+)|(?:^|[\s\[("'@])((?:/|\./)?(?:[\w.\-]+/)*[\w.\-]+\.\w+):(\d+)""")
+NOT_MINE = ("/node_modules/", "/.venv/", "/venv/", "/site-packages/", "/target/", "/.cargo/", "/go/pkg/")
+
+
+def frames(root, lines):
+    """Every file:line in lines that is a file of this project, deduplicated."""
+    out, seen = [], set()
+    for text in lines:
+        for m in LOCATION.finditer(text):
+            rel, n = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+            path = os.path.normpath(rel if os.path.isabs(rel) else os.path.join(root, rel))
+            if not path.startswith(root + os.sep) or any(x in path for x in NOT_MINE):
+                continue
+            if os.path.isfile(path) and (path, int(n)) not in seen:
+                seen.add((path, int(n)))
+                out.append({"file": path, "rel": os.path.relpath(path, root), "line": int(n),
+                            "text": text.strip()[:200]})
+    return out
+
+
+def describe(root, trace, code=None):
+    """An error report's lines -> (message, frames with the one to jump to first)."""
+    lines = [l for l in trace if l.strip()]
+    python = any(l.startswith("Traceback (most recent call last)") or l.lstrip().startswith('File "')
+                 for l in lines)
+    msgs = [l for l in lines if MESSAGE.match(l.strip())]
+    if python:
+        # most recent call last: the message and the place that raised it are at the end
+        top = [l for l in lines if not l.startswith((" ", "\t"))]
+        message = msgs[-1] if msgs else (top[-1] if top else "")
+        fr = list(reversed(frames(root, lines)))
+    else:
+        message = msgs[0] if msgs else ""
+        fr = frames(root, lines)
+        if lines and "panicked at" in lines[0]:
+            # Rust: thread 'main' panicked at src/main.rs:4:5:\n<message>
+            after = lines[0].split("panicked at", 1)[1].strip()
+            message = (lines[1] if after.endswith(":") and len(lines) > 1 else after).strip()
+    if not message:
+        message = lines[-1] if lines else ""
+    if code and not msgs:
+        message = f"{message}  (exit code {code})" if message else f"Exited with code {code}"
+    for p in ("Error: ", "lua: ", "Uncaught "):
+        if message.startswith(p):
+            message = message[len(p):]
+    # The place is shown on its own: "Syntax error: /x/main.lua:19: msg" -> "Syntax error: msg"
+    message = re.sub(r"^(Syntax error: )?\S+\.\w+:\d+(:\d+)?:\s*", r"\1", message)
+    return message.strip(), fr
+
+
+def stop_previous(pidfile):
+    try:
+        with open(pidfile) as f:
+            old = int(f.read().strip())
+        os.killpg(old, signal.SIGTERM)
+        for _ in range(20):
+            time.sleep(0.1)
+            os.killpg(old, 0)        # raises once it's gone
+        os.killpg(old, signal.SIGKILL)
+    except Exception:
+        pass
+
+
+def main():
+    root, kind, cmd = resolve(sys.argv[1:])
+    if not cmd:
+        ipc({"event": "start", "run": "none", "name": os.path.basename(root), "kind": "", "dir": root, "pid": 0,
+             "nvim": "", "zellij": "", "pids": [], "keep": True})
+        ipc({"event": "error", "run": "none", "name": os.path.basename(root), "dir": root,
+             "message": "Don't know how to run this; add a .deskrun file with the command",
+             "file": "", "rel": "", "line": 0, "trace": [], "frames": []})
+        ipc({"event": "exit", "run": "none", "code": 1})
+        sys.exit("run: nothing to run in " + root)
+    name = os.path.basename(root)
+    os.makedirs(CACHE, exist_ok=True)
+    pidfile = os.path.join(CACHE, "run-" + hashlib.sha1(root.encode()).hexdigest()[:10] + ".pid")
+    stop_previous(pidfile)
+    try:
+        os.remove(ERROR_FILE)
+    except FileNotFoundError:
+        pass
+
+    # Line-buffered, so output arrives as it happens rather than when a buffer fills
+    env = dict(os.environ, PYTHONUNBUFFERED="1", FORCE_COLOR="0", NO_COLOR="1", CARGO_TERM_COLOR="never")
+    env.pop("DESKSHELL_KEEP_TARGET", None)
+    proc = subprocess.Popen(["stdbuf", "-oL", "-eL"] + cmd, cwd=root, text=True, bufsize=1, env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                            start_new_session=True, errors="replace")
+    with open(pidfile, "w") as f:
+        f.write(str(proc.pid))
+
+    run = secrets.token_hex(4)
+    ipc({"event": "start", "run": run, "name": name, "kind": kind, "dir": root, "pid": proc.pid,
+         "argv": AGAIN, "nvim": os.environ.get("NVIM", ""),
+         "zellij": os.environ.get("ZELLIJ_SESSION_NAME", ""),
+         "pids": ancestors(), "keep": bool(os.environ.get("DESKSHELL_KEEP_TARGET"))})
+
+    lock = threading.Lock()
+    pending = []                  # output lines not sent yet
+    tail = []                     # the last lines, for an exit with no recognised error
+    err = {"lines": [], "last": 0.0, "sent": True, "any": False}
+
+    def report(trace, code=None):
+        message, fr = describe(root, trace, code)
+        first = fr[0] if fr else {"file": "", "rel": "", "line": 0}
+        info = {"event": "error", "run": run, "name": name, "kind": kind, "dir": root, "message": message,
+                "file": first["file"], "rel": first["rel"], "line": first["line"],
+                "trace": [l for l in trace if l.strip()][:14], "frames": fr[:30]}
+        with open(ERROR_FILE, "w") as f:
+            json.dump(info, f)
+        ipc(info)
+
+    def flusher():
+        while proc.poll() is None or pending:
+            time.sleep(0.25)
+            with lock:
+                lines, pending[:] = pending[:], []
+                # an error report ends when the output goes quiet (or the program ends)
+                ready = not err["sent"] and (time.time() - err["last"] > 0.4 or proc.poll() is not None)
+                trace = list(err["lines"]) if ready else None
+                if ready:
+                    err["sent"] = True
+            if lines:
+                ipc({"event": "print", "run": run, "lines": lines})
+            if trace:
+                report(trace)
+    t = threading.Thread(target=flusher, daemon=True)
+    t.start()
+
+    for raw in proc.stdout:
+        line = raw.rstrip("\n")[:400]
+        with lock:
+            tail.append(line)
+            del tail[:-25]
+            if err["sent"] and ERROR_START.match(line):
+                err.update(lines=[line], last=time.time(), sent=False, any=True)
+            elif not err["sent"]:
+                if len(err["lines"]) < 80:
+                    err["lines"].append(line)
+                err["last"] = time.time()
+            else:
+                pending.append(line)
+                del pending[:-60]
+    code = proc.wait()
+    t.join(timeout=3)
+    with lock:
+        if not err["sent"]:       # still collecting when it ended
+            err["sent"] = True
+            report(err["lines"])
+    # Failed without anything that looked like an error: show how it ended. Not when it was
+    # stopped (restart, stop button, Ctrl+C): killed by a signal, or 128 + signal from a shell.
+    if code > 0 and code not in (130, 137, 143) and not err["any"]:
+        report(tail, code)
+    ipc({"event": "exit", "run": run, "code": code})
+    try:
+        with open(pidfile) as f:
+            if f.read().strip() == str(proc.pid):
+                os.remove(pidfile)
+    except Exception:
+        pass
+
+
+if __name__ == "__main__":
+    main()
