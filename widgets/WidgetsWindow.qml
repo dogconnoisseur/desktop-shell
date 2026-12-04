@@ -60,10 +60,14 @@ PanelWindow {
             x: content.colW + content.gap; y: 260 + content.gap
             width: content.colW; height: content.height - y
         }
-        // Right column: notifications
+        // Right column: notifications, GitHub
         NotificationsWidget {
             x: 2 * (content.colW + content.gap); y: 0
-            width: content.colW; height: content.height
+            width: content.colW; height: 230
+        }
+        GithubWidget {
+            x: 2 * (content.colW + content.gap); y: 230 + content.gap
+            width: content.colW; height: content.height - y
         }
     }
 }
