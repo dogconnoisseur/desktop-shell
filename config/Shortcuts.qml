@@ -21,11 +21,11 @@ Singleton {
         { title: "Apps", items: [
             { keys: ["SUPER", "Q"], text: "Terminal (Alacritty)" },
             { keys: ["SUPER", "E"], text: "Files (Nautilus)" },
-            { keys: ["SUPER", "Space"], text: "Island launcher" },
+            { keys: ["SUPER", "Space"], text: "Launcher (also SUPER+R)" },
             { keys: ["SUPER", "SHIFT", "V"], text: "Clipboard history" },
             { keys: ["SUPER", "."], text: "Emoji picker" },
             { keys: ["SUPER", "C"], text: "Camera mirror" },
-            { keys: ["SUPER", "R"], text: "Launcher (Walker)" },
+            { keys: ["SUPER", "Tab"], text: "Switch window" },
             { keys: ["SUPER", "L"], text: "Lock screen" },
             { keys: ["SUPER", "M"], text: "Exit Hyprland" },
         ]},

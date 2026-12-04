@@ -9,6 +9,8 @@ import "emoji.js" as Emoji
 //   12*7+3      calculator
 //   >text       clipboard history (cliphist)          SUPER+SHIFT+V
 //   :name       emoji picker                          SUPER+period
+//   /name       open windows, Enter focuses one        SUPER+Tab
+//   lock, sleep, log out, reboot, shut down appear as results (the last three ask twice)
 Singleton {
     id: root
 
@@ -21,17 +23,65 @@ Singleton {
 
     function toggle() { open ? close() : show() }
     function show() { query = ""; selected = 0; open = true }
-    function close() { open = false }
+    function close() { open = false; confirming = "" }
     function openWith(prefix) {
         if (open && query.startsWith(prefix)) { close(); return }   // same key again closes
         if (!open) show()
         typed(prefix)
     }
 
-    // "app" | "clip" | "emoji", picked by the first character typed
-    readonly property string mode: query.startsWith(">") ? "clip" : query.startsWith(":") ? "emoji" : "app"
+    // "app" | "clip" | "emoji" | "window", picked by the first character typed
+    readonly property string mode: query.startsWith(">") ? "clip" : query.startsWith(":") ? "emoji"
+                                 : query.startsWith("/") ? "window" : "app"
     readonly property string term: (mode === "app" ? query : query.slice(1)).trim().toLowerCase()
-    onModeChanged: if (mode === "clip") refreshClips()
+    onModeChanged: {
+        if (mode === "clip") refreshClips()
+        if (mode === "window") refreshWindows()
+    }
+    onQueryChanged: confirming = ""
+
+    // ---- open windows ----
+    property var windows: []      // most recently focused first
+    function refreshWindows() { winList.running = true }
+    Process {
+        id: winList
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.windows = JSON.parse(text)
+                        .filter(c => c.mapped !== false && (c.title || c.class))
+                        // Most recent first, but the window you're in goes last: Enter flips back like Alt+Tab
+                        .sort((a, b) => (a.focusHistoryID === 0) - (b.focusHistoryID === 0) || a.focusHistoryID - b.focusHistoryID)
+                        .map(c => {
+                            const entry = DesktopEntries.heuristicLookup(c.class)
+                            return { address: c.address, title: c.title || entry?.name || c.class,
+                                     app: entry?.name ?? c.class, icon: entry?.icon ?? c.class,
+                                     workspace: c.workspace?.name ?? "" }
+                        })
+                } catch (e) { root.windows = [] }
+            }
+        }
+    }
+
+    // ---- power commands ----
+    readonly property var commands: [
+        { id: "lock", name: "Lock", desc: "Lock the screen", words: ["lock"], icon: "lock",
+          run: ["sh", "-c", "pidof hyprlock || hyprlock"] },
+        { id: "sleep", name: "Sleep", desc: "Suspend (locks first)", words: ["sleep", "suspend"], icon: "sleep",
+          run: ["systemctl", "suspend"] },
+        { id: "logout", name: "Log out", desc: "Quit Hyprland", words: ["log out", "logout", "exit", "sign out"], icon: "logout",
+          dispatch: "hl.dsp.exit()", confirm: true },
+        { id: "reboot", name: "Reboot", desc: "Restart the computer", words: ["reboot", "restart"], icon: "reboot",
+          run: ["systemctl", "reboot"], confirm: true },
+        { id: "shutdown", name: "Shut down", desc: "Power off", words: ["shut down", "shutdown", "power off", "poweroff"], icon: "power",
+          run: ["systemctl", "poweroff"], confirm: true }
+    ]
+    property string confirming: ""   // id of a command waiting for a second Enter
+    function matchCommands(q) {
+        if (q.length < 2) return []
+        return commands.filter(c => c.words.some(w => w.startsWith(q)))
+    }
 
     IpcHandler {
         target: "launcher"
@@ -40,6 +90,7 @@ Singleton {
         function search(text: string): void { if (!root.open) root.show(); root.typed(text) }
         function clipboard(): void { root.openWith(">") }
         function emoji(): void { root.openWith(":") }
+        function windows(): void { root.openWith("/") }
     }
 
     // ---- launch counts, persisted ----
@@ -155,6 +206,9 @@ Singleton {
         if (mode === "clip")
             return clips.filter(c => q === "" || c.text.toLowerCase().includes(q))
                         .slice(0, maxResults).map(c => ({ kind: "clip", clip: c }))
+        if (mode === "window")
+            return windows.filter(w => q === "" || (w.title + " " + w.app).toLowerCase().includes(q))
+                          .slice(0, maxResults).map(w => ({ kind: "window", win: w }))
         if (mode === "emoji") {
             // ":3" is the whole query; "<3" or "xd" is what follows the ":"
             const hit = emoticonItem(query.trim().toLowerCase()) ?? emoticonItem(q)
@@ -173,7 +227,11 @@ Singleton {
                        .sort((x, y) => (y.s - x.s) || (freq(y.a) - freq(x.a)) || x.a.name.localeCompare(y.a.name))
                        .map(x => x.a)
         }
-        const items = list.slice(0, maxResults).map(a => ({ kind: "app", app: a }))
+        // Power commands go after apps whose name starts with what you typed ("re" → Remmina, then Reboot)
+        const cmds = matchCommands(q).map(c => ({ kind: "cmd", cmd: c }))
+        const appItems = list.slice(0, maxResults - cmds.length).map(a => ({ kind: "app", app: a }))
+        const strong = q === "" ? 0 : appItems.filter(x => score(x.app, q) >= 80).length
+        const items = appItems.slice(0, strong).concat(cmds, appItems.slice(strong))
         if (calcResult !== "") items.unshift({ kind: "calc", value: calcResult })
         const emoticon = emoticonItem(q)
         if (emoticon) items.unshift(emoticon)
@@ -200,6 +258,15 @@ Singleton {
             Quickshell.execDetached(["wl-copy", item.value])
         } else if (item.kind === "clip") {
             Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", item.clip.line])
+        } else if (item.kind === "window") {
+            Hypr.dispatch(`hl.dsp.focus({ window = "address:${item.win.address}" })`)
+        } else if (item.kind === "cmd") {
+            const c = item.cmd
+            if (c.confirm && confirming !== c.id) { confirming = c.id; return }   // ask once more
+            close()
+            if (c.dispatch) Hypr.dispatch(c.dispatch)
+            else Quickshell.execDetached(c.run)
+            return
         } else if (item.kind === "emoji") {
             bump("emoji:" + item.char)
             Quickshell.execDetached(["wl-copy", item.char])

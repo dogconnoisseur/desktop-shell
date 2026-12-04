@@ -37,6 +37,7 @@ hl.bind("ALT + Print", hl.dsp.exec_cmd(shot .. "window"))
 -- Launcher in the island.
 hl.bind("SUPER + space", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher toggle"))
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher clipboard"))
+hl.bind("SUPER + Tab", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher windows"))
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call mirror toggle"))
 hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher emoji"))
 

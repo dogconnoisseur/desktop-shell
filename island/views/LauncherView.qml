@@ -88,6 +88,9 @@ View {
                 readonly property bool isCalc: modelData.kind === "calc"
                 readonly property bool isApp: modelData.kind === "app"
                 readonly property bool isClip: modelData.kind === "clip"
+                readonly property bool isWindow: modelData.kind === "window"
+                readonly property bool isCmd: modelData.kind === "cmd"
+                readonly property bool confirming: isCmd && Launcher.confirming === modelData.cmd.id
                 readonly property bool isEmoji: modelData.kind === "emoji"
                 readonly property bool isImage: isClip && modelData.clip.text.startsWith("[[ binary data")
                 readonly property bool current: index === Launcher.selected
@@ -107,7 +110,8 @@ View {
                     Item {
                         implicitWidth: 26
                         implicitHeight: 26
-                        readonly property string iconSrc: row.isApp ? Quickshell.iconPath(row.modelData.app.icon ?? "", true) : ""
+                        readonly property string iconSrc: row.isApp ? Quickshell.iconPath(row.modelData.app.icon ?? "", true)
+                            : row.isWindow ? Quickshell.iconPath(row.modelData.win.icon ?? "", true) : ""
                         IconImage {
                             anchors.fill: parent
                             visible: parent.iconSrc !== ""
@@ -116,7 +120,7 @@ View {
                         // App without an icon in your theme
                         Icon {
                             anchors.centerIn: parent
-                            visible: !row.isCalc && !row.isEmoji && parent.iconSrc === ""
+                            visible: !row.isCalc && !row.isEmoji && !row.isCmd && parent.iconSrc === ""
                             text: row.isImage ? Theme.icons.image : row.isClip ? Theme.icons.clipboard : Theme.icons.app
                             size: 20
                             color: Theme.fgDim
@@ -127,6 +131,18 @@ View {
                             radius: 8
                             color: Qt.alpha(Theme.accent, 0.3)
                             Label { anchors.centerIn: parent; text: "="; font.pixelSize: 16; font.weight: Font.Bold }
+                        }
+                        // Power command: glyph on a tinted square (red while asking to confirm)
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: row.isCmd
+                            radius: 8
+                            color: row.confirming ? Qt.alpha(Theme.red, 0.35) : Qt.alpha(Theme.accent, 0.3)
+                            Icon {
+                                anchors.centerIn: parent
+                                size: 15
+                                text: row.isCmd ? Theme.icons[row.modelData.cmd.icon] : ""
+                            }
                         }
                         Text {
                             anchors.centerIn: parent
@@ -139,26 +155,32 @@ View {
 
                     Label {
                         // Takes the spare width when there's no description, so it stays left-aligned
-                        Layout.fillWidth: subtitle.text === ""
-                        Layout.maximumWidth: subtitle.text === "" ? 2000 : 380
+                        // Takes the spare width when there's no description (or for a window title, which
+                        // can be long and should shrink before the app name does), so it stays left-aligned
+                        Layout.fillWidth: subtitle.text === "" || row.isWindow
+                        Layout.maximumWidth: subtitle.text === "" || row.isWindow ? 2000 : 380
                         text: row.isCalc ? row.modelData.value
                             : row.isClip ? (row.isImage ? "Image" : row.modelData.clip.text.replace(/\s+/g, " ").trim())
                             : row.isEmoji ? row.modelData.name
+                            : row.isWindow ? row.modelData.win.title
+                            : row.isCmd ? row.modelData.cmd.name
                             : row.modelData.app.name
                         font.pixelSize: row.isCalc ? 16 : Theme.fontSize + 1
                         font.weight: row.current && !row.isClip ? Font.DemiBold : Font.Normal
                     }
                     Label {
                         id: subtitle
-                        Layout.fillWidth: true
+                        Layout.fillWidth: !row.isWindow
                         // An emoticon hint like "xd" never gets squeezed out by a long name
-                        Layout.minimumWidth: row.isEmoji ? implicitWidth : 0
+                        Layout.minimumWidth: row.isEmoji || row.isWindow ? Math.min(implicitWidth, 160) : 0
                         visible: text !== ""
                         text: row.isCalc ? "Enter to copy"
                             : row.isClip ? (row.isImage ? row.modelData.clip.text.replace(/^\[\[ binary data |\]\]$/g, "") : "")
                             : row.isEmoji ? (row.modelData.alias ?? "")
+                            : row.isWindow ? row.modelData.win.app + (row.modelData.win.workspace ? "  ·  " + row.modelData.win.workspace : "")
+                            : row.isCmd ? (row.confirming ? "Press Enter again to " + row.modelData.cmd.name.toLowerCase() : row.modelData.cmd.desc)
                             : (row.modelData.app.genericName || row.modelData.app.comment || "")
-                        color: Theme.fgDim
+                        color: row.confirming ? Theme.red : Theme.fgDim
                         font.pixelSize: Theme.fontSizeSmall + 1
                     }
                     Label {
