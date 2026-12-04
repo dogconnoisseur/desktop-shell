@@ -20,6 +20,7 @@ Singleton {
         : currentNotif ? "notification"
         : currentStatus ? "status"
         : Recorder.recording ? "recording"
+        : Claude.state !== "" ? "claude"
         : Media.active ? "media"
         : "idle"
 
@@ -163,6 +164,19 @@ Singleton {
     }
 
     // ---------- Wiring ----------
+    // Claude Code: say when it needs you, and when a longer turn is done.
+    Connections {
+        target: Claude
+        function onNeedsYou(project, what) {
+            root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
+                              title: "Claude needs you", subtitle: project })
+        }
+        function onFinished(project, seconds) {
+            if (seconds >= 15)
+                root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
+                                  title: "Claude is done", subtitle: project + "  ·  " + Claude.fmt(seconds) })
+        }
+    }
     Connections {
         target: Recorder
         function onSaved(path, seconds) {

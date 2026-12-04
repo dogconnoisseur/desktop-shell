@@ -12,7 +12,8 @@ View {
     readonly property bool hasMedia: Media.player !== null && Media.title !== ""
     // Resting width (date + time). The playing pill is this plus Theme.mediaExtraWidth.
     readonly property real restWidth: Math.max(Theme.idleWidth, restRow.implicitWidth + 32)
-    readonly property real expandedWidth: hasMedia ? 360 : 300
+    readonly property bool hasClaude: Claude.state !== ""
+    readonly property real expandedWidth: hasMedia || hasClaude ? 360 : 300
     wantW: expanded ? expandedWidth : restWidth
     wantH: expanded ? hoverCol.implicitHeight + 26 : Theme.restHeight
 
@@ -226,6 +227,82 @@ View {
                 }
                 Label { text: v.fmt(Media.length); color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
             }
+            }
+        }
+
+        // ---- Claude Code: what it's doing, recent steps; click to jump to its terminal ----
+        Rectangle {
+            visible: v.hasClaude
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            implicitHeight: claudeCol.implicitHeight + 18
+            radius: 14
+            color: claudeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Theme.surface
+
+            ColumnLayout {
+                id: claudeCol
+                anchors.fill: parent
+                anchors.margins: 9
+                anchors.leftMargin: 12
+                spacing: 5
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    // Fixed box: the spinner's characters come from fonts of different heights,
+                    // and must not resize the card as they change.
+                    Item {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        Layout.alignment: Qt.AlignVCenter
+                        Text {
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: 1
+                            text: Claude.spark
+                            color: Qt.lighter(Theme.accent, 1.45)
+                            font.pixelSize: 16
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Label {
+                            Layout.fillWidth: true
+                            text: Claude.label
+                            color: Claude.state === "waiting" ? Qt.lighter(Theme.accent, 1.45) : Theme.fg
+                            font.weight: Font.DemiBold
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: "Claude Code  ·  " + (Claude.project || "session") + "  ·  " + Claude.fmt(Claude.elapsed)
+                            color: Theme.fgDim
+                            font.pixelSize: Theme.fontSizeSmall
+                        }
+                    }
+                    Icon {
+                        text: Theme.icons.open
+                        size: 16
+                        color: claudeMouse.containsMouse ? Theme.fg : Theme.fgDim
+                    }
+                }
+                Repeater {
+                    model: Claude.recent
+                    Label {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 26
+                        text: (modelData.startsWith("Failed") ? "✕  " : "✓  ") + modelData
+                        color: modelData.startsWith("Failed") ? Theme.red : Theme.fgDim
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                }
+            }
+            MouseArea {
+                id: claudeMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Claude.jump()
             }
         }
     }

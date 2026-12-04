@@ -15,11 +15,11 @@ Item {
     readonly property bool expanded: IslandState.expanded
     // Hovering the resting or playing pill opens the same dashboard
     // (clock, battery/Wi-Fi, media card), so `view` can differ from `mode`.
-    readonly property string view: mode === "media" && expanded ? "idle" : mode
+    readonly property string view: (mode === "media" || mode === "claude") && expanded ? "idle" : mode
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView, mirror: mirrorView,
-        recording: recordingView
+        recording: recordingView, claude: claudeView
     })[view] ?? idleView
 
     width: pill.width
@@ -143,5 +143,6 @@ Item {
         LauncherView { id: launcherView; shown: root.view === "launcher" }
         MirrorView { id: mirrorView; shown: root.view === "mirror" }
         RecordingView { id: recordingView; shown: root.view === "recording"; restWidth: idleView.restWidth }
+        ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
     }
 }
