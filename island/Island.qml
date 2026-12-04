@@ -131,8 +131,14 @@ Item {
                 }
             }
         }
+        // Clicking the closed pill opens it and keeps it open (pinned) until you click again or
+        // click elsewhere. Clicks while hover already opened it (play, the Claude card, …)
+        // don't pin, so moving away still closes it.
         TapHandler {
-            onTapped: IslandState.pinned = !IslandState.pinned
+            onTapped: {
+                if (IslandState.pinned) IslandState.pinned = false
+                else if (!IslandState.hovered) IslandState.pinned = true
+            }
         }
 
         IdleView { id: idleView; shown: root.view === "idle"; expanded: root.expanded }
