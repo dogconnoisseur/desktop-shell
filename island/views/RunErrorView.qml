@@ -53,7 +53,14 @@ View {
             Rectangle {
                 implicitWidth: 26; implicitHeight: 26; radius: 13
                 color: Qt.rgba(1, 0.27, 0.23, 0.2)
-                Icon { anchors.centerIn: parent; text: Runner.isGame ? Theme.icons.game : Theme.icons.console; size: 15; color: Theme.red }
+                // The language the error is in
+                Icon {
+                    readonly property var lang: Theme.lang(v.err?.file)
+                    anchors.centerIn: parent
+                    text: lang?.icon ?? (Runner.isGame ? Theme.icons.game : Theme.icons.console)
+                    size: 15
+                    color: Theme.red
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true

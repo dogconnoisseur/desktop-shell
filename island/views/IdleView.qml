@@ -56,7 +56,7 @@ View {
         Repeater {
             model: [
                 { kind: "errors", icon: Theme.icons.diagError, color: Theme.red },
-                { kind: "warnings", icon: Theme.icons.diagWarn, color: Theme.yellow }
+                { kind: "warnings", icon: Theme.icons.diagWarn, color: Theme.warning }
             ]
             Reveal {
                 id: badge
@@ -379,11 +379,8 @@ View {
                     Layout.fillWidth: true
                     Layout.bottomMargin: 2
                     spacing: 10
-                    Icon {
-                        text: Theme.icons.code
-                        size: 17
-                        color: Nvim.errors > 0 ? Theme.red : Theme.yellow
-                    }
+                    // The language of the top problem's file
+                    IconBox { icon: Theme.lang(Nvim.items[0]?.file)?.icon ?? Theme.icons.code }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
@@ -421,7 +418,14 @@ View {
                             Icon {
                                 text: diagRow.modelData.sev === "error" ? Theme.icons.diagError : Theme.icons.diagWarn
                                 size: 12
-                                color: diagRow.modelData.sev === "error" ? Theme.red : Theme.yellow
+                                color: diagRow.modelData.sev === "error" ? Theme.red : Theme.warning
+                            }
+                            Icon {
+                                readonly property var lang: Theme.lang(diagRow.modelData.file)
+                                visible: !!lang
+                                text: lang?.icon ?? ""
+                                size: 12
+                                color: Theme.fgDim
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -463,10 +467,12 @@ View {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
-                    Icon {
-                        text: Runner.isGame ? Theme.icons.game : Theme.icons.console
-                        size: 17
-                        color: Runner.error ? Theme.red : Runner.running ? Qt.lighter(Theme.accent, 1.45) : Theme.fgDim
+                    // After an error, the language it happened in
+                    IconBox {
+                        icon: (Runner.error ? Theme.lang(Runner.error.file)?.icon : null)
+                              ?? (Runner.isGame ? Theme.icons.game : Theme.icons.console)
+                        iconColor: Runner.error ? Theme.red : Runner.running ? Qt.lighter(Theme.accent, 1.35) : Theme.fgDim
+                        color: Runner.error ? Qt.alpha(Theme.red, 0.16) : Qt.rgba(1, 1, 1, 0.08)
                     }
                     ColumnLayout {
                         Layout.fillWidth: true

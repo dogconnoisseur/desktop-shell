@@ -27,6 +27,7 @@ Singleton {
     readonly property color orange: "#ff9f0a"
     readonly property color red: "#ff453a"
     readonly property color yellow: "#ffd60a"
+    readonly property color warning: "#f0b45a"     // muted amber: sits beside the violet without fighting it
     readonly property color selection: accent      // desktop drag-select box
 
     // Fonts
@@ -61,6 +62,24 @@ Singleton {
         if (muted || v <= 0.001) return icons.volMute
         return v < 0.34 ? icons.volLow : v < 0.67 ? icons.volMid : icons.volHigh
     }
+    // A source file's language: its name and icon (Material Design Nerd Font glyph). Drawn in
+    // the island's own colours, not the languages' brand colours.
+    // lang("src/main.rs") -> { name: "Rust", icon }; null for anything else.
+    readonly property var languages: ({
+        lua: ["Lua", 0xF08B1], py: ["Python", 0xF0320], js: ["JavaScript", 0xF031E], mjs: ["JavaScript", 0xF031E],
+        cjs: ["JavaScript", 0xF031E], jsx: ["React", 0xF0708], ts: ["TypeScript", 0xF06E6], tsx: ["React", 0xF0708],
+        rs: ["Rust", 0xF1617], go: ["Go", 0xF07D3], c: ["C", 0xF0671], h: ["C", 0xF0671], cpp: ["C++", 0xF0672],
+        cc: ["C++", 0xF0672], hpp: ["C++", 0xF0672], rb: ["Ruby", 0xF0D2D], java: ["Java", 0xF0B37],
+        cs: ["C#", 0xF031B], html: ["HTML", 0xF031D], css: ["CSS", 0xF031C], json: ["JSON", 0xF0626],
+        md: ["Markdown", 0xF0354], sh: ["Shell", 0xF018D], bash: ["Shell", 0xF018D], zsh: ["Shell", 0xF018D],
+        php: ["PHP", 0xF031F], qml: ["QML", 0xF0169], nix: ["Nix", 0xF1105]
+    })
+    function lang(file) {
+        const m = /\.([A-Za-z0-9]+)$/.exec(file ?? "")
+        const l = m ? languages[m[1].toLowerCase()] : null
+        return l ? { name: l[0], icon: g(l[1]) } : null
+    }
+
     function batteryIcon(pct, charging) {
         if (charging) return icons.batCharging
         return icons.bat[Math.max(0, Math.min(9, Math.ceil(pct / 10) - 1))]
