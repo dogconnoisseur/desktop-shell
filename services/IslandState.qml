@@ -16,6 +16,7 @@ Singleton {
     readonly property string mode:
         Launcher.open ? "launcher"
         : Mirror.open ? "mirror"
+        : Claude.pending ? "approval"
         : osdActive ? "osd"
         : currentNotif ? "notification"
         : currentStatus ? "status"
@@ -167,7 +168,14 @@ Singleton {
     // Claude Code: say when it needs you, and when a longer turn is done.
     Connections {
         target: Claude
+        // While the island itself asks, a "needs you" pop-up would only repeat it
+        function onPendingChanged() {
+            if (!Claude.pending) return
+            root.statusQueue = root.statusQueue.filter(e => e.key !== "claude")
+            if (root.currentStatus?.key === "claude") root.nextStatus()
+        }
         function onNeedsYou(project, what) {
+            if (Claude.pending) return
             root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
                               title: "Claude needs you", subtitle: project })
         }

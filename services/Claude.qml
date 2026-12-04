@@ -45,6 +45,7 @@ Singleton {
         if (ev.zellij !== undefined) zellij = ev.zellij
         switch (ev.event) {
         case "UserPromptSubmit":
+            pending = null
             since = Date.now()
             recent = []
             set("thinking", "Thinking…")
@@ -66,6 +67,7 @@ Singleton {
                 wait(state === "waiting" ? label : "Needs your permission")
             break
         case "Stop": {
+            pending = null
             const secs = state !== "" ? Math.round((Date.now() - since) / 1000) : 0
             state = ""
             if (secs > 0) finished(project, secs)
@@ -123,6 +125,19 @@ Singleton {
         }
     }
 
+    // ---- permission requests answered from the island (hooks/claude-approve.py) ----
+    property var pending: null       // { id, title, body, project } while the hook waits for you
+    function answer(decision) {      // "allow" | "deny" | "terminal"
+        if (!pending) return
+        const id = pending.id
+        pending = null
+        answerProc.command = ["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1"', "sh",
+                              Quickshell.env("HOME") + "/.cache/deskshell/claude-approval-" + id, decision]
+        answerProc.running = true
+        if (decision === "terminal") jump()
+    }
+    Process { id: answerProc }
+
     // ---- plan usage (from hooks/claude-statusline.py) ----
     // -1 = unknown. Windows whose reset time has passed count as unknown.
     property real now: Date.now()
@@ -169,6 +184,11 @@ Singleton {
     IpcHandler {
         target: "claude"
         function jump(): void { root.jump() }
+        function approval(json: string): void {
+            try { root.pending = JSON.parse(json) } catch (e) {}
+        }
+        function approvalDone(id: string): void { if (root.pending?.id === id) root.pending = null }
+        function answer(decision: string): void { root.answer(decision) }
         function event(json: string): void {
             try { root.handle(JSON.parse(json)) } catch (e) { console.warn("claude event:", e) }
         }

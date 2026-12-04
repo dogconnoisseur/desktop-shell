@@ -19,7 +19,7 @@ Item {
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView, mirror: mirrorView,
-        recording: recordingView, claude: claudeView
+        recording: recordingView, claude: claudeView, approval: approvalView
     })[view] ?? idleView
 
     width: pill.width
@@ -149,6 +149,7 @@ Item {
         LauncherView { id: launcherView; shown: root.view === "launcher" }
         MirrorView { id: mirrorView; shown: root.view === "mirror" }
         RecordingView { id: recordingView; shown: root.view === "recording"; restWidth: idleView.restWidth }
+        ApprovalView { id: approvalView; shown: root.view === "approval" }
         ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
     }
 }
