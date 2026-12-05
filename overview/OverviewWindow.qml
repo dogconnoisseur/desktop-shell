@@ -8,8 +8,8 @@ import qs.config
 import qs.services
 import qs.components
 
-// Workspace overview: a glass panel in the top-right corner with a snapshot of every
-// workspace, and an empty one at the end.
+// Workspace overview: a glass panel in the top-right corner with a map of every workspace
+// (each window as its app's icon, where it sits), and an empty one at the end.
 //   click a workspace       go there              click a window    focus it
 //   drag a window           move it to another workspace (the overview stays open)
 //   middle-click a window   close it
@@ -201,11 +201,10 @@ LazyLoader {
                                     readonly property real ox: tile.wsMon?.x ?? 0
                                     readonly property real oy: tile.wsMon?.y ?? 0
                                     readonly property bool beingDragged: win.dragging === modelData
-                                    readonly property string iconSrc: {
-                                        const cls = ipc.class ?? modelData.wayland?.appId ?? ""
-                                        const entry = DesktopEntries.heuristicLookup(cls)
-                                        return Quickshell.iconPath(entry?.icon ?? cls, true)
-                                    }
+                                    readonly property string cls: ipc.class ?? modelData.wayland?.appId ?? ""
+                                    readonly property var entry: DesktopEntries.heuristicLookup(cls)
+                                    readonly property string iconSrc: Quickshell.iconPath(entry?.icon ?? cls, true)
+                                    readonly property string appName: entry?.name ?? cls
 
                                     visible: size[0] > 0 && !(ipc.hidden ?? false)
                                     x: (at[0] - ox) * tile.sx
@@ -215,26 +214,39 @@ LazyLoader {
                                     z: (ipc.floating ?? false) ? 1 : 0
                                     opacity: beingDragged ? 0.35 : 1
 
-                                    ClippingRectangle {
+                                    // The window as a card: its app's icon, and its name when there's room
+                                    Rectangle {
                                         anchors.fill: parent
                                         radius: 6
-                                        color: Qt.rgba(0.1, 0.09, 0.14, 0.9)
+                                        color: winMouse.containsMouse ? Qt.rgba(0.20, 0.17, 0.28, 0.95) : Qt.rgba(0.12, 0.11, 0.16, 0.92)
+                                        border.width: 1
+                                        border.color: Qt.rgba(1, 1, 1, 0.10)
 
-                                        ScreencopyView {
-                                            id: shot
-                                            anchors.fill: parent
-                                            captureSource: winItem.modelData.wayland ?? null
-                                            // One snapshot when it opens; live previews cost ~40% of a core
-                                            // in the shell and Hyprland
-                                            live: false
-                                            constraintSize: Qt.size(width * 2, height * 2)
-                                        }
-                                        // Until the picture arrives (or if it can't), the app's icon
-                                        IconImage {
+                                        Column {
                                             anchors.centerIn: parent
-                                            visible: !shot.hasContent && winItem.iconSrc !== ""
-                                            implicitSize: Math.min(28, parent.width * 0.5, parent.height * 0.5)
-                                            source: winItem.iconSrc
+                                            width: parent.width - 8
+                                            spacing: 3
+                                            IconImage {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                visible: winItem.iconSrc !== ""
+                                                implicitSize: Math.max(10, Math.min(34, winItem.height * 0.42, winItem.width * 0.42))
+                                                source: winItem.iconSrc
+                                            }
+                                            Icon {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                visible: winItem.iconSrc === ""
+                                                text: Theme.icons.app
+                                                size: Math.max(10, Math.min(26, winItem.height * 0.35))
+                                                color: Theme.fgDim
+                                            }
+                                            Label {
+                                                width: parent.width
+                                                visible: winItem.height > 56 && winItem.width > 48
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: winItem.appName
+                                                color: Theme.fg
+                                                font.pixelSize: Theme.fontSizeSmall
+                                            }
                                         }
                                     }
                                     Rectangle {

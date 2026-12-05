@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Workspace overview in the top-right corner: a snapshot of every workspace, taken as it opens.
+// Workspace overview in the top-right corner: a map of every workspace: its windows as app icons, where they sit.
 // Opens from the hot corner (rest the pointer in the very top-right corner) or SUPER+N.
 Singleton {
     id: root

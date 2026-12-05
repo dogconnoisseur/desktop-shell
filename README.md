@@ -25,7 +25,7 @@ For autostart, see `hypr/shell.lua`.
 - `island/`: the island window, the pill, and its views
 - `desktop/`: the desktop, Windows-style: icons for what's in `~/Desktop` (files, folders, app shortcuts) that you can drag around, select, open, rename and trash; a right-click menu; click-and-drag selection
 - `widgets/`: clock, calendar, media, notes and notification cards on the widget workspace (SUPER+0)
-- `overview/`: the workspace overview (SUPER+N, or the top-right hot corner): a snapshot of every workspace; drag windows between workspaces
+- `overview/`: the workspace overview (SUPER+N, or the top-right hot corner): every workspace with its windows as app icons; drag windows between workspaces
 - `cheatsheet/`: the shortcut overlay (SUPER+/); the list is in `config/Shortcuts.qml`
 - `components/`: small reusable widgets
 
