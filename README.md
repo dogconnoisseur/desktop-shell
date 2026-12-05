@@ -22,7 +22,7 @@ For autostart, see `hypr/shell.lua`.
 - `config/`: `Theme` (looks) and `Config` (timeouts, toggles)
 - `services/`: data singletons (Audio, Brightness, Media, Notifs, Battery, Network, Hypr) plus `IslandState`, which decides what the island shows
 - `island/`: the island window, the pill, and its views
-- `desktop/`: a transparent layer above the wallpaper for click-and-drag selection on the empty desktop
+- `desktop/`: the desktop, Windows-style: icons for what's in `~/Desktop` (files, folders, app shortcuts) that you can drag around, select, open, rename and trash; a right-click menu; click-and-drag selection
 - `widgets/`: clock, calendar, media, notes and notification cards on the widget workspace (SUPER+0)
 - `cheatsheet/`: the shortcut overlay (SUPER+/); the list is in `config/Shortcuts.qml`
 - `components/`: small reusable widgets

@@ -24,8 +24,18 @@ Singleton {
     signal typed(string text)
 
     function toggle() { open ? close() : show() }
-    function show() { Wifi.close(); query = ""; selected = 0; open = true }
-    function close() { open = false; confirming = "" }
+    function show() { Wifi.close(); query = ""; selected = 0; pinning = false; open = true }
+    function close() { open = false; confirming = ""; pinning = false }
+    // "Add an app…" on the desktop: the app you pick is put on the desktop, not started
+    property bool pinning: false
+    function pickForDesktop() { show(); pinning = true }
+    // Right-click an app: put it on the desktop
+    function pin(index) {
+        const item = results[index]
+        if (item?.kind !== "app") return
+        Desktop.addApp(item.app)
+        close()
+    }
     function openWith(prefix) {
         if (open && query.startsWith(prefix)) { close(); return }   // same key again closes
         if (!open) show()
@@ -351,6 +361,8 @@ Singleton {
         } else if (item.kind === "emoji") {
             bump("emoji:" + item.char)
             Quickshell.execDetached(["wl-copy", item.char])
+        } else if (pinning) {
+            Desktop.addApp(item.app)
         } else {
             bump(item.app.id)
             item.app.execute()

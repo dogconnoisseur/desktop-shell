@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""List a folder for the desktop icons, as JSON:  desktop-list <dir>
+
+[{"name": "notes.txt", "dir": false, "exec": false}, {"name": "firefox.desktop", "app": "Firefox", "icon": "firefox"}, ...]
+Hidden files are left out. For a .desktop file, "app" and "icon" come from its [Desktop Entry].
+"""
+import json, os, sys
+
+folder = sys.argv[1]
+out = []
+try:
+    names = os.listdir(folder)
+except OSError:
+    names = []
+
+for name in names:
+    if name.startswith("."):
+        continue
+    path = os.path.join(folder, name)
+    item = {"name": name, "dir": os.path.isdir(path),
+            "exec": os.path.isfile(path) and os.access(path, os.X_OK)}
+    if name.endswith(".desktop") and os.path.isfile(path):
+        try:
+            section = None
+            with open(path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    line = line.strip()
+                    if line.startswith("["):
+                        section = line
+                    elif section == "[Desktop Entry]" and "=" in line:
+                        key, value = line.split("=", 1)
+                        key = key.strip()
+                        if key == "Name" and "app" not in item:
+                            item["app"] = value.strip()
+                        elif key == "Icon" and "icon" not in item:
+                            item["icon"] = value.strip()
+        except OSError:
+            pass
+    out.append(item)
+
+print(json.dumps(out))

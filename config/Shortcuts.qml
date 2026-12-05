@@ -46,6 +46,7 @@ Singleton {
             { keys: ["SUPER", "1–0"], text: "Go to workspace" },
             { keys: ["SUPER", "SHIFT", "1–0"], text: "Move window to workspace" },
             { keys: ["SUPER", "Scroll"], text: "Next / previous workspace" },
+            { keys: ["SUPER", "H"], text: "Show the desktop (first empty workspace)" },
             { keys: ["SUPER", "S"], text: "Toggle scratchpad" },
             { keys: ["SUPER", "SHIFT", "S"], text: "Move window to scratchpad" },
         ]},

@@ -53,7 +53,7 @@ View {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.text === ""
-                text: "Search, or pick an app"
+                text: Launcher.pinning ? "Pick an app to put on the desktop" : "Search, or pick an app"
                 color: Theme.fgDim
                 font.pixelSize: 16
             }
@@ -235,7 +235,8 @@ View {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Launcher.activate(row.index)
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: e => e.button === Qt.RightButton ? Launcher.pin(row.index) : Launcher.activate(row.index)
                     onEntered: Launcher.selected = row.index
                 }
             }
@@ -306,7 +307,8 @@ View {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Launcher.activate(cell.index)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: e => e.button === Qt.RightButton ? Launcher.pin(cell.index) : Launcher.activate(cell.index)
                 onEntered: Launcher.selected = cell.index
             }
         }
