@@ -644,7 +644,139 @@ View {
                 onClicked: { IslandState.collapse(); Claude.jump() }
             }
         }
+
+        // ---- power: lock, sleep, log out, reboot, shut down (the last three ask twice) ----
+        // One bar, like the cards above. The button under the pointer (or the keyboard) widens
+        // to show its name; one waiting for its second press turns red and asks.
+        Rectangle {
+            id: powerBar
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            implicitHeight: 38
+            radius: 14
+            color: Theme.surface
+
+            // The widened button: the one asking, else the one hovered / keyboard-selected
+            readonly property string active: {
+                if (v.powerConfirm) return v.powerConfirm
+                if (barMouse.containsMouse) return powerIds[slot]
+                for (let i = 0; i < powerBtns.count; i++) {
+                    const b = powerBtns.itemAt(i)
+                    if (v.kbd && v.navItem?.item === b) return b.modelData
+                }
+                return ""
+            }
+            readonly property var powerIds: ["lock", "sleep", "logout", "reboot", "shutdown"]
+            // Which button the pointer means: the bar cut into equal fixed slots. Those don't move
+            // while the buttons resize, so the choice never flickers, and each slot always lies
+            // inside its button's widened shape.
+            readonly property int slot: Math.max(0, Math.min(powerIds.length - 1,
+                Math.floor(barMouse.mouseX / width * powerIds.length)))
+            readonly property real activeW: {
+                for (let i = 0; i < powerBtns.count; i++) {
+                    const b = powerBtns.itemAt(i)
+                    if (b?.modelData === active) return b.openW
+                }
+                return 0
+            }
+            readonly property real gap: 2
+            readonly property real inner: width - 8 - gap * (powerBtns.count - 1)
+
+            readonly property int activeIndex: powerIds.indexOf(active)
+            readonly property real closedW: inner / powerIds.length   // every button, none open
+            readonly property real otherW: (inner - activeW) / (powerIds.length - 1)
+            readonly property int powerMs: 340
+            // The highlight is the open button's own shape, read as it moves: it never trails it.
+            // Kept on the last button while fading out, so it doesn't jump on the way out.
+            property Item hiItem: null
+            onActiveIndexChanged: if (activeIndex >= 0) hiItem = powerBtns.itemAt(activeIndex)
+            Rectangle {
+                id: powerHi
+                x: 4 + (powerBar.hiItem?.x ?? 0)
+                y: 4
+                width: powerBar.hiItem?.width ?? 0
+                height: parent.height - 8
+                radius: 10
+                opacity: powerBar.activeIndex >= 0 ? 1 : 0
+                color: v.powerConfirm ? Qt.alpha(Theme.red, 0.22) : Qt.rgba(1, 1, 1, 0.12)
+                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on color { ColorAnimation { duration: 120 } }
+            }
+
+            Row {
+                anchors.fill: parent
+                anchors.margins: 4
+                spacing: powerBar.gap
+                Repeater {
+                    id: powerBtns
+                    model: powerBar.powerIds
+                    Rectangle {
+                        id: seg
+                        required property string modelData
+                        readonly property var cmd: Launcher.commands.find(c => c.id === modelData)
+                        readonly property bool asking: v.powerConfirm === modelData
+                        readonly property bool open: powerBar.active === modelData
+                        // Open: as wide as icon + name (at most half the bar); the rest share what's left
+                        readonly property real openW: Math.min(segContent.implicitWidth + 24, powerBar.inner / 2)
+                        width: !powerBar.active ? powerBar.closedW : open ? openW : powerBar.otherW
+                        // 0 at resting width or less, 1 fully open: drives the name's fade and the centring
+                        readonly property real frac: Math.max(0, Math.min(1,
+                            (width - powerBar.closedW) / Math.max(1, openW - powerBar.closedW)))
+                        height: parent.height
+                        radius: 10
+                        color: "transparent"
+                        Behavior on width { NumberAnimation { duration: powerBar.powerMs; easing.type: Easing.InOutCubic } }
+                        scale: barMouse.pressed && open ? 0.94 : 1
+                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        clip: true
+
+                        Row {
+                            id: segContent
+                            // Centre the icon alone when shut, icon + name when open, sliding between
+                            x: (seg.width - (segIcon.width + (spacing + segName.implicitWidth) * seg.frac)) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+                            Icon {
+                                id: segIcon
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 15
+                                text: Theme.icons[seg.cmd?.icon ?? "power"]
+                                color: seg.asking ? Theme.red : seg.open ? Theme.fg : Theme.fgDim
+                            }
+                            Label {
+                                id: segName
+                                anchors.verticalCenter: parent.verticalCenter
+                                opacity: seg.frac * seg.frac   // shows late in the opening, goes early in the closing
+                                text: seg.asking ? seg.cmd.name + "?" : seg.cmd?.name ?? ""
+                                color: seg.asking ? Theme.red : Theme.fg
+                                font.pixelSize: Theme.fontSizeSmall + 1
+                            }
+                        }
+                    }
+                }
+            }
+            MouseArea {
+                id: barMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: v.pressPower(powerBar.powerIds[powerBar.slot])
+            }
+        }
     }
+
+    // Power buttons: lock and sleep at once; log out, reboot and shut down on a second press
+    property string powerConfirm: ""
+    function pressPower(id) {
+        const c = Launcher.commands.find(x => x.id === id)
+        if (!c) return
+        if (c.confirm && powerConfirm !== id) { powerConfirm = id; powerConfirmReset.restart(); return }
+        powerConfirm = ""
+        IslandState.collapse()
+        Launcher.runCommand(c)
+    }
+    Timer { id: powerConfirmReset; interval: 4000; onTriggered: v.powerConfirm = "" }
+    onExpandedChanged: if (!expanded) powerConfirm = ""
 
     function fmt(s) {
         s = Math.max(0, Math.floor(s))
@@ -685,6 +817,12 @@ View {
             rows.push(g)
         }
         if (v.hasClaude) rows.push([{ item: claudeCard, press: () => { IslandState.collapse(); Claude.jump() } }])
+        const power = []
+        for (let i = 0; i < powerBtns.count; i++) {
+            const b = powerBtns.itemAt(i)
+            if (b) power.push({ item: b, press: () => v.pressPower(b.modelData) })
+        }
+        rows.push(power)
         return rows
     }
     readonly property var navItem: navRows[navRow]?.[navCol] ?? null
@@ -737,7 +875,7 @@ View {
         readonly property rect box: {
             const it = v.navItem?.item
             // re-read when the layout moves (the pill grows as it opens)
-            v.width; v.height; hoverCol.y
+            v.width; v.height; hoverCol.y; it?.x
             return it ? it.mapToItem(v, 0, 0, it.width, it.height) : Qt.rect(0, 0, 0, 0)
         }
         x: box.x - 3; y: box.y - 3
@@ -746,9 +884,11 @@ View {
         color: "transparent"
         border.width: 2
         border.color: Qt.lighter(Theme.accent, 1.45)
-        Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        // In the power bar the buttons animate themselves: follow them as they go, don't trail
+        readonly property bool inPower: v.navItem?.item?.parent?.parent === powerBar
+        Behavior on x { enabled: !ring.inPower; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: !ring.inPower; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
     }
 }

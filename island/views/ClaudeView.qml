@@ -53,12 +53,62 @@ View {
                 }
             }
         }
-        Label {
+        // As in the terminal: what it's doing in the spinner's colour, then how long, dimmed.
+        // Only while thinking, a lighter band steps along the word a character at a time; tool
+        // steps and waiting stay still. Stepped, not animated: ~7 redraws a second, not every frame.
+        Item {
+            id: textBox
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 220)
-            text: Claude.label
-            color: v.waiting ? Qt.lighter(Theme.accent, 1.45) : Claude.state === "thinking" ? Theme.fgDim : Theme.fg
-            font.weight: v.waiting ? Font.DemiBold : Font.Normal
+            width: Math.min(base.implicitWidth, 220)
+            height: base.implicitHeight
+            readonly property bool moving: Claude.state === "thinking" && v.visible
+            readonly property real cw: metrics.averageCharacterWidth
+            property real pos: -cw * 3          // the band's centre, in pixels
+            onMovingChanged: if (moving) pos = -cw * 3   // each time, from the start of the word
+
+            FontMetrics { id: metrics; font: base.font }
+            Timer {
+                running: textBox.moving
+                interval: 150
+                repeat: true
+                onTriggered: textBox.pos = textBox.pos > textBox.width + textBox.cw * 6
+                    ? -textBox.cw * 3 : textBox.pos + textBox.cw
+            }
+
+            Label {
+                id: base
+                width: parent.width
+                text: Claude.label
+                color: Qt.lighter(Theme.accent, 1.45)   // the spinner's lavender
+                font.weight: v.waiting ? Font.DemiBold : Font.Normal
+            }
+            // The band: a soft outer edge and a bright core, each the same text clipped to a strip
+            Repeater {
+                // Lavender washed toward white: a soft edge, then a near-white core
+                model: [{ chars: 5, color: Qt.tint(base.color, Qt.rgba(1, 1, 1, 0.55)) },
+                        { chars: 3, color: "white" }]
+                Item {
+                    required property var modelData
+                    visible: textBox.moving
+                    width: textBox.cw * modelData.chars
+                    x: Math.round(textBox.pos - width / 2)
+                    height: parent.height
+                    clip: true
+                    Label {
+                        x: -parent.x
+                        width: textBox.width
+                        text: base.text
+                        color: parent.modelData.color
+                        font.weight: base.font.weight
+                    }
+                }
+            }
+        }
+        Label {
+            visible: !v.waiting && Claude.elapsed > 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: "(" + Claude.fmt(Claude.elapsed) + ")"
+            color: Theme.fgDim
         }
         // The clock stays visible while Claude works
         Rectangle {

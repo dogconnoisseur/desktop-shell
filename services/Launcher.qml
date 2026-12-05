@@ -312,6 +312,13 @@ Singleton {
         selected = Math.max(0, Math.min(results.length - 1, next))
     }
 
+    // Run a command (power, timer, …): from here, or the dashboard's power buttons
+    function runCommand(c) {
+        if (c.action) Qt.callLater(c.action)   // after the launcher has closed
+        else if (c.dispatch) Hypr.dispatch(c.dispatch)
+        else Quickshell.execDetached(c.run)
+    }
+
     function activate(index) {
         const item = results[index ?? selected]
         if (!item) return
@@ -325,9 +332,7 @@ Singleton {
             const c = item.cmd
             if (c.confirm && confirming !== c.id) { confirming = c.id; return }   // ask once more
             close()
-            if (c.action) Qt.callLater(c.action)   // after the launcher has closed
-            else if (c.dispatch) Hypr.dispatch(c.dispatch)
-            else Quickshell.execDetached(c.run)
+            runCommand(c)
             return
         } else if (item.kind === "emoji") {
             bump("emoji:" + item.char)
