@@ -5,7 +5,7 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.config
 
-// Decides what the island shows. Priority: osd > notification > status > media > idle.
+// Decides what the island shows. A polkit password prompt comes before everything. Priority: osd > notification > status > media > idle.
 Singleton {
     id: root
 
@@ -14,7 +14,8 @@ Singleton {
     Timer { interval: 2500; running: true; onTriggered: root.armed = true }
 
     readonly property string mode:
-        Launcher.open ? "launcher"
+        Auth.open ? "auth"
+        : Launcher.open ? "launcher"
         : Mirror.open ? "mirror"
         : Wifi.open ? "wifi"
         : Claude.pending ? "approval"

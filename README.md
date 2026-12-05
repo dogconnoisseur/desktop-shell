@@ -3,6 +3,7 @@
 A Quickshell (QML) shell for Hyprland: an Apple-style "Dynamic Island" floating at the top center of the screen.
 
 The island shows, in order of priority:
+0. **Password prompts**: the shell is the polkit agent, so when an app asks for admin rights (pkexec, GParted, …) the island asks for your password. Enter authenticates, Esc cancels.
 1. **Volume/brightness OSD**: a draggable slider when the value changes.
 2. **Notifications**: the shell is the notification daemon. Hover the island to see the full text and actions; click to pin it open.
 3. **Status events**: charger plugged/unplugged, low battery, network connect/disconnect, workspace switch.

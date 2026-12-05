@@ -19,13 +19,13 @@ Item {
     readonly property bool expanded: IslandState.expanded
     // Hovering the resting or playing pill opens the same dashboard
     // (clock, battery/Wi-Fi, media card), so `view` can differ from `mode`.
-    readonly property string view: IslandState.dashboard && mode !== "approval" ? "idle"
+    readonly property string view: IslandState.dashboard && mode !== "approval" && mode !== "auth" ? "idle"
         : (mode === "media" || mode === "claude" || mode === "timer") && expanded ? "idle" : mode
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView.item, mirror: mirrorView.item,
         recording: recordingView.item, timer: timerView.item, runerror: runErrorView.item, claude: claudeView,
-        approval: approvalView.item, wifi: wifiView.item
+        approval: approvalView.item, wifi: wifiView.item, auth: authView.item
     })[view] ?? idleView
 
     width: pill.width
@@ -184,6 +184,7 @@ Item {
             LazyView { id: runErrorView; shown: root.view === "runerror"; sourceComponent: Component { RunErrorView {} } }
             LazyView { id: timerView; shown: root.view === "timer"; sourceComponent: Component { TimerView { restWidth: idleView.restWidth } } }
             LazyView { id: wifiView; shown: root.view === "wifi"; sourceComponent: Component { WifiView {} } }
+            LazyView { id: authView; shown: root.view === "auth"; sourceComponent: Component { AuthView {} } }
             LazyView { id: approvalView; shown: root.view === "approval"; sourceComponent: Component { ApprovalView {} } }
             ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
         }
