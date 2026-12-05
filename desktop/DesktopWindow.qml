@@ -55,7 +55,14 @@ PanelWindow {
     onOnWidgetsChanged: release(true)
     Connections {
         target: win.monitor
-        function onActiveWorkspaceChanged() { win.release(true) }
+        // Leaving (or coming back to) the desktop starts fresh: nothing selected, no menu open
+        function onActiveWorkspaceChanged() {
+            win.release(true)
+            menu.close()
+            if (win.renaming !== "") keys.forceActiveFocus()   // a rename in progress is kept, as on blur
+            win.selection = []
+            win.cursor = ""
+        }
     }
     // A window took focus (opened from the launcher, say): it gets the keyboard
     Connections {
