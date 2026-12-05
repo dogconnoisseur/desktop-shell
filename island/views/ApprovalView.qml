@@ -28,7 +28,7 @@ View {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: 1
                     text: "✻"
-                    color: Qt.lighter(Theme.accent, 1.45)
+                    color: Theme.accentLight
                     font.pixelSize: 16
                     // Pulse 3 times when it appears, then once every 10 s (see ClaudeView)
                     SequentialAnimation on opacity {

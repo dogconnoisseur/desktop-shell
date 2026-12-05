@@ -151,7 +151,7 @@ View {
                 Icon {
                     text: Theme.wifiIcon(row.modelData.signal)
                     size: 16
-                    color: row.modelData.inUse ? Qt.lighter(Theme.accent, 1.35) : Theme.fg
+                    color: row.modelData.inUse ? Theme.accentLight : Theme.fg
                 }
                 Label {
                     Layout.fillWidth: true
@@ -165,7 +165,7 @@ View {
                         : row.modelData.inUse ? (row.index === Wifi.selected ? "↵ disconnect" : "Connected")
                         : row.modelData.saved ? "Saved" : ""
                     color: v.confirmForget === row.modelData.ssid ? Theme.red
-                         : row.modelData.inUse ? Qt.lighter(Theme.accent, 1.35) : Theme.fgDim
+                         : row.modelData.inUse ? Theme.accentLight : Theme.fgDim
                     font.pixelSize: Theme.fontSizeSmall
                 }
                 Icon { visible: row.modelData.secure; text: Theme.icons.lock; size: 12; color: Theme.fgDim }

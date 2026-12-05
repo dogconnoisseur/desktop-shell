@@ -21,7 +21,7 @@ Card {
             Column {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 10
-                Label { text: Qt.formatDateTime(clock.date, "ss"); color: Theme.accent; font.pixelSize: 15; font.weight: Font.DemiBold }
+                Label { text: Qt.formatDateTime(clock.date, "ss"); color: Theme.accentLight; font.pixelSize: 15; font.weight: Font.DemiBold }
                 Label { text: Qt.formatDateTime(clock.date, "AP"); color: Theme.fgDim; font.pixelSize: 15 }
             }
         }

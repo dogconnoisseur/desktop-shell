@@ -30,7 +30,7 @@ View {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 1.5
                 text: Claude.spark
-                color: Qt.lighter(Theme.accent, 1.45)
+                color: Theme.accentLight
                 font.pixelSize: 14
                 // Pulse 3 times when it starts waiting, then once every 10 s: a pulse redraws
                 // every frame (~10% CPU), too much to keep up while you're away
@@ -79,7 +79,7 @@ View {
                 id: base
                 width: parent.width
                 text: Claude.label
-                color: Qt.lighter(Theme.accent, 1.45)   // the spinner's lavender
+                color: Theme.accentLight   // the spinner's lavender
                 font.weight: v.waiting ? Font.DemiBold : Font.Normal
             }
             // The band: a soft outer edge and a bright core, each the same text clipped to a strip

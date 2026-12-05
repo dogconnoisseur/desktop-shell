@@ -21,7 +21,7 @@ View {
             anchors.verticalCenter: parent.verticalCenter
             text: Theme.icons.timer
             size: 15
-            color: Qt.lighter(Theme.accent, 1.45)
+            color: Theme.accentLight
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -63,7 +63,7 @@ View {
             height: parent.height
             radius: 1
             width: parent.width * Countdown.progress
-            color: Qt.lighter(Theme.accent, 1.45)
+            color: Theme.accentLight
             Behavior on width { NumberAnimation { duration: 400 } }
         }
     }

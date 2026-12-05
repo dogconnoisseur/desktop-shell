@@ -20,6 +20,8 @@ Singleton {
     readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
     readonly property color surface: Qt.rgba(1, 1, 1, 0.10)
     readonly property color accent: "#8b6cf6"   // violet, matches the wallpaper
+    // The accent for text and icons, light enough to read on the dark island; fills keep `accent`
+    readonly property color accentLight: Qt.lighter(accent, 1.45)
     // Privacy indicators, in the violet family rather than the usual orange/green
     readonly property color micColor: accent                 // violet
     readonly property color cameraColor: "#e27bf0"           // orchid

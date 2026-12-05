@@ -82,7 +82,7 @@ LazyLoader {
 
                                 Label {
                                     text: modelData.title
-                                    color: Theme.accent
+                                    color: Theme.accentLight
                                     font.weight: Font.Bold
                                     font.pixelSize: Theme.fontSizeSmall + 1
                                     Layout.bottomMargin: 2

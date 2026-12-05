@@ -17,7 +17,7 @@ Rectangle {
         visible: card.title !== ""
         anchors { top: parent.top; left: parent.left; topMargin: 16; leftMargin: 18 }
         text: card.title
-        color: Qt.lighter(Theme.accent, 1.35)
+        color: Theme.accentLight
         font.weight: Font.Bold
         font.pixelSize: Theme.fontSizeSmall + 1
     }

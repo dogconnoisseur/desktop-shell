@@ -110,7 +110,7 @@ View {
                     required property int index
                     visible: !modelData.needs || !!v.err?.file
                     border.width: v.kbd && v.sel === index ? 2 : 0
-                    border.color: Qt.lighter(Theme.accent, 1.45)
+                    border.color: Theme.accentLight
                     Layout.fillWidth: true
                     implicitHeight: 30
                     radius: 15

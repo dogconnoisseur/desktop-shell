@@ -210,7 +210,7 @@ Singleton {
         target: Countdown
         function onDone(label, seconds) {
             const next = Countdown.pomodoro ? Countdown.label + " · " + Countdown.describe(Countdown.total) : ""
-            root.pushStatus({ key: "timer", icon: Theme.icons.timer, color: Qt.lighter(Theme.accent, 1.35),
+            root.pushStatus({ key: "timer", icon: Theme.icons.timer, color: Theme.accentLight,
                               title: Countdown.pomodoro ? label + " done" : "Time's up",
                               subtitle: next ? "Next: " + next : label + "  ·  " + Countdown.describe(seconds),
                               timeout: 10000 })
@@ -226,7 +226,7 @@ Singleton {
         }
         function onNeedsYou(project, what) {
             if (Claude.pending) return
-            root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
+            root.pushStatus({ key: "claude", icon: "✻", color: Theme.accentLight,
                               title: "Claude needs you", subtitle: project })
         }
         function onUsageHigh(what, pct, resets) {
@@ -235,7 +235,7 @@ Singleton {
         }
         function onFinished(project, seconds) {
             if (seconds >= 15)
-                root.pushStatus({ key: "claude", icon: "✻", color: Qt.lighter(Theme.accent, 1.35),
+                root.pushStatus({ key: "claude", icon: "✻", color: Theme.accentLight,
                                   title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: project })
         }
     }

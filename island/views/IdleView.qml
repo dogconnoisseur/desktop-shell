@@ -94,10 +94,143 @@ View {
             font.pixelSize: 30
             font.weight: Font.DemiBold
         }
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            color: Theme.fgDim
-            text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+        // The date, or the power buttons in its place (the ⏻ in the corner swaps them)
+        Item {
+            id: dateSlot
+            Layout.fillWidth: true
+            implicitHeight: dateLabel.implicitHeight + (44 - dateLabel.implicitHeight) * v.powerShown
+            Label {
+                id: dateLabel
+                anchors.horizontalCenter: parent.horizontalCenter
+                opacity: 1 - v.powerShown
+                visible: opacity > 0
+                transform: Translate { y: v.powerShown * 8 }
+                color: Theme.fgDim
+                text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+            }
+            // ---- power: lock, sleep, log out, reboot, shut down (the last three ask twice) ----
+            // The button under the pointer (or the keyboard) widens to show its name; one
+            // waiting for its second press turns red and asks.
+            Rectangle {
+                id: powerBar
+                width: parent.width
+                height: 38
+                anchors.bottom: parent.bottom
+                opacity: v.powerShown
+                visible: opacity > 0
+                enabled: v.powerOpen
+                // slides down into place as the date slides away
+                transform: Translate { y: (1 - v.powerShown) * -8 }
+                radius: 14
+                color: Theme.surface
+
+                // The widened button: the one asking, else the one hovered / keyboard-selected
+                readonly property string active: {
+                    if (v.powerConfirm) return v.powerConfirm
+                    if (barMouse.containsMouse) return powerIds[slot]
+                    for (let i = 0; i < powerBtns.count; i++) {
+                        const b = powerBtns.itemAt(i)
+                        if (v.kbd && v.navItem?.item === b) return b.modelData
+                    }
+                    return ""
+                }
+                readonly property var powerIds: ["lock", "sleep", "logout", "reboot", "shutdown"]
+                // Which button the pointer means: the bar cut into equal fixed slots. Those don't move
+                // while the buttons resize, so the choice never flickers, and each slot always lies
+                // inside its button's widened shape.
+                readonly property int slot: Math.max(0, Math.min(powerIds.length - 1,
+                    Math.floor(barMouse.mouseX / width * powerIds.length)))
+                readonly property real activeW: {
+                    for (let i = 0; i < powerBtns.count; i++) {
+                        const b = powerBtns.itemAt(i)
+                        if (b?.modelData === active) return b.openW
+                    }
+                    return 0
+                }
+                readonly property real gap: 2
+                readonly property real inner: width - 8 - gap * (powerBtns.count - 1)
+
+                readonly property int activeIndex: powerIds.indexOf(active)
+                readonly property real closedW: inner / powerIds.length   // every button, none open
+                readonly property real otherW: (inner - activeW) / (powerIds.length - 1)
+                readonly property int powerMs: 340
+                // The highlight is the open button's own shape, read as it moves: it never trails it.
+                // Kept on the last button while fading out, so it doesn't jump on the way out.
+                property Item hiItem: null
+                onActiveIndexChanged: if (activeIndex >= 0) hiItem = powerBtns.itemAt(activeIndex)
+                Rectangle {
+                    id: powerHi
+                    x: 4 + (powerBar.hiItem?.x ?? 0)
+                    y: 4
+                    width: powerBar.hiItem?.width ?? 0
+                    height: parent.height - 8
+                    radius: 10
+                    opacity: powerBar.activeIndex >= 0 ? 1 : 0
+                    color: v.powerConfirm ? Qt.alpha(Theme.red, 0.22) : Qt.rgba(1, 1, 1, 0.12)
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    spacing: powerBar.gap
+                    Repeater {
+                        id: powerBtns
+                        model: powerBar.powerIds
+                        Rectangle {
+                            id: seg
+                            required property string modelData
+                            readonly property var cmd: Launcher.commands.find(c => c.id === modelData)
+                            readonly property bool asking: v.powerConfirm === modelData
+                            readonly property bool open: powerBar.active === modelData
+                            // Open: as wide as icon + name (at most half the bar); the rest share what's left
+                            readonly property real openW: Math.min(segContent.implicitWidth + 24, powerBar.inner / 2)
+                            width: !powerBar.active ? powerBar.closedW : open ? openW : powerBar.otherW
+                            // 0 at resting width or less, 1 fully open: drives the name's fade and the centring
+                            readonly property real frac: Math.max(0, Math.min(1,
+                                (width - powerBar.closedW) / Math.max(1, openW - powerBar.closedW)))
+                            height: parent.height
+                            radius: 10
+                            color: "transparent"
+                            Behavior on width { NumberAnimation { duration: powerBar.powerMs; easing.type: Easing.InOutCubic } }
+                            scale: barMouse.pressed && open ? 0.94 : 1
+                            Behavior on scale { NumberAnimation { duration: 100 } }
+                            clip: true
+
+                            Row {
+                                id: segContent
+                                // Centre the icon alone when shut, icon + name when open, sliding between
+                                x: (seg.width - (segIcon.width + (spacing + segName.implicitWidth) * seg.frac)) / 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+                                Icon {
+                                    id: segIcon
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    size: 15
+                                    text: Theme.icons[seg.cmd?.icon ?? "power"]
+                                    color: seg.asking ? Theme.red : seg.open ? Theme.fg : Theme.fgDim
+                                }
+                                Label {
+                                    id: segName
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    opacity: seg.frac * seg.frac   // shows late in the opening, goes early in the closing
+                                    text: seg.asking ? seg.cmd.name + "?" : seg.cmd?.name ?? ""
+                                    color: seg.asking ? Theme.red : Theme.fg
+                                    font.pixelSize: Theme.fontSizeSmall + 1
+                                }
+                            }
+                        }
+                    }
+                }
+                MouseArea {
+                    id: barMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: v.pressPower(powerBar.powerIds[powerBar.slot])
+                }
+            }
         }
 
         // Notification count (click to clear). The shortcuts are on SUPER+/ (or "shortcuts" in
@@ -161,7 +294,7 @@ View {
                 icon: Network.type === "ethernet" ? Theme.icons.ethernet
                     : Network.type === "wifi" ? Theme.wifiIcon(Network.strength)
                     : Theme.icons.wifiOff
-                iconColor: Network.connected ? Theme.accent : Theme.fgDim
+                iconColor: Network.connected ? Theme.accentLight : Theme.fgDim
                 title: Network.connected ? Network.name : "Offline"
                 subtitle: Network.type === "wifi" ? `Wi-Fi · ${Network.strength}%`
                         : Network.type === "ethernet" ? "Ethernet" : "No connection"
@@ -273,7 +406,7 @@ View {
                     Icon {
                         text: Theme.icons.timer
                         size: 18
-                        color: Qt.lighter(Theme.accent, 1.45)
+                        color: Theme.accentLight
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -300,7 +433,7 @@ View {
                     implicitHeight: 4
                     interactive: false
                     value: Countdown.progress
-                    fill: Qt.lighter(Theme.accent, 1.45)
+                    fill: Theme.accentLight
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -458,7 +591,7 @@ View {
                     IconBox {
                         icon: (Runner.error ? Theme.lang(Runner.error.file)?.icon : null)
                               ?? (Runner.isGame ? Theme.icons.game : Theme.icons.console)
-                        iconColor: Runner.error ? Theme.red : Runner.running ? Qt.lighter(Theme.accent, 1.35) : Theme.fgDim
+                        iconColor: Runner.error ? Theme.red : Runner.running ? Theme.accentLight : Theme.fgDim
                         color: Runner.error ? Qt.alpha(Theme.red, 0.16) : Qt.rgba(1, 1, 1, 0.08)
                     }
                     ColumnLayout {
@@ -539,7 +672,7 @@ View {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: 1
                             text: Claude.spark
-                            color: Qt.lighter(Theme.accent, 1.45)
+                            color: Theme.accentLight
                             font.pixelSize: 16
                         }
                     }
@@ -549,7 +682,7 @@ View {
                         Label {
                             Layout.fillWidth: true
                             text: Claude.label
-                            color: Claude.state === "waiting" ? Qt.lighter(Theme.accent, 1.45) : Theme.fg
+                            color: Claude.state === "waiting" ? Theme.accentLight : Theme.fg
                             font.weight: Font.DemiBold
                         }
                         Label {
@@ -581,7 +714,7 @@ View {
                 Label {
                     visible: !v.hasClaude
                     text: "✻  Claude usage"
-                    color: Qt.lighter(Theme.accent, 1.45)
+                    color: Theme.accentLight
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Font.DemiBold
                 }
@@ -645,124 +778,28 @@ View {
             }
         }
 
-        // ---- power: lock, sleep, log out, reboot, shut down (the last three ask twice) ----
-        // One bar, like the cards above. The button under the pointer (or the keyboard) widens
-        // to show its name; one waiting for its second press turns red and asks.
-        Rectangle {
-            id: powerBar
-            Layout.fillWidth: true
-            Layout.topMargin: 8
-            implicitHeight: 38
-            radius: 14
-            color: Theme.surface
+    }
 
-            // The widened button: the one asking, else the one hovered / keyboard-selected
-            readonly property string active: {
-                if (v.powerConfirm) return v.powerConfirm
-                if (barMouse.containsMouse) return powerIds[slot]
-                for (let i = 0; i < powerBtns.count; i++) {
-                    const b = powerBtns.itemAt(i)
-                    if (v.kbd && v.navItem?.item === b) return b.modelData
-                }
-                return ""
-            }
-            readonly property var powerIds: ["lock", "sleep", "logout", "reboot", "shutdown"]
-            // Which button the pointer means: the bar cut into equal fixed slots. Those don't move
-            // while the buttons resize, so the choice never flickers, and each slot always lies
-            // inside its button's widened shape.
-            readonly property int slot: Math.max(0, Math.min(powerIds.length - 1,
-                Math.floor(barMouse.mouseX / width * powerIds.length)))
-            readonly property real activeW: {
-                for (let i = 0; i < powerBtns.count; i++) {
-                    const b = powerBtns.itemAt(i)
-                    if (b?.modelData === active) return b.openW
-                }
-                return 0
-            }
-            readonly property real gap: 2
-            readonly property real inner: width - 8 - gap * (powerBtns.count - 1)
-
-            readonly property int activeIndex: powerIds.indexOf(active)
-            readonly property real closedW: inner / powerIds.length   // every button, none open
-            readonly property real otherW: (inner - activeW) / (powerIds.length - 1)
-            readonly property int powerMs: 340
-            // The highlight is the open button's own shape, read as it moves: it never trails it.
-            // Kept on the last button while fading out, so it doesn't jump on the way out.
-            property Item hiItem: null
-            onActiveIndexChanged: if (activeIndex >= 0) hiItem = powerBtns.itemAt(activeIndex)
-            Rectangle {
-                id: powerHi
-                x: 4 + (powerBar.hiItem?.x ?? 0)
-                y: 4
-                width: powerBar.hiItem?.width ?? 0
-                height: parent.height - 8
-                radius: 10
-                opacity: powerBar.activeIndex >= 0 ? 1 : 0
-                color: v.powerConfirm ? Qt.alpha(Theme.red, 0.22) : Qt.rgba(1, 1, 1, 0.12)
-                Behavior on opacity { NumberAnimation { duration: 140 } }
-                Behavior on color { ColorAnimation { duration: 120 } }
-            }
-
-            Row {
-                anchors.fill: parent
-                anchors.margins: 4
-                spacing: powerBar.gap
-                Repeater {
-                    id: powerBtns
-                    model: powerBar.powerIds
-                    Rectangle {
-                        id: seg
-                        required property string modelData
-                        readonly property var cmd: Launcher.commands.find(c => c.id === modelData)
-                        readonly property bool asking: v.powerConfirm === modelData
-                        readonly property bool open: powerBar.active === modelData
-                        // Open: as wide as icon + name (at most half the bar); the rest share what's left
-                        readonly property real openW: Math.min(segContent.implicitWidth + 24, powerBar.inner / 2)
-                        width: !powerBar.active ? powerBar.closedW : open ? openW : powerBar.otherW
-                        // 0 at resting width or less, 1 fully open: drives the name's fade and the centring
-                        readonly property real frac: Math.max(0, Math.min(1,
-                            (width - powerBar.closedW) / Math.max(1, openW - powerBar.closedW)))
-                        height: parent.height
-                        radius: 10
-                        color: "transparent"
-                        Behavior on width { NumberAnimation { duration: powerBar.powerMs; easing.type: Easing.InOutCubic } }
-                        scale: barMouse.pressed && open ? 0.94 : 1
-                        Behavior on scale { NumberAnimation { duration: 100 } }
-                        clip: true
-
-                        Row {
-                            id: segContent
-                            // Centre the icon alone when shut, icon + name when open, sliding between
-                            x: (seg.width - (segIcon.width + (spacing + segName.implicitWidth) * seg.frac)) / 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
-                            Icon {
-                                id: segIcon
-                                anchors.verticalCenter: parent.verticalCenter
-                                size: 15
-                                text: Theme.icons[seg.cmd?.icon ?? "power"]
-                                color: seg.asking ? Theme.red : seg.open ? Theme.fg : Theme.fgDim
-                            }
-                            Label {
-                                id: segName
-                                anchors.verticalCenter: parent.verticalCenter
-                                opacity: seg.frac * seg.frac   // shows late in the opening, goes early in the closing
-                                text: seg.asking ? seg.cmd.name + "?" : seg.cmd?.name ?? ""
-                                color: seg.asking ? Theme.red : Theme.fg
-                                font.pixelSize: Theme.fontSizeSmall + 1
-                            }
-                        }
-                    }
-                }
-            }
-            MouseArea {
-                id: barMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: v.pressPower(powerBar.powerIds[powerBar.slot])
-            }
-        }
+    // ⏻ in the top-right corner: shows the power buttons in place of the date
+    IconButton {
+        id: powerToggle
+        x: hoverCol.x + hoverCol.width - width + 4
+        y: hoverCol.y + 4
+        opacity: hoverCol.opacity
+        visible: opacity > 0
+        icon: v.powerOpen ? Theme.icons.close : Theme.icons.power
+        iconSize: 14
+        iconColor: v.powerOpen ? Theme.fg : Theme.fgDim
+        color: v.powerOpen ? Theme.surface : "transparent"
+        onClicked: v.togglePower()
+    }
+    property bool powerOpen: false
+    property real powerShown: powerOpen ? 1 : 0     // 0 → 1 as the buttons come in
+    Behavior on powerShown { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+    function togglePower() {
+        powerOpen = !powerOpen
+        powerConfirm = ""
+        if (powerOpen && kbd) { navRow = 1; navCol = 0 }   // straight onto the buttons
     }
 
     // Power buttons: lock and sleep at once; log out, reboot and shut down on a second press
@@ -776,7 +813,7 @@ View {
         Launcher.runCommand(c)
     }
     Timer { id: powerConfirmReset; interval: 4000; onTriggered: v.powerConfirm = "" }
-    onExpandedChanged: if (!expanded) powerConfirm = ""
+    onExpandedChanged: if (!expanded) { powerConfirm = ""; powerOpen = false }
 
     function fmt(s) {
         s = Math.max(0, Math.floor(s))
@@ -791,6 +828,16 @@ View {
     property int navCol: 0
     readonly property var navRows: {
         const rows = []
+        rows.push([{ item: powerToggle, press: () => v.togglePower() }])
+        if (v.powerOpen) {
+            const power = []
+            for (let i = 0; i < powerBtns.count; i++) {
+                const b = powerBtns.itemAt(i)
+                if (b) power.push({ item: b, press: () => v.pressPower(b.modelData) })
+            }
+            rows.push(power)
+        }
+        rows.top = rows.length
         if (Notifs.count > 0) rows.push([{ item: notifChip, press: () => Notifs.clearAll() }])
         // The Wi-Fi tile opens the network picker
         rows.push([{ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } }])
@@ -817,12 +864,6 @@ View {
             rows.push(g)
         }
         if (v.hasClaude) rows.push([{ item: claudeCard, press: () => { IslandState.collapse(); Claude.jump() } }])
-        const power = []
-        for (let i = 0; i < powerBtns.count; i++) {
-            const b = powerBtns.itemAt(i)
-            if (b) power.push({ item: b, press: () => v.pressPower(b.modelData) })
-        }
-        rows.push(power)
         return rows
     }
     readonly property var navItem: navRows[navRow]?.[navCol] ?? null
@@ -838,7 +879,7 @@ View {
     }
     onKbdChanged: if (kbd) {
         // Start on the row with the most to do: timer, then media, then the top
-        const want = Countdown.active ? navRows.timer : v.hasMedia ? navRows.media : 0
+        const want = Countdown.active ? navRows.timer : v.hasMedia ? navRows.media : navRows.top
         navRow = Math.max(0, Math.min(want, navRows.length - 1))
         navCol = navRows[navRow]?.length === 3 ? 1 : 0    // media/timer: the middle button
         keys.forceActiveFocus()
@@ -847,7 +888,8 @@ View {
 
     function navKey(name) {
         if (!kbd) return false
-        if (name === "esc") IslandState.dashboard = false
+        if (name === "esc" && powerOpen) { powerOpen = false; navRow = 0; navCol = 0 }   // shut the buttons first
+        else if (name === "esc") IslandState.dashboard = false
         else if (name === "j") navMove(1, 0)
         else if (name === "k") navMove(-1, 0)
         else if (name === "h") navMove(0, -1)
@@ -883,7 +925,7 @@ View {
         radius: Math.min(height / 2, 17)
         color: "transparent"
         border.width: 2
-        border.color: Qt.lighter(Theme.accent, 1.45)
+        border.color: Theme.accentLight
         // In the power bar the buttons animate themselves: follow them as they go, don't trail
         readonly property bool inPower: v.navItem?.item?.parent?.parent === powerBar
         Behavior on x { enabled: !ring.inPower; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
