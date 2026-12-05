@@ -7,6 +7,7 @@ import qs.island
 import qs.desktop
 import qs.cheatsheet
 import qs.widgets
+import qs.overview
 
 ShellRoot {
     // One island window per monitor.
@@ -29,4 +30,11 @@ ShellRoot {
 
     // Shortcut cheat sheet (SUPER + /).
     CheatSheet {}
+
+    // Workspace overview (SUPER+N, or the top-right hot corner).
+    OverviewWindow {}
+    Variants {
+        model: Quickshell.screens
+        HotCorner {}
+    }
 }

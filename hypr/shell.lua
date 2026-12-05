@@ -19,7 +19,7 @@ end)
 local ok, err = pcall(function()
 	hl.layer_rule({
 		name = "deskshell-blur",
-		match = { namespace = "^deskshell(-shortcuts|-widgets)?$" },
+		match = { namespace = "^deskshell(-shortcuts|-widgets|-overview)?$" },
 		blur = true,
 		ignore_alpha = 0.01,
 	})
@@ -52,6 +52,9 @@ hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call lau
 -- Show the desktop: jump to the first empty workspace (Hyprland has no minimize), and give the
 -- icons the keyboard: h/j/k/l to move, Enter to open, Esc to let go.
 hl.bind("SUPER + H", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call desktop reveal"))
+
+-- Workspace overview in the top-right corner (also: rest the pointer in that corner).
+hl.bind("SUPER + N", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call overview toggle"))
 
 -- Shrink the resting island to a dot, or bring it back.
 hl.bind("SUPER + I", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dot"))
