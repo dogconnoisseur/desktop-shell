@@ -49,6 +49,9 @@ hl.bind("SUPER + D", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island d
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call mirror toggle"))
 hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher emoji"))
 
+-- Shrink the resting island to a dot, or bring it back.
+hl.bind("SUPER + I", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dot"))
+
 -- Shortcut cheat sheet.
 hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shortcuts toggle"))
 

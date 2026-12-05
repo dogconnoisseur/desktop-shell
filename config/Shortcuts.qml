@@ -26,6 +26,7 @@ Singleton {
             { keys: ["SUPER", "."], text: "Emoji picker" },
             { keys: ["SUPER", "C"], text: "Camera mirror" },
             { keys: ["SUPER", "D"], text: "Dashboard, or the run error (h/j/k/l, Enter, Esc)" },
+            { keys: ["SUPER", "I"], text: "Shrink the island to a dot, or bring it back" },
             { keys: ["SUPER", "Tab"], text: "Switch window" },
             { keys: ["SUPER", "L"], text: "Lock screen" },
             { keys: ["SUPER", "M"], text: "Exit Hyprland" },

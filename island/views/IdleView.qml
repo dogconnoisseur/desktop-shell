@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
@@ -85,6 +86,9 @@ View {
         anchors.horizontalCenter: parent.horizontalCenter
         width: v.expandedWidth - 32       // fixed: gets clipped while shrinking, never squeezed
         spacing: 2
+        // Text and icons a little whiter in the hover view
+        layer.enabled: true
+        layer.effect: MultiEffect { brightness: 0.15 }
         opacity: v.expanded ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
 

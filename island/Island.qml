@@ -9,7 +9,11 @@ import qs.island.views
 Item {
     id: root
     required property var window
-    readonly property Item hitbox: pill
+    // Shrunk to a dot (SUPER+I): only while resting; pop-ups (notifications, volume, …) still
+    // show as usual. The dot takes no clicks, so whatever is under it can be clicked.
+    readonly property bool dot: IslandState.dotted && !IslandState.expanded
+        && ["idle", "media", "claude", "timer"].includes(mode)
+    readonly property Item hitbox: dot ? null : pill
 
     readonly property string mode: IslandState.mode
     readonly property bool expanded: IslandState.expanded
@@ -91,10 +95,19 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         // The spring animates animW/animH; the pill never shrinks below a minimum while
         // bouncing, so it can't squash into a thin sliver on overshoot.
-        property real animW: root.current.wantW
-        property real animH: root.current.wantH
-        width: Math.max(Theme.idleWidth * 0.85, animW)
-        height: Math.max(Theme.restHeight * 0.9, animH)
+        property real animW: root.dot ? dotW : root.current.wantW
+        property real animH: root.dot ? dotH : root.current.wantH
+        // As a dot (SUPER+I) the pill springs down to a thin glass bar at the top edge
+        readonly property real dotW: 72
+        readonly property real dotH: 6
+        property real minW: root.dot ? dotW : Theme.idleWidth * 0.85
+        property real minH: root.dot ? dotH : Theme.restHeight * 0.9
+        Behavior on minW { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+        Behavior on minH { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+        width: Math.max(minW, animW)
+        height: Math.max(minH, animH)
+        y: root.dot ? 1 : 0
+        Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
         radius: root.current.cornerRadius >= 0
             ? Math.min(height / 2, root.current.cornerRadius)
             : Math.min(height / 2, Theme.islandMaxRadius)
@@ -153,19 +166,26 @@ Item {
             }
         }
 
-        IdleView { id: idleView; shown: root.view === "idle"; expanded: root.expanded }
-        MediaView { id: mediaView; shown: root.view === "media"; expanded: root.expanded; restWidth: idleView.restWidth }
-        OsdView { id: osdView; shown: root.view === "osd"; expanded: root.expanded }
-        NotificationView { id: notifView; shown: root.view === "notification"; expanded: root.expanded }
-        StatusView { id: statusView; shown: root.view === "status"; expanded: root.expanded }
-        // Rarely up: built only while shown
-        LazyView { id: launcherView; shown: root.view === "launcher"; sourceComponent: Component { LauncherView {} } }
-        LazyView { id: mirrorView; shown: root.view === "mirror"; sourceComponent: Component { MirrorView {} } }
-        LazyView { id: recordingView; shown: root.view === "recording"; sourceComponent: Component { RecordingView { restWidth: idleView.restWidth } } }
-        LazyView { id: runErrorView; shown: root.view === "runerror"; sourceComponent: Component { RunErrorView {} } }
-        LazyView { id: timerView; shown: root.view === "timer"; sourceComponent: Component { TimerView { restWidth: idleView.restWidth } } }
-        LazyView { id: wifiView; shown: root.view === "wifi"; sourceComponent: Component { WifiView {} } }
-        LazyView { id: approvalView; shown: root.view === "approval"; sourceComponent: Component { ApprovalView {} } }
-        ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
+        // The views fade out while the pill shrinks to a dot
+        Item {
+            anchors.fill: parent
+            opacity: root.dot ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+            IdleView { id: idleView; shown: root.view === "idle"; expanded: root.expanded }
+            MediaView { id: mediaView; shown: root.view === "media"; expanded: root.expanded; restWidth: idleView.restWidth }
+            OsdView { id: osdView; shown: root.view === "osd"; expanded: root.expanded }
+            NotificationView { id: notifView; shown: root.view === "notification"; expanded: root.expanded }
+            StatusView { id: statusView; shown: root.view === "status"; expanded: root.expanded }
+            // Rarely up: built only while shown
+            LazyView { id: launcherView; shown: root.view === "launcher"; sourceComponent: Component { LauncherView {} } }
+            LazyView { id: mirrorView; shown: root.view === "mirror"; sourceComponent: Component { MirrorView {} } }
+            LazyView { id: recordingView; shown: root.view === "recording"; sourceComponent: Component { RecordingView { restWidth: idleView.restWidth } } }
+            LazyView { id: runErrorView; shown: root.view === "runerror"; sourceComponent: Component { RunErrorView {} } }
+            LazyView { id: timerView; shown: root.view === "timer"; sourceComponent: Component { TimerView { restWidth: idleView.restWidth } } }
+            LazyView { id: wifiView; shown: root.view === "wifi"; sourceComponent: Component { WifiView {} } }
+            LazyView { id: approvalView; shown: root.view === "approval"; sourceComponent: Component { ApprovalView {} } }
+            ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
+        }
     }
 }

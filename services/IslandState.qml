@@ -33,6 +33,8 @@ Singleton {
     readonly property bool hovered: hoverCount > 0
     property bool pinned: false
     property bool peeking: false
+    // SUPER+I: shrink the resting island to a dot (click-through), so it covers nothing
+    property bool dotted: false
     // SUPER+D: the dashboard opened from the keyboard (h/j/k/l to move, Enter to press, Esc to close)
     property bool dashboard: false
     // SUPER+D while a run error is up: keyboard on the error pop-up instead
@@ -175,6 +177,8 @@ Singleton {
         function workspace(id: int): void { Hypr.emptyWorkspaceFocused(id) }
         // Open/close the hover view without a mouse.
         function peek(open: bool): void { root.peeking = open }
+        // Shrink the resting island to a dot, or bring it back (SUPER+I)
+        function dot(): void { root.dotted = !root.dotted }
         // Open/close the dashboard with keyboard focus (SUPER+D).
         function dashboard(): void {
             if (root.mode === "runerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
