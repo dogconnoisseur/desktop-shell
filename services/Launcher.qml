@@ -24,7 +24,7 @@ Singleton {
     signal typed(string text)
 
     function toggle() { open ? close() : show() }
-    function show() { query = ""; selected = 0; open = true }
+    function show() { Wifi.close(); query = ""; selected = 0; open = true }
     function close() { open = false; confirming = "" }
     function openWith(prefix) {
         if (open && query.startsWith(prefix)) { close(); return }   // same key again closes
@@ -75,6 +75,8 @@ Singleton {
           action: () => Recorder.start("screen") },
         { id: "rec-area", name: "Record area", desc: "Pick an area to record", words: ["record area", "record region"], icon: "record",
           action: () => Recorder.start("region") },
+        { id: "wifi", name: "Wi-Fi", desc: "Pick a network, turn Wi-Fi on or off", words: ["wifi", "wi-fi", "wireless", "network", "internet"], icon: "wifi4",
+          action: () => Wifi.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },
         { id: "lock", name: "Lock", desc: "Lock the screen", words: ["lock"], icon: "lock",

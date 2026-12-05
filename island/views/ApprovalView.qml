@@ -30,11 +30,24 @@ View {
                     text: "✻"
                     color: Qt.lighter(Theme.accent, 1.45)
                     font.pixelSize: 16
+                    // Pulse 3 times when it appears, then once every 10 s (see ClaudeView)
                     SequentialAnimation on opacity {
-                        running: v.shown
-                        loops: Animation.Infinite
+                        id: pulse
+                        running: false
+                        loops: 3
                         NumberAnimation { to: 0.35; duration: 600; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+                    }
+                    Component.onCompleted: if (v.shown) pulse.restart()
+                    Connections {
+                        target: v
+                        function onShownChanged() { if (v.shown) { pulse.loops = 3; pulse.restart() } else pulse.stop() }
+                    }
+                    Timer {
+                        running: v.shown
+                        interval: 10000
+                        repeat: true
+                        onTriggered: { pulse.loops = 1; pulse.restart() }
                     }
                 }
             }

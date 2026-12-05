@@ -61,28 +61,36 @@ View {
         }
     }
 
+    // Level-meter bars while playing: each follows its own smooth wave, updated 15 times a
+    // second. Any animation redrawn every frame costs ~10% CPU here (60 redraws a second);
+    // smooth motion at 15 still reads as fluid, for about a quarter of that.
     component Bars: Row {
         id: bars
         property bool playing: false
+        property real t: 0
         spacing: 2
         height: 14
+        Timer {
+            running: bars.playing
+            interval: 66
+            repeat: true
+            onTriggered: bars.t += interval / 1000
+            onRunningChanged: if (!running) bars.t = 0
+        }
         Repeater {
             model: 4
             Rectangle {
                 required property int index
+                // Two waves per bar at unrelated speeds, so it never looks like a loop
+                readonly property real wave: bars.playing
+                    ? 0.6 * Math.sin(bars.t * [4.1, 5.3, 3.7, 4.7][index] + index * 1.7)
+                      + 0.4 * Math.sin(bars.t * [7.9, 6.1, 8.7, 7.3][index] + index * 0.9)
+                    : -1
                 width: 3
                 radius: 1.5
                 anchors.bottom: parent.bottom
                 color: Theme.accent
-                height: 4
-                SequentialAnimation on height {
-                    running: bars.playing
-                    loops: Animation.Infinite
-                    alwaysRunToEnd: true
-                    NumberAnimation { to: 6 + (index * 5) % 9; duration: 260 + index * 70; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 14 - (index * 3) % 7; duration: 220 + index * 50; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 4; duration: 240 + index * 60; easing.type: Easing.InOutSine }
-                }
+                height: 4 + 5 * (wave + 1)          // 4 to 14
             }
         }
     }

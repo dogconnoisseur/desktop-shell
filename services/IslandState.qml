@@ -16,6 +16,7 @@ Singleton {
     readonly property string mode:
         Launcher.open ? "launcher"
         : Mirror.open ? "mirror"
+        : Wifi.open ? "wifi"
         : Claude.pending ? "approval"
         : osdActive ? "osd"
         : currentNotif ? "notification"
@@ -55,6 +56,10 @@ Singleton {
     Connections {
         target: Mirror
         function onOpenChanged() { if (Mirror.open) root.dashboard = false }
+    }
+    Connections {
+        target: Wifi
+        function onOpenChanged() { if (Wifi.open) { root.dashboard = false; root.errorFocus = false } }
     }
     onModeChanged: if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
 
@@ -174,7 +179,7 @@ Singleton {
         function dashboard(): void {
             if (root.mode === "runerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
             root.errorFocus = false
-            root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open
+            root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open && !Wifi.open
         }
         // Drive the open dashboard as the keys do: h, j, k, l, enter, esc
         function key(name: string): void { root.navKey(name) }
@@ -239,6 +244,15 @@ Singleton {
         function onSaved(path, seconds) {
             root.pushStatus({ key: "rec", image: "file://" + Recorder.thumbPath + "?" + Date.now(), path: path,
                               title: "Recording saved", subtitle: Recorder.fmt(seconds) + "  ·  click to open" })
+        }
+    }
+    // The mic mute key gives no feedback of its own: say which way it went
+    Connections {
+        target: Audio
+        function onMicMutedChanged() {
+            root.pushStatus(Audio.micMuted
+                ? { key: "micmute", icon: Theme.icons.micOff, color: Theme.red, title: "Microphone off", subtitle: "Muted" }
+                : { key: "micmute", icon: Theme.icons.mic, color: Theme.micColor, title: "Microphone on", subtitle: "Unmuted" })
         }
     }
     // Announce when an app starts using the mic or camera (the dots beside the pill stay on).

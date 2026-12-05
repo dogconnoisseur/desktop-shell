@@ -157,6 +157,7 @@ View {
                 progressColor: iconColor
             }
             Tile {
+                id: wifiTile
                 icon: Network.type === "ethernet" ? Theme.icons.ethernet
                     : Network.type === "wifi" ? Theme.wifiIcon(Network.strength)
                     : Theme.icons.wifiOff
@@ -165,6 +166,12 @@ View {
                 subtitle: Network.type === "wifi" ? `Wi-Fi · ${Network.strength}%`
                         : Network.type === "ethernet" ? "Ethernet" : "No connection"
                 progress: Network.type === "wifi" ? Network.strength / 100 : -1
+                // Click: pick a Wi-Fi network
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { IslandState.collapse(); Wifi.show() }
+                }
                 progressColor: Theme.accent
             }
         }
@@ -653,6 +660,8 @@ View {
     readonly property var navRows: {
         const rows = []
         if (Notifs.count > 0) rows.push([{ item: notifChip, press: () => Notifs.clearAll() }])
+        // The Wi-Fi tile opens the network picker
+        rows.push([{ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } }])
         rows.media = rows.length
         if (v.hasMedia) rows.push([
             { item: prevBtn, press: () => Media.previous() },

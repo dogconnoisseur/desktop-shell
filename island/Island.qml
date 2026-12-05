@@ -21,7 +21,7 @@ Item {
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView.item, mirror: mirrorView.item,
         recording: recordingView.item, timer: timerView.item, runerror: runErrorView.item, claude: claudeView,
-        approval: approvalView.item
+        approval: approvalView.item, wifi: wifiView.item
     })[view] ?? idleView
 
     width: pill.width
@@ -29,7 +29,7 @@ Item {
 
     // Clicking anywhere outside closes the launcher or mirror. The grab starts a moment after
     // opening: activating it in the same instant the island takes the keyboard clears it.
-    readonly property bool modal: Launcher.open || Mirror.open || IslandState.keyboard
+    readonly property bool modal: Launcher.open || Mirror.open || Wifi.open || IslandState.keyboard
     property bool modalGrab: false
     onModalChanged: {
         modalGrab = false
@@ -39,7 +39,7 @@ Item {
     HyprlandFocusGrab {
         windows: [root.window]
         active: root.modalGrab
-        onCleared: { Launcher.close(); Mirror.close(); IslandState.dashboard = false; IslandState.errorFocus = false }
+        onCleared: { Launcher.close(); Mirror.close(); Wifi.close(); IslandState.dashboard = false; IslandState.errorFocus = false }
     }
 
     // Privacy dots in a small capsule just right of the pill: violet = microphone, orchid = camera.
@@ -164,6 +164,7 @@ Item {
         LazyView { id: recordingView; shown: root.view === "recording"; sourceComponent: Component { RecordingView { restWidth: idleView.restWidth } } }
         LazyView { id: runErrorView; shown: root.view === "runerror"; sourceComponent: Component { RunErrorView {} } }
         LazyView { id: timerView; shown: root.view === "timer"; sourceComponent: Component { TimerView { restWidth: idleView.restWidth } } }
+        LazyView { id: wifiView; shown: root.view === "wifi"; sourceComponent: Component { WifiView {} } }
         LazyView { id: approvalView; shown: root.view === "approval"; sourceComponent: Component { ApprovalView {} } }
         ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
     }

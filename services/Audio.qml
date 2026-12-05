@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 
-// Default output volume via PipeWire.
+// Default output volume, and whether the microphone is muted, via PipeWire.
 Singleton {
     id: root
 
@@ -11,9 +11,13 @@ Singleton {
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
 
+    // The default microphone (wpctl set-mute @DEFAULT_AUDIO_SOURCE@, the mic mute key)
+    readonly property PwNode source: Pipewire.defaultAudioSource
+    readonly property bool micMuted: source?.audio?.muted ?? false
+
     signal changed()
 
-    PwObjectTracker { objects: [root.sink] }
+    PwObjectTracker { objects: [root.sink, root.source] }
 
     Connections {
         target: root.sink?.audio ?? null
@@ -26,5 +30,8 @@ Singleton {
     }
     function toggleMute() {
         if (sink?.audio) sink.audio.muted = !sink.audio.muted
+    }
+    function toggleMicMute() {
+        if (source?.audio) source.audio.muted = !source.audio.muted
     }
 }

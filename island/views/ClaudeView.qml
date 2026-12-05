@@ -26,17 +26,30 @@ View {
             width: 12
             height: 14
             Text {
+                id: spark
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 1.5
                 text: Claude.spark
                 color: Qt.lighter(Theme.accent, 1.45)
                 font.pixelSize: 14
+                // Pulse 3 times when it starts waiting, then once every 10 s: a pulse redraws
+                // every frame (~10% CPU), too much to keep up while you're away
                 SequentialAnimation on opacity {
-                    running: v.waiting
-                    loops: Animation.Infinite
+                    id: pulse
+                    running: false
+                    loops: 3
                     NumberAnimation { to: 0.35; duration: 600; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
-                    onRunningChanged: if (!running) parent.opacity = 1
+                }
+                Connections {
+                    target: v
+                    function onWaitingChanged() { if (v.waiting) { pulse.loops = 3; pulse.restart() } else { pulse.stop(); spark.opacity = 1 } }
+                }
+                Timer {
+                    running: v.waiting
+                    interval: 10000
+                    repeat: true
+                    onTriggered: { pulse.loops = 1; pulse.restart() }
                 }
             }
         }
