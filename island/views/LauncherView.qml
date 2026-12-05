@@ -21,7 +21,8 @@ View {
     // header + rows + 7px above the list + 14px below it
     wantH: 52 + (count > 0 ? count * rowH + 21 : 0) + (gridRows > 0 ? gridRows * cellH + 21 : 0)
 
-    onShownChanged: if (shown) { input.text = ""; input.forceActiveFocus() }
+    // Show what the launcher already holds (empty after show(), "log out" from SUPER+M)
+    onShownChanged: if (shown) { input.text = Launcher.query; input.cursorPosition = input.text.length; input.forceActiveFocus() }
     Connections {
         target: Launcher
         function onTyped(text) { input.text = text; input.cursorPosition = text.length }
@@ -41,7 +42,7 @@ View {
         TextInput {
             id: input
             Layout.fillWidth: true
-            onTextChanged: { Launcher.query = text; Launcher.selected = 0 }
+            onTextChanged: { if (text === Launcher.query) return; Launcher.query = text; Launcher.selected = 0 }
             color: Theme.fg
             selectionColor: Theme.accent
             selectedTextColor: "white"
@@ -155,23 +156,32 @@ View {
                             size: 23
                             color: Theme.fgDim
                         }
+                        // Calculator and commands: a dark glyph on a light-lavender square
                         Rectangle {
                             anchors.fill: parent
                             visible: row.isCalc
                             radius: 9
-                            color: Qt.alpha(Theme.accent, 0.3)
-                            Label { anchors.centerIn: parent; text: "="; font.pixelSize: 18; font.weight: Font.Bold }
+                            color: Theme.accentLight
+                            Label {
+                                anchors.centerIn: parent
+                                text: "="
+                                color: "#16141c"
+                                font.pixelSize: 18
+                                font.weight: Font.Bold
+                            }
                         }
-                        // Power command: glyph on a tinted square (red while asking to confirm)
+                        // Command (power, shortcuts, …): red while asking to confirm
                         Rectangle {
                             anchors.fill: parent
                             visible: row.isCmd
                             radius: 9
-                            color: row.confirming ? Qt.alpha(Theme.red, 0.35) : Qt.alpha(Theme.accent, 0.3)
+                            color: row.confirming ? Theme.red : Theme.accentLight
+                            Behavior on color { ColorAnimation { duration: 120 } }
                             Icon {
                                 anchors.centerIn: parent
                                 size: 17
                                 text: row.isCmd ? Theme.icons[row.modelData.cmd.icon] : ""
+                                color: row.confirming ? "white" : "#16141c"   // near-black, the island's own tone
                             }
                         }
                         Text {

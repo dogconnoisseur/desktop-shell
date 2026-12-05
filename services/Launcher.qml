@@ -142,6 +142,20 @@ Singleton {
         function clipboard(): void { root.openWith(">") }
         function emoji(): void { root.openWith(":") }
         function windows(): void { root.openWith("/") }
+        // SUPER+M: ask before quitting Hyprland (Enter confirms, Esc or SUPER+M again cancels)
+        function logout(): void { root.askLogout() }
+    }
+
+    function askLogout() {
+        if (open && confirming === "logout") { close(); return }
+        if (!open) show()
+        typed("log out")
+        Qt.callLater(() => {
+            const i = results.findIndex(x => x.kind === "cmd" && x.cmd.id === "logout")
+            if (i < 0) return
+            selected = i
+            confirming = "logout"
+        })
     }
 
     // ---- launch counts, persisted ----

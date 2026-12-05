@@ -54,3 +54,6 @@ hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shor
 
 -- Restart the shell.
 hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd("pkill -x qs; " .. launch))
+
+-- Quit Hyprland, but ask first: opens "Log out" in the launcher, Enter confirms.
+hl.bind("SUPER + M", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher logout"))
