@@ -14,6 +14,7 @@ import qs.components
 //   click / Ctrl+click / drag a box   select        double-click or Enter   open
 //   drag icons                        move them (onto a folder: move into it; onto the Recycle Bin: trash)
 //   right-click                       menu: new folder, new text file, add an app, paste, …
+//   h/j/k/l or arrows move the selection (Shift adds) · SUPER+H focuses the desktop
 //   F2 rename · Delete to Trash · Ctrl+A/C/V · drop files from a file manager to copy them here
 PanelWindow {
     id: win
@@ -27,7 +28,40 @@ PanelWindow {
     WlrLayershell.namespace: "deskshell-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
     // Takes the keyboard only when you click the desktop (for F2, Delete, Ctrl+C, …)
-    WlrLayershell.keyboardFocus: hasIcons ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: !hasIcons || lettingGo ? WlrKeyboardFocus.None
+                               : grabbed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+    // SUPER+H takes the keyboard for the desktop until you open something, press Esc, click,
+    // or leave the workspace
+    property bool grabbed: false
+    // Letting go: give up the keyboard entirely for a moment, so Hyprland hands it back to a
+    // window (going straight to on-demand, the desktop keeps it and nothing is focused)
+    property bool lettingGo: false
+    function release(always) {
+        if (!grabbed && !(always && keys.Window.active)) return
+        grabbed = false
+        lettingGo = true
+        letGo.restart()
+    }
+    Timer { id: letGo; interval: 150; onTriggered: win.lettingGo = false }
+    Connections {
+        target: Desktop
+        function onFocusRequested() {
+            if (!win.hasIcons) return
+            win.grabbed = true
+            keys.forceActiveFocus()
+            if (win.selection.length === 0) win.moveSelection(0, 0)   // something to start from
+        }
+    }
+    onOnWidgetsChanged: release(true)
+    Connections {
+        target: win.monitor
+        function onActiveWorkspaceChanged() { win.release(true) }
+    }
+    // A window took focus (opened from the launcher, say): it gets the keyboard
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged() { win.release(true) }
+    }
 
     // Icons live on the first monitor, and step aside on the widget workspace.
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData.name) ?? null
@@ -148,7 +182,35 @@ PanelWindow {
         Desktop.savePositions(p)
     }
 
-    function openSelected() { for (const it of selectedItems()) Desktop.open(it) }
+    function openSelected() { const list = selectedItems(); release(); for (const it of list) Desktop.open(it) }
+
+    // h/j/k/l or the arrows: select the nearest icon that way (Shift adds it to the selection).
+    // (0, 0) picks the icon nearest the top-left.
+    property string cursor: ""      // the icon the keys move from
+    function moveSelection(dx, dy, extend) {
+        const placed = Desktop.items.filter(i => place[i.name])
+        if (!placed.length) return
+        const from = place[cursor] && selection.includes(cursor) ? place[cursor]
+                   : selection.length ? place[selection[selection.length - 1]] : null
+        let best = null
+        if (!from || (dx === 0 && dy === 0)) {
+            best = placed.slice().sort((a, b) => (place[a.name][0] + place[a.name][1]) - (place[b.name][0] + place[b.name][1])
+                                                 || place[a.name][0] - place[b.name][0])[0]
+        } else {
+            let bestScore = Infinity
+            for (const it of placed) {
+                const p = place[it.name]
+                const along = dx ? (p[0] - from[0]) * dx : (p[1] - from[1]) * dy
+                const off = dx ? Math.abs(p[1] - from[1]) : Math.abs(p[0] - from[0])
+                if (along <= 0) continue
+                const score = along + off * 3    // stay in the same row/column when there's one
+                if (score < bestScore) { bestScore = score; best = it }
+            }
+        }
+        if (!best) return
+        cursor = best.name
+        selection = extend ? selection.filter(n => n !== best.name).concat([best.name]) : [best.name]
+    }
     function trashSelected() { Desktop.trash(Desktop.files(selectedItems()).map(i => i.path)); selection = [] }
     function copySelected() { Desktop.copyToClipboard(Desktop.files(selectedItems()).map(i => i.path)) }
     function startRename() { if (selection.length === 1 && selection[0] !== Desktop.binName) renaming = selection[0] }
@@ -166,6 +228,7 @@ PanelWindow {
         onPressed: e => {
             menu.close()
             win.renaming = ""
+            win.grabbed = false   // clicked: the keyboard stays, on demand as usual
             if (win.hasIcons) keys.forceActiveFocus()
             if (e.button === Qt.RightButton) {
                 win.selection = []
@@ -201,7 +264,11 @@ PanelWindow {
         focus: true
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier
-            if (e.key === Qt.Key_Escape) { menu.close(); win.selection = [] }
+            const shift = e.modifiers & Qt.ShiftModifier
+            const dir = ctrl ? null : ({ [Qt.Key_H]: [-1, 0], [Qt.Key_Left]: [-1, 0], [Qt.Key_L]: [1, 0], [Qt.Key_Right]: [1, 0],
+                                         [Qt.Key_K]: [0, -1], [Qt.Key_Up]: [0, -1], [Qt.Key_J]: [0, 1], [Qt.Key_Down]: [0, 1] })[e.key]
+            if (dir) win.moveSelection(dir[0], dir[1], shift)
+            else if (e.key === Qt.Key_Escape) { menu.close(); if (win.grabbed) win.release(); else win.selection = [] }
             else if (e.key === Qt.Key_Delete) win.trashSelected()
             else if (e.key === Qt.Key_F2) win.startRename()
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.openSelected()
@@ -374,8 +441,10 @@ PanelWindow {
                     onPressed: e => {
                         menu.close()
                         if (win.renaming !== "" && !icon.renamingThis) win.renaming = ""
+                        win.grabbed = false
                         keys.forceActiveFocus()
                         const name = icon.modelData.name
+                        win.cursor = name
                         wasSelected = icon.selected
                         if (e.modifiers & Qt.ControlModifier) {
                             win.selection = icon.selected ? win.selection.filter(n => n !== name) : win.selection.concat([name])

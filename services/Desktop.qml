@@ -214,5 +214,15 @@ Singleton {
         function openBin(): void { root.openBin() }
         function refresh(): void { root.refresh() }
         function newFolder(): void { root.newFolder() }
+        // Give the desktop the keyboard (SUPER+H), so h/j/k/l work right away
+        function focus(): void { root.focusRequested() }
+        // SUPER+H: go to the first empty workspace, then take the keyboard
+        function reveal(): void { root.show() }
     }
+    signal focusRequested()
+    function show() {
+        Hypr.dispatch('hl.dsp.focus({ workspace = "empty" })')
+        grabSoon.restart()   // after the workspace switch, which would let go of the keyboard
+    }
+    Timer { id: grabSoon; interval: 200; onTriggered: root.focusRequested() }
 }

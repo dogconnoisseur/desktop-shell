@@ -49,8 +49,9 @@ hl.bind("SUPER + D", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island d
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call mirror toggle"))
 hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher emoji"))
 
--- Show the desktop: jump to the first empty workspace (Hyprland has no minimize).
-hl.bind("SUPER + H", hl.dsp.focus({ workspace = "empty" }))
+-- Show the desktop: jump to the first empty workspace (Hyprland has no minimize), and give the
+-- icons the keyboard: h/j/k/l to move, Enter to open, Esc to let go.
+hl.bind("SUPER + H", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call desktop reveal"))
 
 -- Shrink the resting island to a dot, or bring it back.
 hl.bind("SUPER + I", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dot"))
