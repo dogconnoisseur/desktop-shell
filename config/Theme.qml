@@ -30,7 +30,7 @@ Singleton {
     readonly property color micColor: accent                 // violet
     readonly property color cameraColor: "#ff7f9a"           // rose
     // The rest match the terminal's colours (and Neovim's, eza's, …: ~/.config/alacritty)
-    readonly property color green: "#7fd39f"       // mint
+    readonly property color green: "#9cc5a1"       // sage
     readonly property color orange: "#f0a45a"      // amber
     readonly property color red: "#ff6b80"
     readonly property color yellow: "#f2c46b"      // butter
