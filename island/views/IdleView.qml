@@ -461,25 +461,52 @@ View {
                 Layout.fillWidth: true
                 spacing: 10
 
-                ClippingRectangle {
+                // The cover, with the website's icon on its corner when a browser plays
+                // (in its place, when there's no cover)
+                Item {
                     implicitWidth: 40
                     implicitHeight: 40
-                    radius: 8
-                    color: Theme.surface
-                    Image {
-                        id: idleArt
+                    ClippingRectangle {
                         anchors.fill: parent
-                        source: Media.artUrl
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: 96
-                        sourceSize.height: 96
+                        radius: 8
+                        color: Theme.surface
+                        Image {
+                            id: idleArt
+                            anchors.fill: parent
+                            source: Media.artUrl
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize.width: 96
+                            sourceSize.height: 96
+                        }
+                        Icon {
+                            anchors.centerIn: parent
+                            visible: idleArt.status !== Image.Ready && siteBadge.status !== Image.Ready
+                            text: Theme.icons.music
+                            color: Theme.fgDim
+                        }
                     }
-                    Icon {
-                        anchors.centerIn: parent
-                        visible: idleArt.status !== Image.Ready
-                        text: Theme.icons.music
-                        color: Theme.fgDim
+                    Rectangle {
+                        readonly property bool onCover: idleArt.status === Image.Ready
+                        visible: siteBadge.status === Image.Ready
+                        // On the corner, hanging over the edge a little; or centred, bigger
+                        width: onCover ? 18 : 24; height: width
+                        x: onCover ? parent.width - width + 5 : (parent.width - width) / 2
+                        y: onCover ? parent.height - height + 5 : (parent.height - height) / 2
+                        radius: 6
+                        color: onCover ? Qt.rgba(0.08, 0.08, 0.1, 0.92) : "transparent"
+                        Image {
+                            id: siteBadge
+                            anchors.centerIn: parent
+                            width: parent.onCover ? 12 : 22; height: width
+                            source: Media.siteIcon
+                            sourceSize.width: 48
+                            sourceSize.height: 48
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                            asynchronous: true
+                        }
                     }
                 }
                 ColumnLayout {
