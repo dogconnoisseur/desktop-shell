@@ -27,6 +27,7 @@ Singleton {
             { keys: ["SUPER", "C"], text: "Camera mirror" },
             { keys: ["SUPER", "D"], text: "Dashboard, or the run error (h/j/k/l, Enter, Esc)" },
             { keys: ["SUPER", "I"], text: "Shrink the island to a dot, or bring it back" },
+            { keys: ["SUPER", "Y"], text: "Work schedule · j/k day, h/l week, a add" },
             { keys: ["SUPER", "Tab"], text: "Switch window" },
             { keys: ["SUPER", "L"], text: "Lock screen" },
             { keys: ["SUPER", "M"], text: "Exit Hyprland" },

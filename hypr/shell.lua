@@ -56,6 +56,9 @@ hl.bind("SUPER + H", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call desktop 
 -- Workspace overview in the top-right corner (also: rest the pointer in that corner).
 hl.bind("SUPER + N", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call overview toggle"))
 
+-- Work schedule in the island (press again to close): j/k day, h/l week, a add, x remove.
+hl.bind("SUPER + Y", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shifts toggle"))
+
 -- Shrink the resting island to a dot, or bring it back.
 hl.bind("SUPER + I", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dot"))
 
