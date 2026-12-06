@@ -620,7 +620,7 @@ PanelWindow {
                             Icon {
                                 size: 14
                                 text: entry.modelData.icon ?? ""
-                                color: entry.hot ? "white" : entry.modelData.danger ? Theme.red : Theme.accentLight
+                                color: entry.hot ? "white" : entry.modelData.danger ? Theme.red : Theme.icon
                             }
                             Label {
                                 Layout.fillWidth: true

@@ -21,7 +21,7 @@ View {
         Icon {
             size: 16
             text: v.isVolume ? Theme.volumeIcon(Audio.volume, Audio.muted) : Theme.icons.bright
-            color: v.isVolume ? Theme.fg : Theme.yellow
+            color: Theme.icon
             MouseArea {
                 anchors.fill: parent
                 enabled: v.isVolume

@@ -21,7 +21,7 @@ View {
             anchors.verticalCenter: parent.verticalCenter
             text: Theme.icons.timer
             size: 15
-            color: Theme.accentLight
+            color: Theme.icon
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter

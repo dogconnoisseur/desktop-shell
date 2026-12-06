@@ -6,7 +6,7 @@ Rectangle {
     id: root
     property alias icon: glyph.text
     property real iconSize: 18
-    property color iconColor: Theme.fg
+    property color iconColor: Theme.icon
     signal clicked()
 
     implicitWidth: iconSize + 14

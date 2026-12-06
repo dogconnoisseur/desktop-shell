@@ -56,7 +56,7 @@ View {
             Icon {
                 anchors.centerIn: parent
                 text: Theme.icons.bell
-                color: v.critical ? Theme.red : Theme.fgDim
+                color: v.critical ? Theme.red : Theme.icon
                 visible: notifImg.status !== Image.Ready
             }
         }

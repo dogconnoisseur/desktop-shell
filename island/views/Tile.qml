@@ -7,7 +7,7 @@ import qs.components
 Rectangle {
     id: tile
     property string icon: ""
-    property color iconColor: Theme.fg
+    property color iconColor: Theme.icon
     property string title: ""
     property string subtitle: ""
     property real progress: -1          // 0..1, or -1 for no bar

@@ -40,7 +40,7 @@ View {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: feed.status === Loader.Error ? "Needs qt6-multimedia" : "Starting camera…"
-                color: Theme.fgDim
+                color: Theme.icon
             }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter

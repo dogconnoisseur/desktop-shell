@@ -146,7 +146,7 @@ View {
                         visible: row.e.buttonType !== QsMenuButtonType.None && row.e.checkState === Qt.Checked
                         text: row.e.buttonType === QsMenuButtonType.RadioButton ? "●" : Theme.icons.check
                         size: row.e.buttonType === QsMenuButtonType.RadioButton ? 8 : 14
-                        color: Theme.accentLight
+                        color: Theme.icon
                     }
                     IconImage {
                         anchors.centerIn: parent
@@ -166,7 +166,7 @@ View {
                     visible: row.e.hasChildren
                     text: Theme.icons.chevronRight
                     size: 12
-                    color: Theme.fgDim
+                    color: Theme.icon
                 }
             }
         }

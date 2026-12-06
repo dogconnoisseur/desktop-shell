@@ -165,7 +165,7 @@ View {
             anchors.centerIn: parent
             text: Theme.icons.music
             size: parent.size * 0.55
-            color: Theme.fgDim
+            color: Theme.icon
             visible: Media.artUrl === ""
         }
     }

@@ -115,7 +115,7 @@ View {
         onClicked: i => Bt.activate(i)
         row: d => ({
             icon: v.deviceIcon(d),
-            iconColor: d.connected ? Theme.accentLight : Theme.fg,
+            iconColor: Theme.icon,
             name: Bt.label(d),
             bold: d.connected,
             status: v.confirmForget === d ? "x again to forget"

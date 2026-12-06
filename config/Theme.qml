@@ -22,6 +22,10 @@ Singleton {
     readonly property color accent: "#8b6cf6"   // violet, matches the wallpaper
     // The accent for text and icons, light enough to read on the dark island; fills keep `accent`
     readonly property color accentLight: Qt.lighter(accent, 1.45)
+    // Every icon's colour. Only warnings keep their own (red, amber), and things that are off
+    // or disconnected are dimmed (fgDim); see tint().
+    readonly property color icon: "#b49dff"
+    function tint(c) { return [red, orange, warning, yellow, fgDim].some(w => Qt.colorEqual(c, w)) ? c : icon }
     // Privacy indicators, in the violet family rather than the usual orange/green
     readonly property color micColor: accent                 // violet
     readonly property color cameraColor: "#e27bf0"           // orchid

@@ -6,7 +6,7 @@ Text {
     property real size: 15
     font.family: Theme.iconFont
     font.pixelSize: size
-    color: Theme.fg
+    color: Theme.icon
     verticalAlignment: Text.AlignVCenter
     horizontalAlignment: Text.AlignHCenter
 }

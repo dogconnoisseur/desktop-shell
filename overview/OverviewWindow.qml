@@ -119,7 +119,7 @@ LazyLoader {
                 id: header
                 anchors { top: parent.top; left: parent.left; right: parent.right; margins: 14; topMargin: 12 }
                 height: 22
-                Icon { text: Theme.icons.grid; size: 14; color: Theme.accentLight }
+                Icon { text: Theme.icons.grid; size: 14; color: Theme.icon }
                 Label { text: "Workspaces"; font.weight: Font.DemiBold }
                 Item { Layout.fillWidth: true }
                 Label {
@@ -186,7 +186,7 @@ LazyLoader {
                                 visible: tile.ws === null
                                 text: Theme.icons.plus
                                 size: 26
-                                color: Qt.rgba(1, 1, 1, 0.85)
+                                color: Theme.icon
                             }
 
                             // Each window where it sits, as a live picture
@@ -237,7 +237,7 @@ LazyLoader {
                                                 visible: winItem.iconSrc === ""
                                                 text: Theme.icons.app
                                                 size: Math.max(10, Math.min(26, winItem.height * 0.35))
-                                                color: Theme.fgDim
+                                                color: Theme.icon
                                             }
                                             Label {
                                                 width: parent.width

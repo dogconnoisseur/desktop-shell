@@ -154,7 +154,7 @@ View {
                             visible: !row.isCalc && !row.isEmoji && !row.isCmd && parent.iconSrc === ""
                             text: row.isImage ? Theme.icons.image : row.isClip ? Theme.icons.clipboard : Theme.icons.app
                             size: 23
-                            color: Theme.fgDim
+                            color: Theme.icon
                         }
                         // Calculator and commands: a dark glyph on a light-lavender square
                         Rectangle {

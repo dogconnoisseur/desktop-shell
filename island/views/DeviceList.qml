@@ -73,7 +73,7 @@ ListView {
             Icon {
                 text: item.info.icon ?? ""
                 size: 16
-                color: item.info.iconColor ?? Theme.fg
+                color: item.info.iconColor ?? Theme.icon
             }
             Label {
                 Layout.fillWidth: true

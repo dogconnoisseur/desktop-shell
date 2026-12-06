@@ -37,7 +37,7 @@ View {
             visible: v.ev?.key !== "shift"
             size: v.compact ? 12 : 16
             text: v.ev?.icon ?? ""
-            color: v.compact ? "#b49dff" : v.ev?.color ?? Theme.fg
+            color: v.compact ? Theme.icon : Theme.tint(v.ev?.color ?? Theme.icon)
         }
         WorkIcon { visible: v.ev?.key === "shift"; size: 18 }
         Label {

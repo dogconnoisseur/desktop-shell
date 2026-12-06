@@ -206,7 +206,7 @@ View {
                                 anchors.centerIn: parent
                                 size: 15
                                 text: Theme.icons[seg.cmd?.icon ?? "power"]
-                                color: seg.asking ? Theme.red : seg.open ? Theme.fg : Theme.fgDim
+                                color: seg.asking ? Theme.red : seg.open ? Theme.icon : Qt.alpha(Theme.icon, 0.6)
                             }
                         }
                     }
@@ -338,8 +338,8 @@ View {
             Tile {
                 visible: Battery.available
                 icon: Theme.batteryIcon(Battery.percent, Battery.charging)
-                iconColor: Battery.charging ? Theme.green
-                         : Battery.percent <= Config.lowBattery ? Theme.red : Theme.fg
+                iconColor: Battery.charging ? Theme.icon
+                         : Battery.percent <= Config.lowBattery ? Theme.red : Theme.icon
                 title: Battery.percent + "%"
                 subtitle: Battery.charging ? "Charging" : Battery.full ? "Full" : "On battery"
                 progress: Battery.percent / 100
@@ -350,7 +350,7 @@ View {
                 icon: Network.type === "ethernet" ? Theme.icons.ethernet
                     : Network.type === "wifi" ? Theme.wifiIcon(Network.strength)
                     : Theme.icons.wifiOff
-                iconColor: Network.connected ? Theme.accentLight : Theme.fgDim
+                iconColor: Network.connected ? Theme.icon : Theme.fgDim
                 title: Network.connected ? Network.name : "Offline"
                 subtitle: Network.type === "wifi" ? `Wi-Fi · ${Network.strength}%`
                         : Network.type === "ethernet" ? "Ethernet" : "No connection"
@@ -375,7 +375,7 @@ View {
                 id: btTile
                 readonly property var dev: Bt.connected[0] ?? null
                 icon: !Bt.enabled ? Theme.icons.btOff : dev ? Theme.icons.btConnected : Theme.icons.bt
-                iconColor: dev ? Theme.accentLight : Theme.fgDim
+                iconColor: dev ? Theme.icon : Theme.fgDim
                 title: dev ? Bt.label(dev) : "Bluetooth"
                 subtitle: !Bt.available ? "Not available" : !Bt.enabled ? "Off"
                         : dev ? (Bt.connected.length > 1 ? `+${Bt.connected.length - 1} more` : "Connected")
@@ -392,7 +392,7 @@ View {
             Tile {
                 id: soundTile
                 icon: Audio.muted ? Theme.icons.volMute : Sound.output ? Sound.icon(Sound.output) : Theme.icons.volMute
-                iconColor: Audio.muted ? Theme.fgDim : Theme.fg
+                iconColor: Audio.muted ? Theme.fgDim : Theme.icon
                 title: Sound.output ? Sound.label(Sound.output) : "No output"
                 subtitle: Audio.muted ? "Muted" : `Volume ${Math.round(Audio.volume * 100)}%`
                 progress: Audio.muted ? -1 : Audio.volume
@@ -514,7 +514,7 @@ View {
                             anchors.centerIn: parent
                             visible: idleArt.status !== Image.Ready && siteBadge.status !== Image.Ready
                             text: Theme.icons.music
-                            color: Theme.fgDim
+                            color: Theme.icon
                         }
                     }
                     Rectangle {
@@ -596,7 +596,7 @@ View {
                     Icon {
                         text: Theme.icons.timer
                         size: 18
-                        color: Theme.accentLight
+                        color: Theme.icon
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -735,7 +735,7 @@ View {
                                 visible: !!lang
                                 text: lang?.icon ?? ""
                                 size: 12
-                                color: Theme.fgDim
+                                color: Theme.icon
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -781,7 +781,7 @@ View {
                     IconBox {
                         icon: (Runner.error ? Theme.lang(Runner.error.file)?.icon : null)
                               ?? (Runner.isGame ? Theme.icons.game : Theme.icons.console)
-                        iconColor: Runner.error ? Theme.red : Runner.running ? Theme.accentLight : Theme.fgDim
+                        iconColor: Runner.error ? Theme.red : Runner.running ? Theme.icon : Theme.fgDim
                         color: Runner.error ? Qt.alpha(Theme.red, 0.16) : Qt.rgba(1, 1, 1, 0.08)
                     }
                     ColumnLayout {
@@ -862,7 +862,7 @@ View {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: 1
                             text: Claude.spark
-                            color: Theme.accentLight
+                            color: Theme.icon
                             font.pixelSize: 16
                         }
                     }
@@ -885,7 +885,7 @@ View {
                     Icon {
                         text: Theme.icons.open
                         size: 16
-                        color: claudeMouse.containsMouse ? Theme.fg : Theme.fgDim
+                        color: claudeMouse.containsMouse ? Theme.icon : Qt.alpha(Theme.icon, 0.6)
                     }
                 }
                 Repeater {
@@ -946,7 +946,7 @@ View {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Theme.icons.resets
                                 size: 11
-                                color: Theme.fgDim
+                                color: Theme.icon
                             }
                             Label {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -979,7 +979,7 @@ View {
         visible: opacity > 0
         icon: v.powerOpen ? Theme.icons.close : Theme.icons.power
         iconSize: 14
-        iconColor: v.powerOpen ? Theme.fg : Theme.fgDim
+        iconColor: Theme.icon
         color: v.powerOpen ? Theme.surface : "transparent"
         onClicked: v.togglePower()
     }

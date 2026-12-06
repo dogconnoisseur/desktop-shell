@@ -50,7 +50,7 @@ Card {
                     visible: art.status !== Image.Ready
                     text: Theme.icons.music
                     size: 26
-                    color: Theme.fgDim
+                    color: Theme.icon
                 }
             }
             ColumnLayout {

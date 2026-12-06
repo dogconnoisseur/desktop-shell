@@ -139,7 +139,7 @@ View {
                 Icon {
                     text: Theme.wifiIcon(row.modelData.signal)
                     size: 16
-                    color: row.modelData.inUse ? Theme.accentLight : Theme.fg
+                    color: Theme.icon
                 }
                 Label {
                     Layout.fillWidth: true

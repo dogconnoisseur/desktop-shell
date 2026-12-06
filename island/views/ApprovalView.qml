@@ -28,7 +28,7 @@ View {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: 1
                     text: "✻"
-                    color: Theme.accentLight
+                    color: Theme.icon
                     font.pixelSize: 16
                     // Pulse 3 times when it appears, then once every 10 s (see ClaudeView)
                     SequentialAnimation on opacity {

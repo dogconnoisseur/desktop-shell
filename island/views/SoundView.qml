@@ -73,7 +73,7 @@ View {
             const current = Sound.entries[Sound.selected]?.dev === n
             return {
                 icon: muted ? (n.isSink ? Theme.icons.volMute : Theme.icons.micOff) : Sound.icon(n),
-                iconColor: used ? Theme.accentLight : Theme.fg,
+                iconColor: muted ? Theme.fgDim : Theme.icon,
                 name: Sound.label(n),
                 bold: used,
                 status: muted ? "Muted" + (current ? " · m to unmute" : "")
