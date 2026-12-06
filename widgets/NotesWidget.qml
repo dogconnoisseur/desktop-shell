@@ -7,6 +7,8 @@ import qs.components
 
 // A scratchpad saved to ~/.local/share/deskshell/notes.txt (half a second after you stop typing).
 Card {
+    signal leave()
+    function edit() { area.forceActiveFocus(); area.cursorPosition = area.length }
     id: card
     title: "Notes"
 
@@ -58,6 +60,8 @@ Card {
             background: null
             padding: 0
             onTextChanged: if (card.loaded) saveTimer.restart()
+            // Esc: back to moving around the widgets with the keys
+            Keys.onEscapePressed: card.leave()
         }
     }
 }

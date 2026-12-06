@@ -29,7 +29,7 @@ For autostart, see `hypr/shell.lua`.
 - Tray: apps that run in the background (Discord, Steam, …) show their icons in a row in the dashboard. Click one to open the app, right-click (or Enter from the keyboard) for its menu, which opens in the island: j/k, Enter, l into a submenu, h back
 - Updates: checked a minute after login, then hourly (`checkupdates`, plus the AUR with yay). When there are some, a chip beside the notification count in the dashboard says how many; click it (or "updates" in the launcher) to upgrade in a terminal
 - Copying: the island briefly shows what you copied (the text, a thumbnail of an image, or the files). Passwords marked as such by a password manager show as "hidden"
-- `widgets/`: clock, calendar, media, notes and notification cards on the widget workspace (SUPER+0)
+- `widgets/`: clock, calendar, media, notes, notification and GitHub cards on the widget workspace (SUPER+0), with your work week across the bottom (each day's shifts and hours; click a day for the schedule, + to add one). With no windows open there, h/j/k/l picks a card and Shift+H/J/K/L moves it (saved); Enter uses it (the week: h/l day, k/j week, t today, Enter opens the day, a adds a shift; the notes: type; media: play/pause), Esc backs out
 - `overview/`: the workspace overview (SUPER+N, or the top-right hot corner): every workspace with its windows as app icons; drag windows between workspaces
 - `cheatsheet/`: the shortcut overlay (SUPER+/); the list is in `config/Shortcuts.qml`
 - `components/`: small reusable widgets
