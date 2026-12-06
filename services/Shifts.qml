@@ -39,7 +39,7 @@ Singleton {
     property int pick: 0               // which of the day's shifts, when it has more than one
     property bool confirmRemove: false
     function show() {
-        Launcher.close(); Wifi.close(); Bt.close(); Sound.close(); Mirror.close()
+        Launcher.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Mirror.close()
         today_()
         open = true
     }

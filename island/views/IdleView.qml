@@ -3,6 +3,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Services.SystemTray
 import qs.config
 import qs.services
 import qs.components
@@ -371,6 +372,72 @@ View {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: { IslandState.collapse(); Sound.show() }
                 }
+            }
+        }
+
+        // ---- tray: apps running in the background ----
+        // Click an icon to open the app, right-click for its menu; the name shows on the right
+        Rectangle {
+            id: trayRow
+            visible: Tray.items.length > 0
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            implicitHeight: 40
+            radius: 14
+            color: Theme.surface
+            property var hovered: null
+            // The app under the pointer, or the keyboard's
+            readonly property var named: hovered ?? (v.kbd ? v.navItem?.item?.trayItem : null) ?? null
+
+            Row {
+                id: trayIcons
+                anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
+                spacing: 2
+                Repeater {
+                    id: trayBtns
+                    model: Tray.items
+                    Rectangle {
+                        id: trayBtn
+                        required property var modelData
+                        readonly property var trayItem: modelData
+                        implicitWidth: 30; implicitHeight: 30; radius: 9
+                        color: trayMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        scale: trayMouse.pressed ? 0.88 : 1
+                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        IconImage { anchors.centerIn: parent; implicitSize: 18; source: trayBtn.modelData.icon }
+                        // An app asking for attention gets a dot
+                        Rectangle {
+                            visible: trayBtn.modelData.status === Status.NeedsAttention
+                            anchors { right: parent.right; top: parent.top; margins: 3 }
+                            width: 6; height: 6; radius: 3
+                            color: Theme.accentLight
+                        }
+                        MouseArea {
+                            id: trayMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            onEntered: trayRow.hovered = trayBtn.modelData
+                            onExited: if (trayRow.hovered === trayBtn.modelData) trayRow.hovered = null
+                            onClicked: e => {
+                                if (e.button === Qt.RightButton) Tray.showMenu(trayBtn.modelData)
+                                else if (e.button === Qt.MiddleButton) trayBtn.modelData.secondaryActivate()
+                                else Tray.activate(trayBtn.modelData)
+                            }
+                            onWheel: w => trayBtn.modelData.scroll(w.angleDelta.y / 120, false)
+                        }
+                    }
+                }
+            }
+            Label {
+                anchors { left: trayIcons.right; right: parent.right; leftMargin: 10; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                horizontalAlignment: Text.AlignRight
+                text: trayRow.named ? Tray.label(trayRow.named) : ""
+                color: Theme.fgDim
+                font.pixelSize: Theme.fontSizeSmall
+                elide: Text.ElideRight
             }
         }
 
@@ -864,7 +931,7 @@ View {
     function togglePower() {
         powerOpen = !powerOpen
         powerConfirm = ""
-        if (powerOpen && kbd) { navRow = 1; navCol = 0; powerCol = 0 }   // straight onto the buttons
+        if (powerOpen && kbd) { navRow = 1; navCol = 0; powerCol = 0; hold() }   // straight onto the buttons
     }
 
     // Power buttons: lock and sleep at once; log out, reboot and shut down on a second press
@@ -909,6 +976,15 @@ View {
         rows.push([{ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } }])
         rows.push([{ item: btTile, press: () => { IslandState.collapse(); Bt.show() } },
                    { item: soundTile, press: () => { IslandState.collapse(); Sound.show() } }])
+        // Tray icons: Enter opens the app's menu (where "Open" usually is), or the app if it has none
+        if (Tray.items.length) {
+            const t = []
+            for (let i = 0; i < trayBtns.count; i++) {
+                const b = trayBtns.itemAt(i)
+                if (b) t.push({ item: b, press: () => b.trayItem.hasMenu ? Tray.showMenu(b.trayItem) : Tray.activate(b.trayItem) })
+            }
+            if (t.length) rows.push(t)
+        }
         rows.media = rows.length
         if (v.hasMedia) rows.push([
             { item: prevBtn, press: () => Media.previous() },
@@ -948,19 +1024,32 @@ View {
         } else {
             navCol = Math.max(0, Math.min((navRows[navRow]?.length ?? 1) - 1, navCol + dCol))
         }
+        hold()
     }
     onKbdChanged: if (kbd) {
         // Start on the row with the most to do: timer, then media, then the top
         const want = Countdown.active ? navRows.timer : v.hasMedia ? navRows.media : navRows.top
         navRow = Math.max(0, Math.min(want, navRows.length - 1))
         navCol = navRows[navRow]?.length === 3 ? 1 : 0    // media/timer: the middle button
+        hold()
         keys.forceActiveFocus()
     }
-    onNavRowsChanged: { navRow = Math.min(navRow, Math.max(0, navRows.length - 1)); navMove(0, 0) }
+    // The control the ring is on. Rows come and go above it (a notification, the tray filling in,
+    // the shift line): stay on the same control, not the same row number.
+    property Item heldItem: null
+    function hold() { heldItem = navRows[navRow]?.[navCol]?.item ?? null }
+    onNavRowsChanged: {
+        for (let r = 0; r < navRows.length; r++) {
+            const c = navRows[r].findIndex(e => e.item === heldItem)
+            if (heldItem && c >= 0) { navRow = r; navCol = c; return }
+        }
+        navRow = Math.min(navRow, Math.max(0, navRows.length - 1))
+        navMove(0, 0)
+    }
 
     function navKey(name) {
         if (!kbd) return false
-        if (name === "esc" && powerOpen) { powerOpen = false; navRow = 0; navCol = 0 }   // shut the buttons first
+        if (name === "esc" && powerOpen) { powerOpen = false; navRow = 0; navCol = 0; hold() }   // shut the buttons first
         else if (name === "esc") IslandState.dashboard = false
         else if (name === "j") navMove(1, 0)
         else if (name === "k") navMove(-1, 0)

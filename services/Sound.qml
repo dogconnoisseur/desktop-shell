@@ -56,7 +56,7 @@ Singleton {
     property bool open: false
     function toggle() { open ? close() : show() }
     function show() {
-        Launcher.close(); Mirror.close(); Wifi.close(); Shifts.close(); Bt.close()
+        Launcher.close(); Mirror.close(); Wifi.close(); Shifts.close(); Bt.close(); Tray.close()
         // Start on the output in use
         const i = entries.findIndex(e => e.dev && e.dev === output)
         selected = i >= 0 ? i : firstDevice(0)

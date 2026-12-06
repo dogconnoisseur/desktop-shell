@@ -14,7 +14,7 @@ Singleton {
     property bool open: false
     function toggle() { open ? close() : show() }
     function show() {
-        Launcher.close(); Mirror.close(); Bt.close(); Sound.close()
+        Launcher.close(); Mirror.close(); Bt.close(); Sound.close(); Tray.close()
         selected = 0; asking = ""; error = ""
         open = true
         refresh(false)          // what NetworkManager already knows, at once
