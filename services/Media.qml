@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import Quickshell.Io
 import qs.config
 
 // Picks the most relevant MPRIS player and exposes its track and controls.
@@ -20,8 +21,31 @@ Singleton {
     readonly property string title: player?.trackTitle ?? ""
     readonly property string artist: player?.trackArtist ?? ""
     readonly property string artUrl: player?.trackArtUrl ?? ""
-    readonly property real length: player?.length ?? 0
+    // 0 when the player doesn't report one (Firefox, at times): `length` then reads as junk
+    readonly property real length: player?.lengthSupported ? player.length : 0
     property real position: 0
+
+    // Playing in a browser: the page's site (www.youtube.com) and its icon, read from
+    // Firefox's favicon store by scripts/favicon. Empty for music apps.
+    readonly property string url: player?.metadata?.["xesam:url"] ?? ""
+    readonly property string site: /^https?:\/\/([^/:?#]+)/.exec(url)?.[1] ?? ""
+    property string siteIcon: ""
+    onSiteChanged: {
+        siteIcon = ""
+        if (!site) return
+        favicon.command = [Quickshell.shellDir + "/scripts/favicon", url]
+        favicon.running = true
+    }
+    Process {
+        id: favicon
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const path = text.trim()
+                // Still the same site (it may have changed while this ran)
+                if (path && path.includes("/" + root.site + ".")) root.siteIcon = "file://" + path
+            }
+        }
+    }
 
     // Show in the island while playing, and for a while after pausing.
     property bool lingering: false
