@@ -2,9 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.config
+import qs.services
 import qs.components
 
-// Month view, Monday first. Arrows change month; clicking the title returns to today.
+// Month view, Monday first. Days with a work shift (Shifts) get a dot. Arrows change month; clicking the title returns to today.
 Card {
     id: card
     SystemClock { id: clock; precision: SystemClock.Hours }
@@ -23,7 +24,8 @@ Card {
             out.push({
                 day: d.getDate(),
                 inMonth: d.getMonth() === m,
-                isToday: d.toDateString() === today.toDateString()
+                isToday: d.toDateString() === today.toDateString(),
+                work: Shifts.onDay(d)
             })
         }
         return out
@@ -84,6 +86,16 @@ Card {
                         font.weight: parent.modelData.isToday ? Font.Bold : Font.Normal
                         color: parent.modelData.isToday ? "white"
                              : parent.modelData.inMonth ? Theme.fg : Qt.rgba(1, 1, 1, 0.25)
+                    }
+                    // A day you work: a dot under the number
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.verticalCenter
+                        anchors.topMargin: 9
+                        width: 4; height: 4; radius: 2
+                        visible: parent.modelData.work
+                        color: parent.modelData.isToday ? "white" : Theme.accentLight
+                        opacity: parent.modelData.inMonth ? 1 : 0.4
                     }
                 }
             }

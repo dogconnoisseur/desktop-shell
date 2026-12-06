@@ -12,6 +12,8 @@ import "emoji.js" as Emoji
 //   >text       clipboard history (cliphist)          SUPER+SHIFT+V
 //   :name       emoji picker                          SUPER+period
 //   /name       open windows, Enter focuses one        SUPER+Tab
+//   shift fri 2-10:30   add work shifts; "shift" alone lists them (see Shifts.qml)
+//   schedule            the week's shifts, in the island
 //   lock, sleep, log out, reboot, shut down appear as results (the last three ask twice)
 Singleton {
     id: root
@@ -24,7 +26,7 @@ Singleton {
     signal typed(string text)
 
     function toggle() { open ? close() : show() }
-    function show() { Wifi.close(); query = ""; selected = 0; pinning = false; open = true }
+    function show() { Wifi.close(); Shifts.close(); query = ""; selected = 0; pinning = false; open = true }
     function close() { open = false; confirming = ""; pinning = false }
     // "Add an app…" on the desktop: the app you pick is put on the desktop, not started
     property bool pinning: false
@@ -89,6 +91,13 @@ Singleton {
           action: () => Wifi.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },
+        { id: "schedule", name: "Schedule", words: ["schedule", "roster", "rota"], icon: "work",
+          get desc() {
+              const n = Shifts.current ?? Shifts.next
+              return "Your work week  ·  " + (Shifts.current ? "on shift until " + Shifts.time(n.end)
+                  : n ? "next: " + Shifts.day(n.start) + " " + Shifts.short(n.start) + "–" + Shifts.short(n.end) : "no shifts yet")
+          },
+          action: () => Shifts.show() },
         { id: "lock", name: "Lock", desc: "Lock the screen", words: ["lock"], icon: "lock",
           run: ["sh", "-c", "pidof hyprlock || hyprlock"] },
         { id: "sleep", name: "Sleep", desc: "Suspend (locks first)", words: ["sleep", "suspend"], icon: "sleep",
@@ -135,6 +144,37 @@ Singleton {
             out.push(cmd("timer-add", "Add 1 minute", Countdown.label, "plus", () => Countdown.add(60)))
             out.push(cmd("timer-cancel", "Cancel timer", Countdown.label + " · " + Countdown.clock(Countdown.left) + " left", "stop", () => Countdown.cancel()))
         }
+        return out
+    }
+    // Shifts: "shift fri 2-10:30, sat 6-2:30" adds them; "shift" / "shifts" / "schedule" lists yours
+    function shiftCommands(q) {
+        const m = /^(shifts?|work)\b\s*(.*)$/.exec(q)
+        if (!m) return []
+        const cmd = (id, name, desc, action, confirm) => ({ id, name, desc, icon: "work", words: [], action, confirm: confirm ?? false })
+        const rest = m[2].trim()
+        if (rest !== "") {
+            const list = Shifts.parse(rest)
+            if (!list)
+                return [cmd("shift-hint", "Add a shift: day, then start-end", "shift fri 2-10:30  ·  shift mon 6-2:30, tue 2-10:30  ·  6a-2:30p", () => {})]
+            if (list.length === 1) {
+                const s = list[0]
+                return [cmd("shift-add", "Add shift · " + Shifts.day(s.start) + ", " + Qt.formatDateTime(new Date(s.start), "MMM d"),
+                            Shifts.range(s) + "  ·  " + Shifts.hours(s) + " h", () => Shifts.add(list))]
+            }
+            const total = list.reduce((t, s) => t + Shifts.hours(s), 0)
+            return [cmd("shift-add", "Add " + list.length + " shifts · " + total + " h",
+                        list.map(s => Qt.formatDateTime(new Date(s.start), "ddd") + " " + Shifts.short(s.start) + "–" + Shifts.short(s.end)).join("  ·  "),
+                        () => Shifts.add(list))]
+        }
+        const out = Shifts.upcoming.slice(0, maxResults - 1).map(s => cmd(
+            "shift-rm-" + s.start,
+            Shifts.day(s.start) + "  ·  " + Shifts.range(s),
+            (s === Shifts.current ? "Now, until " + Shifts.time(s.end) : Shifts.hours(s) + " h  ·  " + Shifts.until(s.start)) + "  ·  ↵↵ remove",
+            () => Shifts.remove(s), true))
+        if (out.length === 0)
+            out.push(cmd("shift-hint", "No shifts yet", "Type one: shift fri 2-10:30, sat 6-2:30", () => {}))
+        else
+            out.unshift(cmd("shift-week", "Open schedule", "This week: " + Shifts.weekHours + " h  ·  add more: shift fri 2-10:30", () => Shifts.show()))
         return out
     }
     function matchCommands(q) {
@@ -306,7 +346,7 @@ Singleton {
                        .map(x => x.a)
         }
         // Power commands go after apps whose name starts with what you typed ("re" → Remmina, then Reboot)
-        const cmds = timerCommands(q).concat(matchCommands(q)).map(c => ({ kind: "cmd", cmd: c }))
+        const cmds = shiftCommands(q).concat(timerCommands(q), matchCommands(q)).map(c => ({ kind: "cmd", cmd: c }))
         const appItems = list.slice(0, maxResults - cmds.length).map(a => ({ kind: "app", app: a }))
         const strong = q === "" ? 0 : appItems.filter(x => score(x.app, q) >= 80).length
         const items = appItems.slice(0, strong).concat(cmds, appItems.slice(strong))

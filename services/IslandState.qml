@@ -18,6 +18,7 @@ Singleton {
         : Launcher.open ? "launcher"
         : Mirror.open ? "mirror"
         : Wifi.open ? "wifi"
+        : Shifts.open ? "schedule"
         : Claude.pending ? "approval"
         : osdActive ? "osd"
         : currentNotif ? "notification"
@@ -63,6 +64,10 @@ Singleton {
     Connections {
         target: Wifi
         function onOpenChanged() { if (Wifi.open) { root.dashboard = false; root.errorFocus = false } }
+    }
+    Connections {
+        target: Shifts
+        function onOpenChanged() { if (Shifts.open) { root.dashboard = false; root.errorFocus = false; root.pinned = false } }
     }
     onModeChanged: if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
 
@@ -242,6 +247,21 @@ Singleton {
             if (seconds >= 15)
                 root.pushStatus({ key: "claude", icon: "✻", color: Theme.accentLight,
                                   title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: project })
+        }
+    }
+    // Work shifts: a reminder an hour before and 15 minutes before (stays up a while)
+    Connections {
+        target: Shifts
+        function onReminder(shift, minutes) {
+            root.pushStatus({ key: "shift", icon: Theme.icons.work, color: Theme.accentLight,
+                              title: "Shift in " + (minutes >= 60 ? Math.round(minutes / 60) + " h" : minutes + " min"),
+                              subtitle: Shifts.range(shift), timeout: 15000 })
+        }
+        function onAdded(count) {
+            const n = Shifts.next ?? Shifts.current
+            root.pushStatus({ key: "shift", icon: Theme.icons.work, color: Theme.accentLight,
+                              title: count === 1 ? "Shift added" : count + " shifts added",
+                              subtitle: n ? "Next: " + Shifts.day(n.start) + " " + Shifts.short(n.start) + "–" + Shifts.short(n.end) : "" })
         }
     }
     Connections {

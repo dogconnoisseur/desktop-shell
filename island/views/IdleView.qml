@@ -53,6 +53,23 @@ View {
             text: Qt.formatDateTime(clock.date, "h:mm AP")
             font.weight: Font.DemiBold
         }
+        // A work day: a briefcase and today's hours ("2–10:30"), until the shift ends
+        Reveal {
+            shown: Shifts.today !== null
+            anchors.verticalCenter: parent.verticalCenter
+            Row {
+                height: restTime.implicitHeight
+                leftPadding: 8
+                spacing: 5
+                WorkIcon { anchors.verticalCenter: parent.verticalCenter; size: 14 }
+                Label {
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: Shifts.today ? Shifts.short(Shifts.today.start) + "–" + Shifts.short(Shifts.today.end) : ""
+                    color: Qt.rgba(1, 1, 1, 0.8)
+                }
+            }
+        }
         // Neovim's errors and warnings, when it has any
         Repeater {
             model: [
@@ -234,6 +251,31 @@ View {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: v.pressPower(powerBar.powerIds[powerBar.slot])
                 }
+            }
+        }
+
+        // ---- Work, under the date: on shift now, or the next one this week ----
+        // Click it (or Enter on it, from the keyboard): the week's schedule
+        Row {
+            id: shiftLine
+            readonly property var s: Shifts.current ?? Shifts.next
+            visible: s !== null && (s === Shifts.current || s.start - Shifts.now < 7 * 86400000)
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 4
+            spacing: 6
+            padding: 3
+            leftPadding: 6
+            rightPadding: 6
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: Shifts.show() }
+            WorkIcon { anchors.verticalCenter: parent.verticalCenter; size: 15 }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: !parent.s ? ""
+                    : parent.s === Shifts.current ? "On shift until " + Shifts.time(parent.s.end)
+                    : "Shift " + Shifts.day(parent.s.start).replace(/^(Today|Tomorrow)$/, l => l.toLowerCase()) + "  ·  " + Shifts.range(parent.s)
+                color: Theme.fgDim
+                font.pixelSize: Theme.fontSizeSmall + 1
             }
         }
 
@@ -842,6 +884,7 @@ View {
             rows.push(power)
         }
         rows.top = rows.length
+        if (shiftLine.visible) rows.push([{ item: shiftLine, press: () => { IslandState.collapse(); Shifts.show() } }])
         if (Notifs.count > 0) rows.push([{ item: notifChip, press: () => Notifs.clearAll() }])
         // The Wi-Fi tile opens the network picker
         rows.push([{ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } }])

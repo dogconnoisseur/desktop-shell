@@ -26,7 +26,8 @@ View {
         spacing: 10
         visible: !v.focusEvent && !v.shotEvent
 
-        Icon { size: 16; text: v.ev?.icon ?? ""; color: v.ev?.color ?? Theme.fg }
+        Icon { visible: v.ev?.key !== "shift"; size: 16; text: v.ev?.icon ?? ""; color: v.ev?.color ?? Theme.fg }
+        WorkIcon { visible: v.ev?.key === "shift"; size: 18 }
         Label {
             id: statusTitle
             Layout.maximumWidth: 230
