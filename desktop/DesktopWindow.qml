@@ -457,6 +457,7 @@ PanelWindow {
                     anchors.fill: parent
                     enabled: !icon.renamingThis
                     hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
 
                     property point pressAt: Qt.point(0, 0)
