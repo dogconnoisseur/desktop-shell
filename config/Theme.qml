@@ -34,6 +34,7 @@ Singleton {
     readonly property color orange: "#f0a45a"      // amber
     readonly property color red: "#ff6b80"
     readonly property color yellow: "#f2c46b"      // butter
+    readonly property color blue: "#6cb6e6"        // sky blue: Bluetooth connected
     readonly property color warning: "#f0a45a"     // amber: sits beside the violet without fighting it
     readonly property color selection: accent      // desktop drag-select box
 

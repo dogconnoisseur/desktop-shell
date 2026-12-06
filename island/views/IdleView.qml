@@ -375,7 +375,8 @@ View {
                 id: btTile
                 readonly property var dev: Bt.connected[0] ?? null
                 icon: !Bt.enabled ? Theme.icons.btOff : dev ? Theme.icons.btConnected : Theme.icons.bt
-                iconColor: dev ? Theme.icon : Theme.fgDim
+                // Blue while a device is connected, grey otherwise
+                iconColor: dev ? Theme.blue : Theme.fgDim
                 title: dev ? Bt.label(dev) : "Bluetooth"
                 subtitle: !Bt.available ? "Not available" : !Bt.enabled ? "Off"
                         : dev ? (Bt.connected.length > 1 ? `+${Bt.connected.length - 1} more` : "Connected")
