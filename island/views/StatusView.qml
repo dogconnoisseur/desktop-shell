@@ -12,10 +12,16 @@ View {
 
     // Focus changes drop down into a wider pill.
     readonly property bool focusEvent: ev?.key === "focus"
-    readonly property bool shotEvent: ev?.key === "shot" || ev?.key === "rec"   // image preview + click to open
+    readonly property bool clickable: ev?.key === "shot" || ev?.key === "rec"   // click to open
+    readonly property bool shotEvent: clickable || (ev?.key === "clip" && hasImage)   // image preview
     // A plain status is as wide as its text needs (290–460); longer text gets "…"
     readonly property real textW: 14 + 16 + 10 + statusTitle.implicitWidth + 24 + statusSub.implicitWidth + 16
-    wantW: shotEvent || focusEvent ? Theme.dropWidth : Math.min(460, Math.max(290, textW))
+    // A copy: the text right after "Copied", the pill only as wide as both
+    readonly property bool compact: ev?.key === "clip" && !hasImage
+    readonly property real compactW: 14 + 12 + 6 + statusTitle.implicitWidth + 8 + statusSub.implicitWidth + 16
+    wantW: isShot ? 320 : shotEvent || focusEvent ? Theme.dropWidth
+         : compact ? Math.min(460, compactW)
+         : Math.min(460, Math.max(290, textW))
     wantH: shotEvent ? 76 : focusEvent ? 56 : 34
 
     // ---- regular status: one row ----
@@ -23,10 +29,16 @@ View {
         anchors.fill: parent
         anchors.leftMargin: 14
         anchors.rightMargin: 16
-        spacing: 10
+        spacing: v.compact ? 6 : 10
         visible: !v.focusEvent && !v.shotEvent
 
-        Icon { visible: v.ev?.key !== "shift"; size: 16; text: v.ev?.icon ?? ""; color: v.ev?.color ?? Theme.fg }
+        // A copy's clipboard: small and lavender, right by "Copied"
+        Icon {
+            visible: v.ev?.key !== "shift"
+            size: v.compact ? 12 : 16
+            text: v.ev?.icon ?? ""
+            color: v.compact ? "#b49dff" : v.ev?.color ?? Theme.fg
+        }
         WorkIcon { visible: v.ev?.key === "shift"; size: 18 }
         Label {
             id: statusTitle
@@ -35,9 +47,11 @@ View {
             font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
-        Item { Layout.fillWidth: true }
+        Item { Layout.fillWidth: true; visible: !v.compact }
         Label {
             id: statusSub
+            Layout.fillWidth: v.compact
+            Layout.leftMargin: v.compact ? 2 : 0
             Layout.maximumWidth: 240
             text: v.ev?.subtitle ?? ""
             color: v.ev?.color ?? Theme.fgDim
@@ -109,19 +123,38 @@ View {
         }
     }
 
-    // ---- screenshot: thumbnail + text; click to open ----
+    // ---- screenshot: thumbnail + text; click to open, drag it into an app ----
+    // Pointing at it holds it there; the buttons show the file, edit it, or bin it.
+    readonly property bool isShot: ev?.key === "shot"
+    HoverHandler {
+        id: hover
+        enabled: v.shotEvent
+        onHoveredChanged: IslandState.statusHold = hovered && v.shotEvent
+    }
+    onEvChanged: if (!shotEvent) IslandState.statusHold = false
+
     RowLayout {
         anchors.fill: parent
         anchors.margins: 10
         anchors.leftMargin: 12
+        // Room for the buttons while they show
+        anchors.rightMargin: v.isShot && hover.hovered ? shotButtons.width + 14 : 12
         spacing: 12
         visible: v.shotEvent
 
         ClippingRectangle {
+            id: thumb
             implicitWidth: 96
             implicitHeight: 54
             radius: 8
             color: Theme.surface
+            // Dragged out as the file (into a chat, a browser, the file manager)
+            Drag.active: thumbDrag.active
+            Drag.dragType: Drag.Automatic
+            Drag.supportedActions: Qt.CopyAction
+            Drag.mimeData: ({ "text/uri-list": "file://" + (v.ev?.path ?? "") + "\r\n" })
+            Drag.imageSource: v.isShot ? v.ev.image : ""
+            DragHandler { id: thumbDrag; enabled: v.isShot; target: null }
             Image {
                 anchors.fill: parent
                 source: v.shotEvent ? v.ev.image : ""
@@ -137,19 +170,47 @@ View {
             Label { Layout.fillWidth: true; text: v.ev?.title ?? ""; font.weight: Font.DemiBold }
             Label {
                 Layout.fillWidth: true
-                text: v.ev?.subtitle ?? ""
+                text: hover.hovered && v.isShot ? "Drag to share" : v.ev?.subtitle ?? ""
                 color: Theme.fgDim
                 font.pixelSize: Theme.fontSizeSmall
+                elide: Text.ElideRight
             }
         }
     }
+    // Shown while pointing at it, so the resting preview stays calm
+    Row {
+        id: shotButtons
+        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+        visible: v.isShot && opacity > 0
+        opacity: hover.hovered ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+        spacing: 0
+        z: 2
+        IconButton {
+            visible: Screenshot.editor !== ""
+            icon: Theme.icons.pencil; iconSize: 14
+            onClicked: { Screenshot.edit(v.ev.path); v.done() }
+        }
+        IconButton {
+            icon: Theme.icons.folder; iconSize: 14
+            onClicked: { Screenshot.reveal(v.ev.path); v.done() }
+        }
+        IconButton {
+            icon: Theme.icons.trash; iconSize: 14
+            iconColor: Theme.red
+            onClicked: { Screenshot.trash(v.ev.path); v.done() }
+        }
+    }
+    function done() { IslandState.statusHold = false; IslandState.nextStatus() }
+    // Click anywhere else on it: open the screenshot (under the buttons, which take their clicks)
     MouseArea {
         anchors.fill: parent
-        visible: v.shotEvent
+        z: -1
+        visible: v.clickable
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             Screenshot.open(v.ev.path)
-            IslandState.nextStatus()
+            v.done()
         }
     }
 }

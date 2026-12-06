@@ -56,6 +56,7 @@ Singleton {
         headphones: g(0xF02CB), speaker: g(0xF04C3), monitor: g(0xF0379), mouse: g(0xF037D),
         phone: g(0xF011C), laptop: g(0xF0322), check: g(0xF012C),
         chevronLeft: g(0xF0141), chevronRight: g(0xF0142),
+        folder: g(0xF024B), trash: g(0xF0A7A), pencil: g(0xF03EB),
         bat: [g(0xF007A), g(0xF007B), g(0xF007C), g(0xF007D), g(0xF007E),
               g(0xF007F), g(0xF0080), g(0xF0081), g(0xF0082), g(0xF0079)],
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),

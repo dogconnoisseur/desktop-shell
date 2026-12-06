@@ -28,6 +28,7 @@ For autostart, see `hypr/shell.lua`.
 - Bluetooth and sound: the Bluetooth and sound tiles in the dashboard (or "bluetooth" / "sound" in the launcher) open pickers in the island. Bluetooth: Enter connects, disconnects or pairs, x twice forgets, b turns it on/off (needs `bluez`, and `systemctl enable --now bluetooth`; devices that ask for a PIN still need `bluetoothctl`). Sound: Enter makes the speaker, headphones or microphone the default, m mutes it
 - Tray: apps that run in the background (Discord, Steam, …) show their icons in a row in the dashboard. Click one to open the app, right-click (or Enter from the keyboard) for its menu, which opens in the island: j/k, Enter, l into a submenu, h back
 - Updates: checked a minute after login, then hourly (`checkupdates`, plus the AUR with yay). When there are some, a chip beside the notification count in the dashboard says how many; click it (or "updates" in the launcher) to upgrade in a terminal
+- Copying: the island briefly shows what you copied (the text, a thumbnail of an image, or the files). Passwords marked as such by a password manager show as "hidden"
 - `widgets/`: clock, calendar, media, notes and notification cards on the widget workspace (SUPER+0)
 - `overview/`: the workspace overview (SUPER+N, or the top-right hot corner): every workspace with its windows as app icons; drag windows between workspaces
 - `cheatsheet/`: the shortcut overlay (SUPER+/); the list is in `config/Shortcuts.qml`

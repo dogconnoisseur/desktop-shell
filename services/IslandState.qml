@@ -11,6 +11,8 @@ Singleton {
 
     // Ignore the burst of "changes" services report while starting up.
     property bool armed: false
+    // Services that only report into the island: referenced so they start with the shell
+    readonly property var reporters: [Clip]
     Timer { interval: 2500; running: true; onTriggered: root.armed = true }
 
     readonly property string mode:
@@ -155,6 +157,7 @@ Singleton {
     property var statusQueue: []
     property var currentStatus: null
     property int statusElapsed: 0
+    property bool statusHold: false    // the pointer is on it (the screenshot preview): wait
 
     function pushStatus(ev) {
         if (!armed) return
@@ -181,7 +184,7 @@ Singleton {
         running: root.currentStatus !== null
         onTriggered: {
             // Status only counts down while it's actually visible.
-            if (root.expanded || root.mode !== "status") return
+            if (root.expanded || root.mode !== "status" || root.statusHold) return
             root.statusElapsed += interval
             const key = root.currentStatus.key
             const limit = root.currentStatus.timeout ? root.currentStatus.timeout
