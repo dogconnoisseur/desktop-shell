@@ -18,6 +18,8 @@ Singleton {
         : Launcher.open ? "launcher"
         : Mirror.open ? "mirror"
         : Wifi.open ? "wifi"
+        : Bt.open ? "bluetooth"
+        : Sound.open ? "sound"
         : Shifts.open ? "schedule"
         : Claude.pending ? "approval"
         : osdActive ? "osd"
@@ -64,6 +66,14 @@ Singleton {
     Connections {
         target: Wifi
         function onOpenChanged() { if (Wifi.open) { root.dashboard = false; root.errorFocus = false } }
+    }
+    Connections {
+        target: Bt
+        function onOpenChanged() { if (Bt.open) { root.dashboard = false; root.errorFocus = false } }
+    }
+    Connections {
+        target: Sound
+        function onOpenChanged() { if (Sound.open) { root.dashboard = false; root.errorFocus = false } }
     }
     Connections {
         target: Shifts
@@ -189,7 +199,7 @@ Singleton {
         function dashboard(): void {
             if (root.mode === "runerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
             root.errorFocus = false
-            root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open && !Wifi.open
+            root.dashboard = !root.dashboard && !Launcher.open && !Mirror.open && !Wifi.open && !Bt.open && !Sound.open
         }
         // Drive the open dashboard as the keys do: h, j, k, l, enter, esc
         function key(name: string): void { root.navKey(name) }

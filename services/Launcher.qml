@@ -26,7 +26,7 @@ Singleton {
     signal typed(string text)
 
     function toggle() { open ? close() : show() }
-    function show() { Wifi.close(); Shifts.close(); query = ""; selected = 0; pinning = false; open = true }
+    function show() { Wifi.close(); Bt.close(); Sound.close(); Shifts.close(); query = ""; selected = 0; pinning = false; open = true }
     function close() { open = false; confirming = ""; pinning = false }
     // "Add an app…" on the desktop: the app you pick is put on the desktop, not started
     property bool pinning: false
@@ -89,6 +89,10 @@ Singleton {
           action: () => Recorder.start("region") },
         { id: "wifi", name: "Wi-Fi", desc: "Pick a network, turn Wi-Fi on or off", words: ["wifi", "wi-fi", "wireless", "network", "internet"], icon: "wifi4",
           action: () => Wifi.show() },
+        { id: "bluetooth", name: "Bluetooth", desc: "Connect headphones and other devices, turn Bluetooth on or off", words: ["bluetooth", "bt", "headphones", "pair"], icon: "bt",
+          action: () => Bt.show() },
+        { id: "sound", name: "Sound", desc: "Pick the speaker, headphones or microphone", words: ["sound", "audio", "output", "speaker", "speakers", "headphones", "microphone", "mic", "input"], icon: "speaker",
+          action: () => Sound.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },
         { id: "schedule", name: "Schedule", words: ["schedule", "roster", "rota"], icon: "work",

@@ -82,19 +82,7 @@ View {
             RotationAnimation on rotation { running: Wifi.scanning; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
             onClicked: Wifi.rescan()
         }
-        // On/off switch
-        Rectangle {
-            implicitWidth: 38; implicitHeight: 22; radius: 11
-            color: Wifi.enabled ? Theme.accent : Qt.rgba(1, 1, 1, 0.16)
-            Behavior on color { ColorAnimation { duration: 160 } }
-            Rectangle {
-                width: 18; height: 18; radius: 9; y: 2
-                x: Wifi.enabled ? parent.width - width - 2 : 2
-                color: "white"
-                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-            }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Wifi.setEnabled(!Wifi.enabled) }
-        }
+        Toggle { on: Wifi.enabled; onToggled: Wifi.setEnabled(!Wifi.enabled) }
     }
 
     // ---- networks ----

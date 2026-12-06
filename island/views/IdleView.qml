@@ -333,6 +333,47 @@ View {
             }
         }
 
+        // ---- bluetooth + sound tiles ----
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            spacing: 8
+
+            Tile {
+                id: btTile
+                readonly property var dev: Bt.connected[0] ?? null
+                icon: !Bt.enabled ? Theme.icons.btOff : dev ? Theme.icons.btConnected : Theme.icons.bt
+                iconColor: dev ? Theme.accentLight : Theme.fgDim
+                title: dev ? Bt.label(dev) : "Bluetooth"
+                subtitle: !Bt.available ? "Not available" : !Bt.enabled ? "Off"
+                        : dev ? (Bt.connected.length > 1 ? `+${Bt.connected.length - 1} more` : "Connected")
+                        : "No device"
+                progress: dev?.batteryAvailable ? dev.battery : -1
+                progressColor: Theme.accent
+                // Click: pick a device
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { IslandState.collapse(); Bt.show() }
+                }
+            }
+            Tile {
+                id: soundTile
+                icon: Audio.muted ? Theme.icons.volMute : Sound.output ? Sound.icon(Sound.output) : Theme.icons.volMute
+                iconColor: Audio.muted ? Theme.fgDim : Theme.fg
+                title: Sound.output ? Sound.label(Sound.output) : "No output"
+                subtitle: Audio.muted ? "Muted" : `Volume ${Math.round(Audio.volume * 100)}%`
+                progress: Audio.muted ? -1 : Audio.volume
+                progressColor: Theme.fg
+                // Click: pick the speaker, headphones or microphone
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { IslandState.collapse(); Sound.show() }
+                }
+            }
+        }
+
         // ---- media row ----
         Rectangle {
             visible: v.hasMedia
@@ -866,6 +907,8 @@ View {
         if (Notifs.count > 0) rows.push([{ item: notifChip, press: () => Notifs.clearAll() }])
         // The Wi-Fi tile opens the network picker
         rows.push([{ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } }])
+        rows.push([{ item: btTile, press: () => { IslandState.collapse(); Bt.show() } },
+                   { item: soundTile, press: () => { IslandState.collapse(); Sound.show() } }])
         rows.media = rows.length
         if (v.hasMedia) rows.push([
             { item: prevBtn, press: () => Media.previous() },

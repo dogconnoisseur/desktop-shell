@@ -44,10 +44,12 @@ Rectangle {
                 Layout.fillWidth: true
                 text: tile.title
                 font.weight: Font.DemiBold
+                elide: Text.ElideRight
             }
             Label {
                 Layout.fillWidth: true
                 text: tile.subtitle
+                elide: Text.ElideRight
                 color: Theme.fgDim
                 font.pixelSize: Theme.fontSizeSmall
             }
