@@ -16,7 +16,7 @@ Singleton {
     // Colors (dark, Apple-ish)
     readonly property color island: Qt.rgba(0, 0, 0, 0.5)   // translucent; blurred via hypr/shell.lua
     readonly property color fg: "#f2f2f7"
-    readonly property color fgDim: "#8e8e93"
+    readonly property color fgDim: "#8e8a9c"   // grey with the violet tint of the terminal's
     readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
     readonly property color surface: Qt.rgba(1, 1, 1, 0.10)
     readonly property color accent: "#8b6cf6"   // violet, matches the wallpaper
@@ -28,12 +28,13 @@ Singleton {
     function tint(c) { return [red, orange, warning, yellow, fgDim].some(w => Qt.colorEqual(c, w)) ? c : icon }
     // Privacy indicators, in the violet family rather than the usual orange/green
     readonly property color micColor: accent                 // violet
-    readonly property color cameraColor: "#e27bf0"           // orchid
-    readonly property color green: "#30d158"
-    readonly property color orange: "#ff9f0a"
-    readonly property color red: "#ff453a"
-    readonly property color yellow: "#ffd60a"
-    readonly property color warning: "#f0b45a"     // muted amber: sits beside the violet without fighting it
+    readonly property color cameraColor: "#ff7f9a"           // rose
+    // The rest match the terminal's colours (and Neovim's, eza's, …: ~/.config/alacritty)
+    readonly property color green: "#7fd39f"       // mint
+    readonly property color orange: "#f0a45a"      // amber
+    readonly property color red: "#ff6b80"
+    readonly property color yellow: "#f2c46b"      // butter
+    readonly property color warning: "#f0a45a"     // amber: sits beside the violet without fighting it
     readonly property color selection: accent      // desktop drag-select box
 
     // Fonts

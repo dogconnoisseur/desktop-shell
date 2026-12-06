@@ -389,7 +389,7 @@ PanelWindow {
                         anchors { left: parent.left; bottom: parent.bottom; leftMargin: -2; bottomMargin: -2 }
                         width: 16; height: 16; radius: 4
                         color: "#f2f2f7"
-                        Icon { anchors.centerIn: parent; size: 12; text: Theme.icons.open; color: "#16141c" }
+                        Icon { anchors.centerIn: parent; size: 12; text: Theme.icons.open; color: "#26232e" }
                     }
                 }
 

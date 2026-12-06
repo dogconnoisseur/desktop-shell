@@ -165,7 +165,7 @@ View {
                             Label {
                                 anchors.centerIn: parent
                                 text: "="
-                                color: "#16141c"
+                                color: "#26232e"
                                 font.pixelSize: 18
                                 font.weight: Font.Bold
                             }
@@ -181,7 +181,7 @@ View {
                                 anchors.centerIn: parent
                                 size: 17
                                 text: row.isCmd ? Theme.icons[row.modelData.cmd.icon] : ""
-                                color: row.confirming ? "white" : "#16141c"   // near-black, the island's own tone
+                                color: row.confirming ? "white" : "#26232e"   // near-black, the island's own tone
                             }
                         }
                         Text {
