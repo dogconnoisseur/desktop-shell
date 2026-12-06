@@ -261,7 +261,7 @@ View {
         // Notification count (click to clear). The shortcuts are on SUPER+/ (or "shortcuts" in
         // the launcher).
         Row {
-            visible: Notifs.count > 0
+            visible: Notifs.count > 0 || Updates.count > 0
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 6
             spacing: 6
@@ -293,6 +293,37 @@ View {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Notifs.clearAll()
+            }
+        }
+
+        // Pending updates (click to upgrade in a terminal)
+        Rectangle {
+            id: updatesChip
+            visible: Updates.count > 0
+            implicitWidth: updatesRow.implicitWidth + 20
+            implicitHeight: 24
+            radius: 12
+            color: updatesMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Theme.surface
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            Row {
+                id: updatesRow
+                anchors.centerIn: parent
+                spacing: 6
+                Icon { size: 12; text: Theme.icons.restart }
+                Label {
+                    text: Updates.upgrading ? "Updating…"
+                        : updatesMouse.containsMouse ? "Update"
+                        : `${Updates.count} update${Updates.count > 1 ? "s" : ""}`
+                    font.pixelSize: Theme.fontSizeSmall + 1
+                }
+            }
+            MouseArea {
+                id: updatesMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { IslandState.collapse(); Updates.upgrade() }
             }
         }
 
@@ -998,7 +1029,11 @@ View {
         }
         rows.top = rows.length
         if (shiftLine.visible) rows.push([{ item: shiftLine, press: () => { IslandState.collapse(); Shifts.show() } }])
-        if (Notifs.count > 0) rows.push([{ item: notifChip, press: () => Notifs.clearAll() }])
+        // The chip row: notifications (Enter clears them), updates (Enter upgrades)
+        const chips = []
+        if (Notifs.count > 0) chips.push({ item: notifChip, press: () => Notifs.clearAll() })
+        if (Updates.count > 0) chips.push({ item: updatesChip, press: () => { IslandState.collapse(); Updates.upgrade() } })
+        if (chips.length) rows.push(chips)
         // The Wi-Fi tile opens the network picker
         rows.push([{ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } }])
         rows.push([{ item: btTile, press: () => { IslandState.collapse(); Bt.show() } },

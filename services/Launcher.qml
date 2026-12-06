@@ -89,6 +89,13 @@ Singleton {
           action: () => Recorder.start("region") },
         { id: "wifi", name: "Wi-Fi", desc: "Pick a network, turn Wi-Fi on or off", words: ["wifi", "wi-fi", "wireless", "network", "internet"], icon: "wifi4",
           action: () => Wifi.show() },
+        { id: "updates", name: "Updates", words: ["updates", "update", "upgrade", "pacman", "yay"], icon: "restart",
+          get desc() {
+              return Updates.upgrading ? "Updating…"
+                  : Updates.count ? `${Updates.count} to install (${Updates.repo} from the repos, ${Updates.aur} from the AUR): upgrade in a terminal`
+                  : "Everything's up to date · upgrade anyway in a terminal"
+          },
+          action: () => Updates.upgrade() },
         { id: "bluetooth", name: "Bluetooth", desc: "Connect headphones and other devices, turn Bluetooth on or off", words: ["bluetooth", "bt", "headphones", "pair"], icon: "bt",
           action: () => Bt.show() },
         { id: "sound", name: "Sound", desc: "Pick the speaker, headphones or microphone", words: ["sound", "audio", "output", "speaker", "speakers", "headphones", "microphone", "mic", "input"], icon: "speaker",
