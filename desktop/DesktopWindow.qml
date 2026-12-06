@@ -69,6 +69,23 @@ PanelWindow {
         target: Hyprland
         function onActiveToplevelChanged() { win.release(true) }
     }
+    // A window opened while the desktop holds the keyboard (on an empty workspace, after you
+    // closed its last window): Hyprland leaves the keyboard here, so hand it to the new window
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name !== "openwindow" || !(win.grabbed || keys.Window.active)) return
+            focusNew.address = "0x" + event.data.split(",")[0]
+            win.release(true)
+            focusNew.restart()
+        }
+    }
+    Timer {
+        id: focusNew
+        property string address
+        interval: 50   // once the desktop has let go of the keyboard
+        onTriggered: Hypr.dispatch(`hl.dsp.focus({ window = "address:${address}" })`)
+    }
 
     // Icons live on the first monitor, and step aside on the widget workspace.
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData.name) ?? null
