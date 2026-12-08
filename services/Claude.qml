@@ -10,7 +10,7 @@ Singleton {
     id: root
 
     property string state: ""        // "" | "thinking" | "working" | "waiting"
-    property string label: ""        // "Editing Island.qml", "Needs permission · Bash", …
+    property string label: ""        // the turn's phrase ("Brewing…"), or "Needs permission · Bash", …
     property string project: ""      // folder name of the session
     property real since: 0           // when this turn started
     property real lastEvent: 0
@@ -123,7 +123,8 @@ Singleton {
             break
         case "PreToolUse":
             if (ev.tool === "AskUserQuestion") wait("Has a question for you")
-            else set("working", ev.detail || ev.tool)
+            // Just the turn's phrase, not each tool: that changed too often to read
+            else set("working", thinkingText)
             break
         case "PostToolUse":
         case "PostToolUseFailure":
