@@ -5,15 +5,14 @@ import qs.services
 import qs.components
 
 // Daylight: today as an arc over the horizon, sunrise at the left end and sunset at the right.
-// The path the sun has travelled glows in the accent, the rest is dotted, and inside the arc is
+// The path the sun has travelled is in the accent, the rest is dotted, and inside the arc is
 // what matters: how much light is left (after dark, when it comes back). Sunrise and sunset come
 // with the forecast (Weather), so no fetch of its own; the sun moves every 5 minutes, one small
 // redraw.
 Gadget {
     id: day
     key: "daylight"
-    w: 236
-    h: 138
+    h: 142
 
     // Minutes after midnight, every 5 minutes
     property int nowM: { const t = new Date(); return t.getHours() * 60 + t.getMinutes() }
@@ -29,19 +28,12 @@ Gadget {
     function span(mins) { const h = Math.floor(mins / 60), m = mins % 60; return h ? h + "h " + m + "m" : m + "m" }
 
     // ---- header ----
-    RowLayout {
+    GadgetHeader {
         id: head
         width: parent.width
-        spacing: 8
-        Icon { text: "\u{F0599}"; size: Theme.iconMedium; color: Theme.icon }   // the sun
-        Label { Layout.fillWidth: true; text: "Daylight"; font.weight: Font.DemiBold }
-        Label {
-            Layout.rightMargin: 26   // the × on hover
-            visible: day.known
-            text: day.span(Weather.sunset - Weather.sunrise) + " of day"
-            color: Theme.fgDim
-            font.pixelSize: Theme.fontSmall
-        }
+        icon: "\u{F0599}"   // the sun
+        title: "Daylight"
+        detail: day.known ? day.span(Weather.sunset - Weather.sunrise) + " of day" : ""
     }
 
     // ---- the sky ----
@@ -81,12 +73,7 @@ Gadget {
                 }
                 if (!up) return
 
-                // What the sun has crossed: a soft glow under it, then the line
-                g.beginPath(); g.moveTo(at(0)[0], cy); trace(0, p); g.lineTo(at(p)[0], cy); g.closePath()
-                const glow = g.createLinearGradient(0, cy - ry, 0, cy)
-                glow.addColorStop(0, Qt.alpha(Theme.accent, 0.28))
-                glow.addColorStop(1, Qt.alpha(Theme.accent, 0))
-                g.fillStyle = glow; g.fill()
+                // What the sun has crossed
                 g.beginPath(); trace(0, p)
                 g.strokeStyle = Theme.accent; g.lineWidth = 2.5; g.lineCap = "round"; g.stroke()
 

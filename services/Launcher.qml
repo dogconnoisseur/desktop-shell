@@ -113,7 +113,7 @@ Singleton {
           action: () => Sound.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },
-        { id: "gadgets", name: "Gadgets", desc: "Add or remove desktop gadgets (SUPER+G shows them)", words: ["gadgets", "widgets", "weather", "wear", "daylight", "projects", "contributions"], icon: "grid",
+        { id: "gadgets", name: "Gadgets", desc: "Add or remove desktop gadgets (SUPER+G shows them)", words: ["gadgets", "widgets", "weather", "wear", "daylight", "projects", "contributions"], icon: "widgets",
           run: ["qs", "ipc", "-p", Quickshell.shellDir, "call", "gadgets", "gallery"] },
         { id: "calendar", name: "Calendar", desc: "This month, with the days you work", words: ["calendar", "month", "date"], icon: "calendar",
           action: () => Shifts.showMonth() },

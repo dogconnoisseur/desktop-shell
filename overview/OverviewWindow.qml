@@ -87,7 +87,7 @@ LazyLoader {
             width: grid.implicitWidth + 28
             height: header.height + grid.implicitHeight + 40
             radius: Theme.radiusPanel
-            color: Theme.panel   // translucent; blurred via hypr/shell.lua
+            color: Theme.island   // solid, like the island and every other surface
             border.width: 1
             border.color: Theme.hairline
 

@@ -220,7 +220,7 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Icon { text: Theme.icons.grid; size: Theme.iconMedium; color: Theme.icon }
+                Icon { text: Theme.icons.widgets; size: Theme.iconMedium; color: Theme.icon }
                 Label { Layout.fillWidth: true; text: "Gadgets"; font.weight: Font.DemiBold }
                 // Reset positions
                 Rectangle {

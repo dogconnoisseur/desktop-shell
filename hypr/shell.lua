@@ -32,21 +32,6 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("sh -c 'sleep 3; bluetoothctl power off'")
 end)
 
--- Frosted glass: blur behind the cheat sheet and overview, skipping transparent pixels.
--- Not the island: it's solid, and blur there only lightens its anti-aliased edges.
--- Wrapped in pcall so a wrong field name can't break the rest of the config.
-local ok, err = pcall(function()
-	hl.layer_rule({
-		name = "islet-blur",
-		match = { namespace = "^islet-(shortcuts|overview)$" },
-		blur = true,
-		ignore_alpha = 0.01,
-	})
-end)
-if not ok then
-	print("islet: layer rule failed: " .. tostring(err))
-end
-
 -- The shell's Settings app: tiled like any other window.
 local okRule, errRule = pcall(function()
 	hl.window_rule({

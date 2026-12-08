@@ -25,7 +25,7 @@ LazyLoader {
         // Dim backdrop; click anywhere outside the panel to close.
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.25)
+            color: Qt.alpha(Theme.island, 0.55)   // the same dim as the gadgets' backdrop
             opacity: content.opacity
             MouseArea { anchors.fill: parent; onClicked: Shortcuts.open = false }
         }
@@ -49,7 +49,7 @@ LazyLoader {
                 width: Math.min(parent.width - 80, grid.implicitWidth + 44)
                 height: Math.min(parent.height - 80, col.implicitHeight + 40)
                 radius: Theme.radiusPanel
-                color: Theme.panel   // translucent; the screen behind is blurred
+                color: Theme.island   // solid, like the island and every other surface
                 clip: true
                 MouseArea { anchors.fill: parent }   // don't close when clicking the panel
 

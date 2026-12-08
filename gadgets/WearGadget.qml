@@ -12,7 +12,6 @@ import qs.components
 Gadget {
     id: wear
     key: "wear"
-    w: 236
     h: Math.max(48, col.implicitHeight)
 
     readonly property bool imperial: Weather.imperial
@@ -107,35 +106,42 @@ Gadget {
         visible: wear.outfit !== null
         spacing: 10
 
+        // The header, as every gadget has: icon, name, and the weather now
+        GadgetHeader {
+            icon: "\u{F0595}"   // the weather
+            title: "Wear"
+            detail: wear.now ? wear.now.temp + "°  " + wear.now.desc : ""
+        }
+
         // The suggestion, and why
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 12
-            IconBox { icon: wear.outfit?.icon ?? "" }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
+            Layout.leftMargin: 8
+            spacing: 1
+            RowLayout {
+                spacing: 8
+                Icon { text: wear.outfit?.icon ?? ""; size: Theme.iconMedium; color: Theme.accentLight }
                 Label {
                     Layout.fillWidth: true
-                    Layout.rightMargin: 22   // the × on hover
                     text: wear.outfit ? wear.outfit.what + (wear.outfit.more ? ", " + wear.outfit.more : "") : ""
                     font.pixelSize: Theme.fontTitle
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
-                Label {
-                    Layout.fillWidth: true
-                    text: wear.reason
-                    color: Theme.fgDim
-                    font.pixelSize: Theme.fontSmall
-                    elide: Text.ElideRight
-                }
+            }
+            Label {
+                Layout.fillWidth: true
+                text: wear.reason
+                color: Theme.fgDim
+                font.pixelSize: Theme.fontSmall
+                elide: Text.ElideRight
             }
         }
 
         // What to bring; else just the weather, in a line
         Column {
             Layout.fillWidth: true
+            Layout.leftMargin: 8
             spacing: 4
             Repeater {
                 model: wear.extras.slice(0, 2)
@@ -148,7 +154,7 @@ Gadget {
             }
             Label {
                 visible: wear.extras.length === 0
-                text: wear.now ? wear.now.desc + ", " + wear.now.temp + "°  ·  nothing else to bring" : ""
+                text: "Nothing else to bring"
                 color: Theme.fgMuted
                 font.pixelSize: Theme.fontLabel
             }

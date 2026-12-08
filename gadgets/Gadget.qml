@@ -12,7 +12,7 @@ Item {
     required property var store          // GadgetsWindow: positions and closed gadgets
     property real homeX: 0
     property real homeY: 0
-    property real w: 200
+    property real w: 236
     property real h: 100
     readonly property int pad: 16
     default property alias content: body.data

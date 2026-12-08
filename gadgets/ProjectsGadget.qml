@@ -13,7 +13,6 @@ import qs.components
 Gadget {
     id: pj
     key: "projects"
-    w: 236
     h: Math.max(48, col.implicitHeight)
 
     property var list: []         // [{ name, path, branch, changed, ahead, upstream }]
@@ -40,21 +39,10 @@ Gadget {
         width: parent.width
         spacing: 6
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            Icon { text: Theme.icons.git; size: Theme.iconMedium; color: Theme.icon }
-            Label {
-                Layout.fillWidth: true
-                text: "Projects"
-                font.weight: Font.DemiBold
-            }
-            Label {
-                Layout.rightMargin: 26   // the × on hover
-                text: pj.todo.length ? pj.todo.length + " to tidy" : ""
-                color: Theme.fgDim
-                font.pixelSize: Theme.fontSmall
-            }
+        GadgetHeader {
+            icon: Theme.icons.git
+            title: "Projects"
+            detail: pj.todo.length ? pj.todo.length + " to tidy" : ""
         }
 
         Repeater {
@@ -88,7 +76,7 @@ Gadget {
                     Label {
                         Layout.fillWidth: true
                         text: pj.what(row.modelData)
-                        color: row.modelData.ahead || !row.modelData.upstream ? Theme.accentLight : Theme.fgDim
+                        color: Theme.fgDim
                         font.pixelSize: Theme.fontCaption
                         elide: Text.ElideRight
                     }

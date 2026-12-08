@@ -14,7 +14,7 @@ Gadget {
     readonly property int cell: 11
     readonly property int gap: 3
     w: 20 * (cell + gap) - gap
-    h: 7 * (cell + gap) - gap + 34
+    h: 7 * (cell + gap) - gap + 28
 
     TapHandler {
         enabled: Github.ready
@@ -26,26 +26,12 @@ Gadget {
         anchors.fill: parent
         spacing: 0
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 24
-            spacing: 8
-            Icon { text: Theme.icons.github; size: Theme.iconMedium; color: Theme.icon }
-            Label {
-                Layout.fillWidth: true
-                text: Github.ready ? "@" + Github.login : "GitHub"
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-            }
-            Label {
-                visible: Github.ready
-                text: Github.total.toLocaleString(Qt.locale(), "f", 0) + " this year"
-                color: Theme.fgDim
-                font.pixelSize: Theme.fontSmall
-                Layout.rightMargin: 26   // the × on hover
-            }
+        GadgetHeader {
+            icon: Theme.icons.github
+            title: "GitHub"
+            detail: Github.ready ? Github.total.toLocaleString(Qt.locale(), "f", 0) + " this year" : ""
         }
-        Item { Layout.preferredHeight: 10 }
+        Item { Layout.preferredHeight: 12 }
 
         // The graph; or why there's none
         Item {
