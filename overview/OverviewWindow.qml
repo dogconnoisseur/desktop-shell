@@ -218,7 +218,7 @@ LazyLoader {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: Theme.radiusSmall
-                                        color: winMouse.containsMouse ? Qt.rgba(0.20, 0.17, 0.28, 0.95) : Qt.rgba(0.12, 0.11, 0.16, 0.92)
+                                        color: winMouse.containsMouse ? Theme.tileHover : Theme.tile
                                         border.width: 1
                                         border.color: Theme.hairline
 

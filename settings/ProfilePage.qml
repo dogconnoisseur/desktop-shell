@@ -183,7 +183,7 @@ Flickable {
                         color: Theme.accent
                         border.width: 2
                         border.color: Theme.ink
-                        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: Theme.iconSmall; color: "white" }
+                        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: Theme.iconSmall; color: Theme.onAccent }
                     }
                     MouseArea {
                         id: picMouse

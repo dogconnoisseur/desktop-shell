@@ -281,12 +281,10 @@ View {
             }
         }
 
-        Label {
+        KeyHints {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 10
-            text: "j/k day  ·  h/l week  ·  a add  ·  x remove  ·  t today  ·  Esc close"
-            color: Qt.alpha(Theme.fgDim, 0.8)
-            font.pixelSize: Theme.fontCaption
+            hints: [["j/k", "day"], ["h/l", "week"], ["a", "add"], ["x", "remove"], ["t", "today"], ["Esc", "close"]]
         }
     }
 }

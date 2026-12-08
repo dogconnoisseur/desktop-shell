@@ -173,10 +173,8 @@ View {
     }
 
     // ---- key hints ----
-    Label {
+    KeyHints {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
-        text: "↵ pick  ·  l open  ·  h back  ·  Esc close"
-        color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontCaption
+        hints: [["↵", "pick"], ["l", "open"], Tray.stack.length > 1 ? ["h / Esc", "back"] : ["Esc", "close"]]
     }
 }

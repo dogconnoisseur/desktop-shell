@@ -131,10 +131,8 @@ View {
     }
 
     // ---- key hints ----
-    Label {
+    KeyHints {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
-        text: "↵ connect  ·  x forget  ·  r look again  ·  b Bluetooth " + (Bt.enabled ? "off" : "on") + "  ·  Esc close"
-        color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontCaption
+        hints: [["↵", "connect"], ["x", "forget"], ["r", "look again"], ["b", "Bluetooth " + (Bt.enabled ? "off" : "on")], ["Esc", "close"]]
     }
 }

@@ -53,7 +53,7 @@ Card {
             placeholderTextColor: Theme.fgDim
             color: Theme.fg
             selectionColor: Theme.accent
-            selectedTextColor: "white"
+            selectedTextColor: Theme.onAccent
             font.family: Theme.font
             font.pixelSize: Theme.fontBody
             wrapMode: TextArea.Wrap

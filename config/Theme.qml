@@ -84,6 +84,13 @@ Singleton {
     // a menu or label that must read over anything
     readonly property color panel: Qt.alpha(Qt.darker(island, 1.5), 0.6)
     readonly property color popover: Qt.alpha(island, 0.94)
+    // A window's tile in the overview: a step up from the island's dark, and toward the accent
+    // under the pointer
+    readonly property color tile: Qt.alpha(Qt.lighter(island, 1.5), 0.92)
+    readonly property color tileHover: Qt.alpha(Qt.tint(Qt.lighter(island, 1.5), Qt.alpha(accent, 0.18)), 0.95)
+    // Text and icons on an accent fill (a picked option, today, a checkmark, selected text):
+    // white, or the dark ink if a theme's accent is too light for it
+    readonly property color onAccent: 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b > 0.65 ? ink : "#ffffff"
 
     // Corners: small marks and thumbnails, rows and buttons, cards, whole panels. Pills use
     // height / 2, and an outline inset in a card its radius minus the inset.

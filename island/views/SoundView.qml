@@ -85,10 +85,8 @@ View {
     }
 
     // ---- key hints ----
-    Label {
+    KeyHints {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
-        text: "↵ use  ·  m mute  ·  Esc close"
-        color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontCaption
+        hints: [["↵", "use"], ["m", "mute"], ["Esc", "close"]]
     }
 }

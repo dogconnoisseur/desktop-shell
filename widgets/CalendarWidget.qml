@@ -84,7 +84,7 @@ Card {
                         anchors.centerIn: parent
                         text: parent.modelData.day
                         font.weight: parent.modelData.isToday ? Font.Bold : Font.Normal
-                        color: parent.modelData.isToday ? "white"
+                        color: parent.modelData.isToday ? Theme.onAccent
                              : parent.modelData.inMonth ? Theme.fg : Qt.rgba(1, 1, 1, 0.25)
                     }
                     // A day you work: a dot under the number
@@ -94,7 +94,7 @@ Card {
                         anchors.topMargin: 9
                         width: 4; height: 4; radius: 2
                         visible: parent.modelData.work
-                        color: parent.modelData.isToday ? "white" : Theme.accentLight
+                        color: parent.modelData.isToday ? Theme.onAccent : Theme.accentLight
                         opacity: parent.modelData.inMonth ? 1 : 0.4
                     }
                 }

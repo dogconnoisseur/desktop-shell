@@ -440,7 +440,7 @@ PanelWindow {
                         wrapMode: TextInput.WrapAnywhere
                         color: Theme.fg
                         selectionColor: Theme.accent
-                        selectedTextColor: "white"
+                        selectedTextColor: Theme.onAccent
                         font.family: Theme.font
                         font.pixelSize: Theme.fontLabel
                         onAccepted: { Desktop.rename(icon.modelData, text); win.renaming = ""; keys.forceActiveFocus() }
@@ -625,16 +625,16 @@ PanelWindow {
                             Icon {
                                 size: Theme.iconMedium
                                 text: entry.modelData.icon ?? ""
-                                color: entry.hot ? "white" : entry.modelData.danger ? Theme.red : Theme.icon
+                                color: entry.hot ? Theme.onAccent : entry.modelData.danger ? Theme.red : Theme.icon
                             }
                             Label {
                                 Layout.fillWidth: true
                                 text: entry.modelData.id === "empty" && menu.confirmEmpty ? "Click again to empty" : (entry.modelData.text ?? "")
-                                color: entry.hot ? "white" : Theme.fg
+                                color: entry.hot ? Theme.onAccent : Theme.fg
                             }
                             Label {
                                 text: entry.modelData.hint ?? ""
-                                color: entry.hot ? "white" : Theme.fgDim
+                                color: entry.hot ? Theme.onAccent : Theme.fgDim
                                 font.pixelSize: Theme.fontSmall
                             }
                         }

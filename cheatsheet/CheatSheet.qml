@@ -63,7 +63,7 @@ LazyLoader {
                         Layout.fillWidth: true
                         Label { text: "Keyboard shortcuts"; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
                         Item { Layout.fillWidth: true }
-                        Label { text: "Esc to close"; color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
+                        KeyHints { hints: [["Esc", "close"]]; font.pixelSize: Theme.fontSmall }
                     }
 
                     GridLayout {

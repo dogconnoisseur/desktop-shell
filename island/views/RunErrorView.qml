@@ -52,7 +52,7 @@ View {
             spacing: 10
             Rectangle {
                 implicitWidth: 26; implicitHeight: 26; radius: 13
-                color: Qt.rgba(1, 0.27, 0.23, 0.2)
+                color: Theme.dangerFill
                 // The language the error is in
                 Icon {
                     readonly property var lang: Theme.lang(v.err?.file)

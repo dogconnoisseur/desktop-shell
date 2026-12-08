@@ -45,7 +45,7 @@ View {
             onTextChanged: { if (text === Launcher.query) return; Launcher.query = text; Launcher.selected = 0 }
             color: Theme.fg
             selectionColor: Theme.accent
-            selectedTextColor: "white"
+            selectedTextColor: Theme.onAccent
             font.family: Theme.font
             font.pixelSize: Theme.fontTitle
             clip: true

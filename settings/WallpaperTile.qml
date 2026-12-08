@@ -52,7 +52,7 @@ Item {
         width: 22; height: 22; radius: 11
         color: Theme.accent
         opacity: tile.busy ? 0.6 : 1
-        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: Theme.iconMedium; color: "white" }
+        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: Theme.iconMedium; color: Theme.onAccent }
     }
 
     MouseArea {

@@ -432,18 +432,18 @@ LazyLoader {
                         }
                         Item { Layout.fillHeight: true }
                         // The keys, when there's room for them under the pages
-                        UiLabel {
+                        KeyHints {
                             id: hints
                             visible: !win.compact && sideFlick.height - pagesCol.implicitHeight > implicitHeight + 20
-                            text: Settings.inList ? "j/k  pages\nl/Enter  open\nEsc  close"
-                                : Settings.editingName ? "Enter  save\nEsc  cancel"
-                                : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? "j/k  scroll\nh  pages\nEsc  close"
-                                : Settings.rowsPage(Settings.pageId) ? "j/k  move\nh/l  choose\nEnter  switch\nh  pages\nEsc  close"
-                                : Settings.pageId === "profile" ? "h/j/k/l  move\ni/Enter  edit name\nEnter  use picture\nh  pages\nEsc  close"
-                                : "h/j/k/l  move\nEnter  use it\nTab  next section\nh  pages\nEsc  close"
-                            color: Theme.fgDim
-                            font.pixelSize: Theme.fontSmall
-                            lineHeight: 1.3
+                            stacked: true
+                            font.family: Theme.uiFont
+                            font.pixelSize: Theme.fontSmall + Theme.uiFontBump
+                            hints: Settings.inList ? [["j/k", "pages"], ["l / ↵", "open"], ["Esc", "close"]]
+                                : Settings.editingName ? [["↵", "save"], ["Esc", "cancel"]]
+                                : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? [["j/k", "scroll"], ["h", "pages"], ["Esc", "close"]]
+                                : Settings.rowsPage(Settings.pageId) ? [["j/k", "move"], ["h/l", "choose"], ["↵", "switch"], ["h", "pages"], ["Esc", "close"]]
+                                : Settings.pageId === "profile" ? [["h/j/k/l", "move"], ["i / ↵", "edit name"], ["↵", "use picture"], ["h", "pages"], ["Esc", "close"]]
+                                : [["h/j/k/l", "move"], ["↵", "use it"], ["Tab", "next section"], ["h", "pages"], ["Esc", "close"]]
                             Layout.leftMargin: 8
                             Layout.bottomMargin: 4
                         }

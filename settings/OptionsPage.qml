@@ -452,7 +452,7 @@ Flickable {
                                                     text: btn.armed ? "Sure?" : btn.modelData.label
                                                     font.pixelSize: Theme.fontLabel
                                                     font.weight: btn.on || btn.armed ? Font.DemiBold : Font.Normal
-                                                    color: btn.on || btn.armed || btnMouse.containsMouse ? "white" : Theme.fgDim
+                                                    color: btn.on || btn.armed || btnMouse.containsMouse ? Theme.onAccent : Theme.fgDim
                                                 }
                                                 MouseArea {
                                                     id: btnMouse
@@ -509,7 +509,7 @@ Flickable {
                                                     text: modelData.label
                                                     font.pixelSize: Theme.fontLabel
                                                     font.weight: parent.on ? Font.DemiBold : Font.Normal
-                                                    color: parent.on ? "white" : Theme.fgDim
+                                                    color: parent.on ? Theme.onAccent : Theme.fgDim
                                                 }
                                                 MouseArea {
                                                     id: optMouse

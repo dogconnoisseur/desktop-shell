@@ -49,7 +49,7 @@ Flickable {
                     implicitWidth: 48; implicitHeight: 48
                     radius: Theme.radiusLarge
                     color: Theme.accent
-                    Icon { anchors.centerIn: parent; text: Theme.icons.cog; size: Theme.iconHuge; color: "white" }
+                    Icon { anchors.centerIn: parent; text: Theme.icons.cog; size: Theme.iconHuge; color: Theme.onAccent }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true

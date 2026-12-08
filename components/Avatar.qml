@@ -26,7 +26,7 @@ Item {
             font.family: Theme.font
             font.pixelSize: Math.round(av.size * 0.38)
             font.weight: Font.Bold
-            color: "white"
+            color: Theme.onAccent
         }
     }
     Image {

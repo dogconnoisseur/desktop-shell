@@ -99,11 +99,9 @@ View {
             wrapMode: Text.Wrap
         }
 
-        Label {
+        KeyHints {
             Layout.alignment: Qt.AlignHCenter
-            text: "↵ authenticate  ·  Esc cancel"
-            color: Qt.alpha(Theme.fgDim, 0.8)
-            font.pixelSize: Theme.fontCaption
+            hints: [["↵", "authenticate"], ["Esc", "cancel"]]
         }
     }
 

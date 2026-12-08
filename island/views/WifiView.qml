@@ -183,11 +183,10 @@ View {
                     Keys.onReturnPressed: { Wifi.submitPassword(text); text = "" }
                     Keys.onEnterPressed: { Wifi.submitPassword(text); text = "" }
                     Keys.onEscapePressed: { text = ""; Wifi.asking = "" }
-                    Label {
+                    KeyHints {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pass.text === ""
-                        text: "Password  ·  ↵ to join, Esc to cancel"
-                        color: Theme.fgDim
+                        hints: [["Password"], ["↵", "join"], ["Esc", "cancel"]]
                         font.pixelSize: Theme.fontBody
                     }
                 }
@@ -196,10 +195,8 @@ View {
     }
 
     // ---- key hints ----
-    Label {
+    KeyHints {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
-        text: "↵ connect  ·  x forget  ·  r rescan  ·  w Wi-Fi " + (Wifi.enabled ? "off" : "on") + "  ·  Esc close"
-        color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontCaption
+        hints: [["↵", "connect"], ["x", "forget"], ["r", "rescan"], ["w", "Wi-Fi " + (Wifi.enabled ? "off" : "on")], ["Esc", "close"]]
     }
 }
