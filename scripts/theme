@@ -7,6 +7,8 @@
   theme apply <id>        write themes/<id>.json's colours into every app's config and reload them
   theme code <id>         the same with these code colours (themes/code/<id>.json, or "accent")
   theme wallpaper <path>  set the wallpaper on every monitor, now and after a restart
+  theme wallpapers <dir>  pick wallpapers from this folder in Settings ("default": ~/Pictures/Wallpapers,
+                          or ~/Pictures without it)
 
 A theme is themes/<id>.json: the accent, its lighter and darker shades, the neutral greys, and
 code colours that go with the accent. The code colours can be picked apart from it:
@@ -17,6 +19,7 @@ themes/templates/ holds each app's colour config with {{name}} where a theme col
 ~/.local/share/islet/appearance.json, which the shell itself reads (config/Theme.qml).
 """
 import glob
+import hashlib
 import json
 import os
 import re
@@ -212,10 +215,43 @@ def monitors():
         return []
 
 
+def readable(path):
+    """Whether hyprpaper (and Qt, for the lock screen) can draw it: PNG, JPEG, WebP or JPEG XL,
+    by what's in the file, not its name. A picture saved from the web is often AVIF under a .png
+    or .jpg name, which they can't."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(16)
+    except OSError:
+        return True
+    return (head.startswith(b"\x89PNG") or head.startswith(b"\xff\xd8\xff")
+            or (head[:4] == b"RIFF" and head[8:12] == b"WEBP")
+            or head.startswith(b"\xff\x0a") or head[4:8] == b"JXL ")
+
+
+def drawable(path):
+    """The file to show for this picture: itself, or a PNG copy in ~/.cache/islet/wallpapers when
+    it's in a format hyprpaper can't read (made once, again when the picture changes)."""
+    if readable(path) or not shutil.which("magick"):
+        return path
+    st = os.stat(path)
+    key = hashlib.sha1(f"{path}:{st.st_mtime_ns}:{st.st_size}".encode()).hexdigest()[:16]
+    out = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "islet/wallpapers", key + ".png")
+    if not os.path.exists(out):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        r = subprocess.run(["magick", path + "[0]", "-auto-orient", "PNG32:" + out + ".tmp"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        if r.returncode != 0:
+            return path
+        os.replace(out + ".tmp", out)
+    return out
+
+
 def wallpaper(path):
     path = os.path.abspath(os.path.expanduser(path))
     if not os.path.isfile(path):
         sys.exit(f"theme: no such file: {path}")
+    picked, path = path, drawable(path)   # what you picked; what's shown (maybe a PNG copy)
     mons = monitors()
     for mon in mons or [""]:
         subprocess.run(["hyprctl", "hyprpaper", "wallpaper", f"{mon},{path}"], stdout=subprocess.DEVNULL, timeout=10)
@@ -231,7 +267,7 @@ def wallpaper(path):
     else:
         conf += "".join(f"\nwallpaper {{\n    monitor = {m}\n    path = {shown}\n}}\n" for m in mons or [""])
     write(HYPRPAPER, conf)
-    save_state(wallpaper=path)
+    save_state(wallpaper=picked, wallpaperFile=path)
 
 
 def main():
@@ -251,6 +287,16 @@ def main():
         apply(code_id=args[1])
     elif len(args) == 2 and args[0] == "wallpaper":
         wallpaper(args[1])
+    elif len(args) == 2 and args[0] == "wallpapers":
+        d = args[1]
+        if d != "default":
+            d = os.path.abspath(os.path.expanduser(d))
+            if not os.path.isdir(d):
+                sys.exit(f"theme: no such folder: {d}")
+        s = state()
+        if d == "default": s.pop("wallpaperDir", None)
+        else: s["wallpaperDir"] = d
+        write(STATE, json.dumps(s, indent=2) + "\n")
     else:
         sys.exit(__doc__.strip())
 

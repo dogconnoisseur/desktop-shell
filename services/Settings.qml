@@ -22,6 +22,7 @@ import qs.config
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme, code colours or a wallpaper     Enter   use it
 //   Tab                 themes / code colours / code preview / wallpapers    Esc   close
+//   c (on the wallpapers)  pick the folder they come from
 //   1 – 9, 0            the first ten pages (Profile … Languages), in the list's order    h at a page's left edge: the page list
 Singleton {
     id: root
@@ -44,6 +45,85 @@ Singleton {
 
     readonly property string script: Quickshell.shellDir + "/scripts/theme"
     readonly property string pictures: Quickshell.env("HOME") + "/Pictures"
+    // Wallpapers come from the folder you picked (wallpaperDirSet, kept by scripts/theme), else
+    // ~/Pictures/Wallpapers, or ~/Pictures itself when there's no such folder
+    property string wallpaperDirSet: ""
+    onWallpaperDirSetChanged: listPictures()
+    // Read the folders again; if a read is under way, once more after it (it may have the old folder)
+    property bool listAgain: false
+    function listPictures() { if (pictureList.running) listAgain = true; else pictureList.running = true }
+    property string wallpaperDir: pictures + "/Wallpapers"
+    function setWallpaperDir(dir) {   // "" for the default
+        wallpaperDirSet = dir
+        dirSaver.command = [script, "wallpapers", dir || "default"]
+        dirSaver.running = true
+    }
+    Process { id: dirSaver; onExited: root.listPictures() }
+
+    // ---- the wallpaper folder picker (c on the wallpapers, or Change folder…) ----
+    // Folders as Yazi or ranger show them: j/k pick, l or Enter go in, h up, Space uses the
+    // folder you're in, Esc cancels. Each folder says how many pictures it has.
+    property bool picking: false
+    property string pickDir: ""
+    property var pickDirs: []         // [{ name, path, pictures, up }]: ".." first, then the folders in it
+    property int pickHere: 0          // pictures in pickDir itself
+    property int pickIndex: 0
+    property string pickSelect: ""    // once listed, pick this folder (the one you came up from)
+    readonly property string pickDirShown: pickDir.replace(home, "~")
+    function chooseWallpaperDir() { picking = true; pickGo(wallpaperDir) }
+    function pickGo(dir, select) {
+        pickDir = dir
+        pickSelect = select ?? ""
+        pickIndex = 0
+        pickLister.command = ["sh", "-c", 'cd "$1" || exit; for d in */; do [ -d "$d" ] || continue; '
+            + 'printf "%s\t%s\n" "${d%/}" "$(find "$d" -maxdepth 1 -type f -iregex ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)" | wc -l)"; done; '
+            + 'printf ".\t%s\n" "$(find . -maxdepth 1 -type f -iregex ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)" | wc -l)"', "sh", dir]
+        pickLister.running = true
+    }
+    function pickUp() {
+        if (pickDir === "/") return
+        pickGo(pickDir.replace(/\/[^/]+\/?$/, "") || "/", pickDir)
+    }
+    function pickMove(dy) { pickIndex = Math.max(0, Math.min(pickDirs.length - 1, pickIndex + dy)) }
+    function pickEnter(i) {
+        const d = pickDirs[i ?? pickIndex]
+        if (!d) return
+        if (d.up) pickUp()
+        else pickGo(d.path)
+    }
+    function pickUse() {
+        setWallpaperDir(pickDir === pictures + "/Wallpapers" ? "" : pickDir)   // the default folder: kept as the default
+        picking = false
+    }
+    function pickClose() { picking = false }
+    // Just after it closes, the page can shift (or the picker vanish) under a still pointer: that's
+    // not you pointing at something, so the cards don't take it as a hover for a moment
+    property bool hoverQuiet: false
+    onPickingChanged: if (!picking) { hoverQuiet = true; quietTimer.restart() }
+    Timer { id: quietTimer; interval: 500; onTriggered: root.hoverQuiet = false }
+    Process {
+        id: pickLister
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const dirs = []
+                let here = 0
+                for (const line of text.split("\n")) {
+                    const tab = line.lastIndexOf("\t")
+                    if (tab < 0) continue
+                    const name = line.slice(0, tab), n = parseInt(line.slice(tab + 1)) || 0
+                    if (name === ".") here = n
+                    else dirs.push({ name, path: (root.pickDir === "/" ? "" : root.pickDir) + "/" + name, pictures: n })
+                }
+                dirs.sort((a, b) => a.name.localeCompare(b.name))
+                root.pickHere = here
+                root.pickDirs = (root.pickDir === "/" ? [] : [{ name: "..", path: "", pictures: 0, up: true }]).concat(dirs)
+                // On the folder you came up from, else the first folder (not "..")
+                const from = root.pickDirs.findIndex(d => d.path === root.pickSelect)
+                root.pickIndex = from >= 0 ? from : Math.min(root.pickDirs.length - 1, root.pickDir === "/" ? 0 : 1)
+            }
+        }
+    }
+    readonly property string wallpaperDirShown: wallpaperDir.replace(Quickshell.env("HOME"), "~")
 
     // ---- what's there, and what's set ----
     property var themes: []           // [{ id, name, colors }]
@@ -59,7 +139,9 @@ Singleton {
     readonly property var themeNow: themes.find(t => t.id === theme)
     readonly property var codeNow: codes.find(c => c.id === code)
     property string wallpaper: ""
-    property var wallpapers: []       // image paths in ~/Pictures
+    property string wallpaperFile: ""  // what's shown: the picture, or a PNG copy of one hyprpaper can't read (scripts/theme)
+    property var wallpapers: []       // image paths in the wallpaper folder
+    property var pictureFiles: []     // image paths in ~/Pictures, for the profile picture
 
     // ---- pages ----
     readonly property var pages: [
@@ -129,7 +211,9 @@ Singleton {
                     const s = JSON.parse(text)
                     root.theme = s.theme ?? "violet"
                     root.code = s.code ?? "accent"
+                    root.wallpaperDirSet = s.wallpaperDir ?? ""
                     if (s.wallpaper) root.wallpaper = s.wallpaper
+                    root.wallpaperFile = s.wallpaperFile ?? s.wallpaper ?? ""
                 } catch (e) {}
                 if (!root.wallpaper) paper.running = true
             }
@@ -148,12 +232,19 @@ Singleton {
     }
     Process {
         id: pictureList
-        command: ["find", root.pictures, "-maxdepth", "1", "-type", "f",
-                  "-iregex", ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)"]
+        onExited: if (root.listAgain) { root.listAgain = false; running = true }
+        // "D <wallpaper folder>", then "W <path>" for each wallpaper and "P <path>" for each picture
+        command: ["sh", "-c", 'p="$1"; d="$2"; [ -d "$d" ] || d="$p/Wallpapers"; [ -d "$d" ] || d="$p"; echo "D $d"; '
+            + 'list() { find "$1" -maxdepth 1 -type f -iregex ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)" | sed "s|^|$2 |"; }; '
+            + 'list "$d" W; list "$p" P', "sh", root.pictures, root.wallpaperDirSet]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.wallpapers = text.split("\n").filter(p => p).sort((a, b) => a.localeCompare(b))
-                thumbMaker.command = [Quickshell.shellDir + "/scripts/thumbs"].concat(root.wallpapers)
+                const rows = text.split("\n").filter(l => l.length > 2)
+                const of = k => rows.filter(l => l[0] === k).map(l => l.slice(2)).sort((a, b) => a.localeCompare(b))
+                root.wallpaperDir = of("D")[0] ?? root.pictures
+                root.wallpapers = of("W")
+                root.pictureFiles = of("P")
+                thumbMaker.command = [Quickshell.shellDir + "/scripts/thumbs"].concat([...new Set(root.wallpapers.concat(root.pictureFiles))])
                 thumbMaker.running = true
             }
         }
@@ -365,7 +456,7 @@ Singleton {
     Process { id: profileWriter }
 
     // The pictures to choose from: none (initials), then ~/Pictures
-    readonly property var avatarChoices: [""].concat(wallpapers)
+    readonly property var avatarChoices: [""].concat(pictureFiles)
     property int avatarIndex: 0
     property int avatarColumns: 4          // set by the window from its width
     property string avatarSource: ""       // the picture ~/.face came from
@@ -420,7 +511,8 @@ Singleton {
         themes.forEach((t, i) => add(t.name, "Theme", "palette", "appearance", "theme colour color accent", () => { section = 0; themeIndex = i }))
         add("Code colours", "Neovim's code colours, apart from the theme", "palette", "appearance", "code syntax highlighting neovim editor colour color scheme", () => { section = 1 })
         codes.forEach((c, i) => add(c.name, "Code colours", "palette", "appearance", "code syntax neovim colour color scheme", () => { section = 1; codeIndex = i }))
-        add("Wallpaper", "Pictures in ~/Pictures", "palette", "appearance", "background picture desktop image", () => { section = 3 })
+        add("Wallpaper", "Pictures in " + wallpaperDirShown, "palette", "appearance", "background picture desktop image", () => { section = 3 })
+        add("Wallpaper folder", wallpaperDirShown + " · c to change it", "palette", "appearance", "wallpaper folder directory change pick location", () => { section = 3; chooseWallpaperDir() })
         wallpapers.forEach((w, i) => add(w.split("/").pop(), "Wallpaper", "image", "appearance", "wallpaper background picture", () => { section = 3; wallIndex = i }))
         // Island
         add("Island", "What it shows, and how it behaves", "island", "island", "notch pill dynamic popup", () => { islandIndex = 0 })
@@ -1141,13 +1233,20 @@ Singleton {
         function setTheme(id: string): void { root.refresh(); root.applyTheme(id) }
         // Code colours from a script: qs ipc -p … call settings setCode tokyo-night
         function setCode(id: string): void { root.refresh(); root.applyCode(id) }
-        // Drive it as the keys do (scripts, testing): h, j, k, l, enter
+        // Drive it as the keys do (scripts, testing): h, j, k, l, enter, c (the wallpaper folder)
         function key(name: string): void {
+            if (root.picking) {
+                const p = ({ j: () => root.pickMove(1), k: () => root.pickMove(-1), l: () => root.pickEnter(), enter: () => root.pickEnter(),
+                             h: () => root.pickUp(), space: () => root.pickUse(), esc: () => root.pickClose() })[name]
+                if (p) p()
+                return
+            }
             const d = ({ h: [-1, 0], j: [0, 1], k: [0, -1], l: [1, 0] })[name]
             if (d) root.move(d[0], d[1])
             else if (name === "enter") root.activate()
+            else if (name === "c" && root.section === 3) root.chooseWallpaperDir()
         }
         // Where the keyboard is on the Appearance page, for scripts and testing
-        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, wallpaper: root.wallIndex }) }
+        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, wallpaper: root.wallIndex, wallpapers: root.wallpapers.length, folder: root.wallpaperDir, picking: root.picking, pickDir: root.pickDir, pickIndex: root.pickIndex, pickDirs: root.pickDirs.map(d => d.name + ":" + d.pictures) }) }
     }
 }

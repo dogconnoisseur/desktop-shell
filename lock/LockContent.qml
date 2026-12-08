@@ -29,7 +29,7 @@ Item {
     Image {
         id: paper
         anchors.fill: parent
-        source: Settings.wallpaper ? "file://" + Settings.wallpaper : ""
+        source: (Settings.wallpaperFile || Settings.wallpaper) ? "file://" + (Settings.wallpaperFile || Settings.wallpaper) : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         // Full size: it ends sharp, as the desktop shows it

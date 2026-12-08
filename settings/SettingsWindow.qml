@@ -61,6 +61,15 @@ LazyLoader {
                 const scrolling = Settings.pageId === "about" ? aboutPage : Settings.pageId === "shortcuts" ? shortcutsPage : null
                 const about = !!scrolling && !Settings.inList
                 if (Settings.editingName) return              // the name field has the keys
+                if (Settings.picking) {                       // the wallpaper folder picker
+                    if (k === Qt.Key_J || k === Qt.Key_Down) Settings.pickMove(1)
+                    else if (k === Qt.Key_K || k === Qt.Key_Up) Settings.pickMove(-1)
+                    else if (k === Qt.Key_L || k === Qt.Key_Right || k === Qt.Key_Return || k === Qt.Key_Enter) Settings.pickEnter()
+                    else if (k === Qt.Key_H || k === Qt.Key_Left || k === Qt.Key_Backspace) Settings.pickUp()
+                    else if (k === Qt.Key_Space) Settings.pickUse()
+                    else if (k === Qt.Key_Escape) Settings.pickClose()
+                    e.accepted = true; return
+                }
                 if (k === Qt.Key_Slash || (k === Qt.Key_F && (e.modifiers & Qt.ControlModifier))) {
                     search.forceActiveFocus(); e.accepted = true; return
                 }
@@ -88,6 +97,7 @@ LazyLoader {
                 else if (k === Qt.Key_K || k === Qt.Key_Up) Settings.move(0, -1)
                 else if (k === Qt.Key_J || k === Qt.Key_Down) Settings.move(0, 1)
                 else if ((k === Qt.Key_Tab || k === Qt.Key_Backtab) && Settings.pageId === "profile") Settings.profileSection = Settings.profileSection ? 0 : 1
+                else if (k === Qt.Key_C && Settings.pageId === "appearance" && Settings.section === 3 && !Settings.inList) Settings.chooseWallpaperDir()
                 else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
                     const n = Settings.wallpapers.length ? 4 : 3
                     Settings.section = (Settings.section + (k === Qt.Key_Backtab ? n - 1 : 1)) % n
@@ -656,7 +666,7 @@ LazyLoader {
                                         current: modelData.id === Settings.theme
                                         picked: !Settings.inList && Settings.section === 0 && Settings.themeIndex === index
                                         busy: Settings.busy === modelData.id
-                                        onHovered: { Settings.inList = false; Settings.section = 0; Settings.themeIndex = index }
+                                        onHovered: { if (Settings.hoverQuiet) return; Settings.inList = false; Settings.section = 0; Settings.themeIndex = index }
                                         onClicked: Settings.applyTheme(modelData.id)
                                     }
                                 }
@@ -692,7 +702,7 @@ LazyLoader {
                                         current: modelData.id === Settings.code
                                         picked: !Settings.inList && Settings.section === 1 && Settings.codeIndex === index
                                         busy: Settings.busy === "code:" + modelData.id
-                                        onHovered: { Settings.inList = false; Settings.section = 1; Settings.codeIndex = index }
+                                        onHovered: { if (Settings.hoverQuiet) return; Settings.inList = false; Settings.section = 1; Settings.codeIndex = index }
                                         onClicked: Settings.applyCode(modelData.id)
                                     }
                                 }
@@ -702,7 +712,7 @@ LazyLoader {
                             CodePreview {
                                 id: preview
                                 picked: !Settings.inList && Settings.section === 2
-                                onHovered: { Settings.inList = false; Settings.section = 2 }
+                                onHovered: { if (Settings.hoverQuiet) return; Settings.inList = false; Settings.section = 2 }
                                 readonly property var shownTheme: (Settings.section === 0 ? Settings.themes[Settings.themeIndex] : null) ?? Settings.themeNow
                                 readonly property var shownCode: (Settings.section === 1 ? Settings.codes[Settings.codeIndex] : null) ?? Settings.codeNow
                                 colors: Settings.combined(shownTheme, shownCode)
@@ -719,14 +729,47 @@ LazyLoader {
                                 font.weight: Font.Bold
                                 Layout.topMargin: 26
                             }
-                            UiLabel {
-                                text: Settings.wallpapers.length ? "Pictures in ~/Pictures" : "No pictures in ~/Pictures yet: put PNG or JPEG images there"
-                                color: Theme.fgDim
-                                font.pixelSize: Theme.fontLabel
+                            // Where they come from, and buttons to change it (c on the wallpapers, too)
+                            RowLayout {
                                 Layout.fillWidth: true
-                                wrapMode: Text.Wrap
                                 Layout.bottomMargin: 8
+                                spacing: 8
+                                UiLabel {
+                                    text: Settings.wallpapers.length ? "Pictures in " + Settings.wallpaperDirShown : "No pictures in " + Settings.wallpaperDirShown + " yet: put PNG or JPEG images there"
+                                    color: Theme.fgDim
+                                    font.pixelSize: Theme.fontLabel
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                }
+                                Repeater {
+                                    model: [{ label: "Change folder…", run: () => Settings.chooseWallpaperDir() }]
+                                        .concat(Settings.wallpaperDirSet ? [{ label: "Use default", run: () => Settings.setWallpaperDir("") }] : [])
+                                    Rectangle {
+                                        id: dirBtn
+                                        required property var modelData
+                                        implicitWidth: dirLabel.implicitWidth + 18
+                                        implicitHeight: 26
+                                        radius: Theme.radiusMedium
+                                        color: dirMouse.containsMouse ? Theme.accent : Theme.fill
+                                        Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
+                                        UiLabel {
+                                            id: dirLabel
+                                            anchors.centerIn: parent
+                                            text: dirBtn.modelData.label
+                                            font.pixelSize: Theme.fontLabel
+                                            color: dirMouse.containsMouse ? Theme.onAccent : Theme.fgDim
+                                        }
+                                        MouseArea {
+                                            id: dirMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: dirBtn.modelData.run()
+                                        }
+                                    }
+                                }
                             }
+
                             Grid {
                                 id: walls
                                 // Wallpapers about 200-300px wide, however big the tile is
@@ -747,7 +790,7 @@ LazyLoader {
                                         current: modelData === Settings.wallpaper
                                         picked: !Settings.inList && Settings.section === 3 && Settings.wallIndex === index
                                         busy: Settings.busy === modelData
-                                        onHovered: { Settings.inList = false; Settings.section = 3; Settings.wallIndex = index }
+                                        onHovered: { if (Settings.hoverQuiet) return; Settings.inList = false; Settings.section = 3; Settings.wallIndex = index }
                                         onClicked: Settings.setWallpaper(modelData)
                                     }
                                 }
@@ -765,6 +808,134 @@ LazyLoader {
                                 else if (Settings.section === 1) page.reveal(codeRepeater.itemAt(Settings.codeIndex))
                                 else if (Settings.section === 2) page.reveal(preview)
                                 else page.reveal(wallRepeater.itemAt(Settings.wallIndex))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The wallpaper folder picker, over the page (c on the wallpapers, or Change folder…)
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, 0.45)
+                opacity: Settings.picking ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                MouseArea { anchors.fill: parent; onClicked: Settings.pickClose() }   // a click outside cancels
+
+                Rectangle {
+                    width: Math.min(480, parent.width - 40)
+                    height: Math.min(440, parent.height - 60)
+                    anchors.centerIn: parent
+                    radius: Theme.radiusLarge
+                    color: Theme.ink
+                    border.width: 1
+                    border.color: Theme.hairline
+                    scale: Settings.picking ? 1 : Theme.enterScale
+                    Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
+                    MouseArea { anchors.fill: parent }   // clicks here stay here
+
+                    ColumnLayout {
+                        anchors { fill: parent; margins: 16 }
+                        spacing: 8
+                        UiLabel {
+                            text: "Wallpaper folder"
+                            color: Theme.accentLight
+                            font.weight: Font.Bold
+                        }
+                        UiLabel {
+                            text: Settings.pickDirShown + "  ·  " + (Settings.pickHere === 1 ? "1 picture" : Settings.pickHere + " pictures") + " here"
+                            color: Theme.fgDim
+                            font.pixelSize: Theme.fontLabel
+                            elide: Text.ElideMiddle
+                            Layout.fillWidth: true
+                        }
+                        ListView {
+                            id: pickList
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            model: Settings.pickDirs
+                            currentIndex: Settings.pickIndex
+                            highlightMoveDuration: Theme.motionFast
+                            boundsBehavior: Flickable.StopAtBounds
+                            delegate: Rectangle {
+                                id: dirRow
+                                required property var modelData
+                                required property int index
+                                readonly property bool on: index === Settings.pickIndex
+                                width: pickList.width
+                                height: 30
+                                radius: Theme.radiusMedium
+                                color: on ? Theme.surface : dirMouse.containsMouse ? Theme.fill : "transparent"
+                                Icon {
+                                    x: 10; anchors.verticalCenter: parent.verticalCenter
+                                    text: dirRow.modelData.up ? Theme.icons.back ?? "↑" : Theme.icons.folder
+                                    size: Theme.iconSmall
+                                    color: dirRow.on ? Theme.accentLight : Theme.fgDim
+                                }
+                                UiLabel {
+                                    x: 36; anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 36 - count.width - 20
+                                    text: dirRow.modelData.up ? ".. (up)" : dirRow.modelData.name
+                                    elide: Text.ElideRight
+                                    font.weight: dirRow.on ? Font.DemiBold : Font.Normal
+                                    color: dirRow.on ? Theme.fg : Theme.fgDim
+                                }
+                                UiLabel {
+                                    id: count
+                                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                    visible: !dirRow.modelData.up && dirRow.modelData.pictures > 0
+                                    text: dirRow.modelData.pictures + (dirRow.modelData.pictures === 1 ? " picture" : " pictures")
+                                    font.pixelSize: Theme.fontLabel
+                                    color: Theme.fgDim
+                                }
+                                MouseArea {
+                                    id: dirMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { Settings.pickIndex = dirRow.index; Settings.pickEnter(dirRow.index) }
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            UiLabel {
+                                text: "j/k · l open · h up · Space use this folder · Esc"
+                                color: Theme.fgDim
+                                font.pixelSize: Theme.fontLabel
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Repeater {
+                                model: [{ label: "Cancel", run: () => Settings.pickClose() },
+                                        { label: "Use this folder", run: () => Settings.pickUse(), main: true }]
+                                Rectangle {
+                                    id: pickBtn
+                                    required property var modelData
+                                    implicitWidth: pickBtnLabel.implicitWidth + 20
+                                    implicitHeight: 28
+                                    radius: Theme.radiusMedium
+                                    color: modelData.main || pickBtnMouse.containsMouse ? Theme.accent : Theme.fill
+                                    opacity: pickBtnMouse.containsMouse && modelData.main ? 0.85 : 1
+                                    UiLabel {
+                                        id: pickBtnLabel
+                                        anchors.centerIn: parent
+                                        text: pickBtn.modelData.label
+                                        font.pixelSize: Theme.fontLabel
+                                        font.weight: pickBtn.modelData.main ? Font.DemiBold : Font.Normal
+                                        color: pickBtn.modelData.main || pickBtnMouse.containsMouse ? Theme.onAccent : Theme.fgDim
+                                    }
+                                    MouseArea {
+                                        id: pickBtnMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: pickBtn.modelData.run()
+                                    }
+                                }
                             }
                         }
                     }
