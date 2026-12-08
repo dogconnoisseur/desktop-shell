@@ -258,7 +258,7 @@ Singleton {
     }
 
     // ---------- Wiring ----------
-    // Claude Code: say when it needs you, and when a longer turn is done.
+    // AI agents (Claude Code, Antigravity): say when one needs you, and when a longer turn is done.
     // Time's up (stays up a while, and rings)
     Connections {
         target: Countdown
@@ -280,8 +280,8 @@ Singleton {
         }
         function onNeedsYou(project, what) {
             if (Claude.pending || !Config.showClaude) return
-            root.pushStatus({ key: "claude", icon: "✻", color: Theme.accentLight,
-                              title: "Claude needs you", subtitle: project })
+            root.pushStatus({ key: "claude", icon: Claude.glyph, color: Theme.accentLight,
+                              title: Claude.agentShort + " needs you", subtitle: project })
         }
         function onUsageHigh(what, pct, resets) {
             if (!Config.showClaude) return
@@ -290,7 +290,7 @@ Singleton {
         }
         function onFinished(project, seconds) {
             if (seconds >= 15 && Config.showClaude)
-                root.pushStatus({ key: "claude", icon: "✻", color: Theme.accentLight,
+                root.pushStatus({ key: "claude", icon: Claude.glyph, color: Theme.accentLight,
                                   title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: project })
         }
     }

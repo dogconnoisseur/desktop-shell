@@ -850,7 +850,7 @@ View {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: "Claude Code  ·  " + (Claude.project || "session") + "  ·  " + Claude.fmt(Claude.elapsed)
+                            text: Claude.agentName + "  ·  " + (Claude.project || "session") + "  ·  " + Claude.fmt(Claude.elapsed)
                             color: Theme.fgDim
                             font.pixelSize: Theme.fontSizeSmall
                         }

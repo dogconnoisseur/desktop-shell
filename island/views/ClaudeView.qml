@@ -4,13 +4,14 @@ import qs.config
 import qs.services
 import qs.components
 
-// The island while Claude Code is working: a spinning ✻ and what it's doing right now.
-// Hovering opens the dashboard, which has a Claude card.
+// The island while an AI agent works (Claude Code, Antigravity): its spinner and what it's doing.
+// Hovering opens the dashboard, which has a card for it.
 View {
     id: v
     property real restWidth: Theme.idleWidth
     readonly property bool waiting: Claude.state === "waiting"
-    wantW: Math.min(400, Math.max(restWidth + Theme.mediaExtraWidth, line.implicitWidth + 44))
+    // Hugs its contents (never narrower than the resting pill), so short phrases don't float
+    wantW: Math.min(400, Math.max(restWidth, line.implicitWidth + 32))
     wantH: Theme.restHeight
 
     Row {
@@ -19,11 +20,11 @@ View {
         y: (Theme.restHeight - height) / 2
         spacing: 8
 
-        // Fixed box so the changing spinner characters (from fonts of different heights)
+        // Fixed box (with a little more room after it than between the other parts) so the changing spinner characters (from fonts of different heights)
         // never shift the row; the glyphs sit a little high, hence the offset.
         Item {
             anchors.verticalCenter: parent.verticalCenter
-            width: 12
+            width: 16       // the spinner centred in it: 2 px more each side
             height: 14
             Text {
                 id: spark

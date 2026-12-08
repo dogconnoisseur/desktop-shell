@@ -4,8 +4,10 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Live status of Claude Code sessions, fed by hooks/claude-island.py
-// (registered in ~/.claude/settings.json). The latest event from any session wins.
+// Live status of AI coding agents: Claude Code, fed by hooks/claude-island.py (registered in
+// ~/.claude/settings.json), and Antigravity, fed by hooks/antigravity-island.py (registered in
+// ~/.gemini/config/hooks.json), which sends the same events. The latest event from any session
+// of any agent wins. Usage figures are Claude Code's alone.
 Singleton {
     id: root
 
@@ -17,15 +19,27 @@ Singleton {
     property int elapsed: 0          // seconds into the turn
     property var recent: []          // last few finished actions, newest first ("Edited Island.qml")
     property var pids: []            // hook → Claude Code → … → terminal, for jumping to its window
-    property string zellij: ""       // zellij session name, if Claude runs inside zellij
+    property string zellij: ""       // zellij session name, if the agent runs inside zellij
 
-    // Claude Code's own spinner characters, shared by the pill and the dashboard card
-    readonly property var frames: ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"]
+    // Which agent the events are from: its names, and a spinner of its own so you can tell
+    property string agent: "claude"  // "claude" | "antigravity"
+    readonly property var agents: ({
+        claude: { name: "Claude Code", short: "Claude", glyph: "✻", interval: 200,
+                  frames: ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"] },  // Claude Code's own
+        // The Antigravity CLI's own: a braille dot circling, 12 frames a second
+        antigravity: { name: "Antigravity", short: "Antigravity", glyph: "◆", interval: 83,
+                       frames: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"] }
+    })
+    readonly property var agentInfo: agents[agent] ?? agents.claude
+    readonly property string agentName: agentInfo.name     // "Claude Code"
+    readonly property string agentShort: agentInfo.short   // "Claude": "Claude needs you"
+    readonly property string glyph: agentInfo.glyph        // the agent's mark, standing still
+    readonly property var frames: agentInfo.frames
     property int frame: 0
-    readonly property string spark: state === "waiting" ? "✻" : frames[frame]
+    readonly property string spark: state === "waiting" ? glyph : frames[frame % frames.length]
     Timer {
         running: root.state !== "" && root.state !== "waiting"
-        interval: 200
+        interval: root.agentInfo.interval
         repeat: true
         onTriggered: root.frame = (root.frame + 1) % root.frames.length
     }
@@ -123,6 +137,7 @@ Singleton {
         if (ev.project) project = ev.project
         if (ev.pids?.length) pids = ev.pids
         if (ev.zellij !== undefined) zellij = ev.zellij
+        agent = agents[ev.agent] ? ev.agent : "claude"   // Claude Code's hook doesn't say
         switch (ev.event) {
         case "UserPromptSubmit":
             pending = null
@@ -140,6 +155,10 @@ Singleton {
         case "PostToolUseFailure":
             if (ev.detail) remember((ev.event === "PostToolUseFailure" ? "Failed: " : "") + past(ev.detail))
             if (state !== "") set("thinking", thinkingText)
+            break
+        // A step done, while the agent carries on (Antigravity: one of several tool calls)
+        case "Step":
+            if (ev.detail) remember((ev.failed ? "Failed: " : "") + past(ev.detail))
             break
         case "PermissionRequest":
             wait("Needs permission · " + (ev.detail || ev.tool))
