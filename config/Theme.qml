@@ -42,7 +42,7 @@ Singleton {
     readonly property color iconMuted: Qt.alpha(icon, 0.6)    // an icon for something off or idle
     readonly property color fgSoft: Qt.rgba(1, 1, 1, 0.75)       // secondary text that stays white
     // Layers of white on the dark: every fill, hover and line takes one of these, so they all
-    // match across the island, Settings, the widgets and the desktop
+    // match across the island, Settings and the desktop
     readonly property color well: Qt.rgba(1, 1, 1, 0.04)        // a group of rows (Settings' cards)
     readonly property color fill: Qt.rgba(1, 1, 1, 0.06)        // fields and quiet chips
     readonly property color hover: Qt.rgba(1, 1, 1, 0.08)       // the pointer on a bare row
@@ -81,7 +81,7 @@ Singleton {
     readonly property color dangerFill: Qt.alpha(red, 0.2)
     readonly property color dangerLine: Qt.alpha(red, 0.8)
     readonly property color dangerText: Qt.lighter(red, 1.3)
-    // Dark backings with the theme's tint: a blurred panel (overview, cheat sheet, widgets), and
+    // Dark backings with the theme's tint: a blurred panel (overview, cheat sheet), and
     // a menu or label that must read over anything
     readonly property color panel: Qt.alpha(Qt.darker(island, 1.5), 0.6)
     readonly property color popover: Qt.alpha(island, 0.94)
@@ -136,7 +136,7 @@ Singleton {
     readonly property int easeBoth: Easing.InOutCubic // a move that runs both ways (the power bar)
     readonly property int easePop: Easing.OutBack     // the island's playful pops
     readonly property int easeLoop: Easing.InOutSine  // breathing loops
-    // A panel or menu opening (the overview, the cheat sheet, the widgets, a menu): it fades in
+    // A panel or menu opening (the overview, the cheat sheet, a menu): it fades in
     // over motionFast while growing from this scale (motionMedium; a menu, motionFast)
     readonly property real enterScale: 0.96
 
@@ -157,7 +157,7 @@ Singleton {
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
         bell: g(0xF009A), bellOff: g(0xF009B),
         play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
-        music: g(0xF075A), enter: g(0xF0311), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), mic: g(0xF036C), micOff: g(0xF036D), camera: g(0xF05A0), lock: g(0xF033E), sleep: g(0xF0594), logout: g(0xF0343), reboot: g(0xF0709), power: g(0xF0425), record: g(0xF044A), open: g(0xF03CC), resets: g(0xF0450), timer: g(0xF051B), game: g(0xF0297), code: g(0xF0169), console: g(0xF018D), diagError: g(0xF0159), diagWarn: g(0xF0026), restart: g(0xF0450), plus: g(0xF0415), stop: g(0xF04DB), image: g(0xF02E9), work: g(0xF00D6), palette: g(0xF03D8), cog: g(0xF0493), info: g(0xF02FD), account: g(0xF0004), island: g(0xF104F), robot: g(0xF06A9), sparkle: g(0xF0674), docker: g(0xF0868), hammer: g(0xF08EA), heart: g(0xF02D1), github: g(0xF02A4), git: g(0xF02A2), clock: g(0xF0150), delete: g(0xF0A7A), storage: g(0xF02CA), langPython: g(0xF0320), langNode: g(0xF0399), langTs: g(0xF06E6), langGo: g(0xF07D3), langRust: g(0xF1617), langJava: g(0xF0B37), langC: g(0xF0671), langCpp: g(0xF0672), langLua: g(0xF08B1), langRuby: g(0xF0D2D), langPhp: g(0xF031F), langHaskell: g(0xF0C92), langCsharp: g(0xF031B), langKotlin: g(0xF1219), langR: g(0xF07D4), langBash: g(0xF1183), brightness: g(0xF00DF), nightLight: g(0xF0594), battery: g(0xF0079)
+        music: g(0xF075A), enter: g(0xF0311), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), mic: g(0xF036C), micOff: g(0xF036D), camera: g(0xF05A0), lock: g(0xF033E), sleep: g(0xF0594), logout: g(0xF0343), reboot: g(0xF0709), power: g(0xF0425), record: g(0xF044A), open: g(0xF03CC), resets: g(0xF0450), timer: g(0xF051B), game: g(0xF0297), code: g(0xF0169), console: g(0xF018D), diagError: g(0xF0159), diagWarn: g(0xF0026), restart: g(0xF0450), plus: g(0xF0415), stop: g(0xF04DB), image: g(0xF02E9), work: g(0xF00D6), palette: g(0xF03D8), cog: g(0xF0493), info: g(0xF02FD), account: g(0xF0004), island: g(0xF104F), robot: g(0xF06A9), sparkle: g(0xF0674), docker: g(0xF0868), hammer: g(0xF08EA), heart: g(0xF02D1), github: g(0xF02A4), git: g(0xF02A2), clock: g(0xF0150), calendar: g(0xF00ED), delete: g(0xF0A7A), storage: g(0xF02CA), langPython: g(0xF0320), langNode: g(0xF0399), langTs: g(0xF06E6), langGo: g(0xF07D3), langRust: g(0xF1617), langJava: g(0xF0B37), langC: g(0xF0671), langCpp: g(0xF0672), langLua: g(0xF08B1), langRuby: g(0xF0D2D), langPhp: g(0xF031F), langHaskell: g(0xF0C92), langCsharp: g(0xF031B), langKotlin: g(0xF1219), langR: g(0xF07D4), langBash: g(0xF1183), brightness: g(0xF00DF), nightLight: g(0xF0594), battery: g(0xF0079)
     })
 
     function volumeIcon(v, muted) {

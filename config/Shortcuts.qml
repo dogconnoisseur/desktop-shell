@@ -24,6 +24,7 @@ Singleton {
             { keys: ["SUPER", "Space"], text: "Launcher (also SUPER+R) · Ctrl+h/j/k/l to move" },
             { keys: ["SUPER", "SHIFT", "V"], text: "Clipboard history" },
             { keys: ["SUPER", "."], text: "Emoji picker" },
+            { keys: ["SUPER", "SHIFT", "N"], text: "Notes" },
             { keys: ["SUPER", "C"], text: "Camera mirror" },
             { keys: ["SUPER", "D"], text: "Dashboard, or the run error (h/j/k/l, Enter, Esc)" },
             { keys: ["SUPER", "I"], text: "Shrink the island to a dot, or bring it back" },

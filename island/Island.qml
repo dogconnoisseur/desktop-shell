@@ -319,11 +319,13 @@ Item {
         }
         // Clicking the closed pill opens it and keeps it open (pinned) until you click again or
         // click elsewhere. Clicks while hover already opened it (play, the Claude card, …)
-        // don't pin, so moving away still closes it.
+        // don't pin, so moving away still closes it. Nor while a pop-up or the SUPER+D
+        // dashboard holds the keyboard (a click there opening the calendar, say): pinning would
+        // start a second focus grab, which clears the modal one and closes everything.
         TapHandler {
             onTapped: {
                 if (IslandState.pinned) IslandState.pinned = false
-                else if (!IslandState.hovered) IslandState.pinned = true
+                else if (!IslandState.hovered && !root.modal) IslandState.pinned = true
             }
         }
 

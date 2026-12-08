@@ -8,6 +8,8 @@ import qs.components
 // Keys: j/k or ↑/↓ a day (on into the next or last week), h/l or ←/→ a week, g/G Monday/Sunday,
 // Tab the next shift on a day with two, a adds a shift on the picked day, x twice removes its
 // shift, t today, Esc closes. Click a day or a bar to pick it.
+// m: the month, as a calendar (a dot on days you work): h/l a day, j/k a week, Enter or m back to
+// that week. Clicking the dashboard's date opens it there.
 View {
     id: v
     readonly property int rowH: 30
@@ -29,7 +31,8 @@ View {
                 : k === Qt.Key_H || k === Qt.Key_Left ? "h" : k === Qt.Key_L || k === Qt.Key_Right ? "l"
                 : k === Qt.Key_G ? (shift ? "G" : "g") : k === Qt.Key_Tab || k === Qt.Key_Backtab ? "tab"
                 : k === Qt.Key_X || k === Qt.Key_Delete ? "x" : k === Qt.Key_A || k === Qt.Key_N ? "a"
-                : k === Qt.Key_T || k === Qt.Key_Home ? "t" : ""
+                : k === Qt.Key_T || k === Qt.Key_Home ? "t" : k === Qt.Key_M ? "m"
+                : k === Qt.Key_Return || k === Qt.Key_Enter ? "enter" : ""
             event.accepted = Shifts.key(name)
         }
     }
@@ -67,20 +70,24 @@ View {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            IconBox { icon: Theme.icons.work }
+            IconBox { icon: Shifts.month ? Theme.icons.calendar : Theme.icons.work }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
                 Label {
                     Layout.fillWidth: true
-                    text: Shifts.weekOffset === 0 ? "This week" : Shifts.weekOffset === 1 ? "Next week"
+                    text: Shifts.month ? Qt.formatDate(Shifts.monthStart, "MMMM yyyy")
+                        : Shifts.weekOffset === 0 ? "This week" : Shifts.weekOffset === 1 ? "Next week"
                         : Shifts.weekOffset === -1 ? "Last week"
                         : "Week of " + Qt.formatDateTime(new Date(Shifts.weekStart), "MMM d")
                     font.weight: Font.DemiBold
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: Qt.formatDateTime(new Date(Shifts.weekStart), "MMM d") + " – "
+                    text: Shifts.month ? (Shifts.monthShifts.length === 0 ? "no shifts this month"
+                           : Shifts.monthShifts.length + (Shifts.monthShifts.length === 1 ? " shift" : " shifts")
+                             + "  ·  " + Shifts.monthTotal + " h")
+                        : Qt.formatDateTime(new Date(Shifts.weekStart), "MMM d") + " – "
                         + Qt.formatDateTime(new Date(Shifts.weekStart + 6 * 86400000), "MMM d") + "  ·  "
                         + (Shifts.weekShifts.length === 0 ? "no shifts"
                            : Shifts.weekShifts.length + (Shifts.weekShifts.length === 1 ? " shift" : " shifts")
@@ -89,12 +96,13 @@ View {
                     font.pixelSize: Theme.fontSmall
                 }
             }
-            IconButton { icon: Theme.g(0xF0141); iconSize: Theme.iconMedium; onClicked: Shifts.changeWeek(-1) }
-            IconButton { icon: Theme.g(0xF0142); iconSize: Theme.iconMedium; onClicked: Shifts.changeWeek(1) }
+            IconButton { icon: Theme.g(0xF0141); iconSize: Theme.iconMedium; onClicked: Shifts.month ? Shifts.changeMonth(-1) : Shifts.changeWeek(-1) }
+            IconButton { icon: Theme.g(0xF0142); iconSize: Theme.iconMedium; onClicked: Shifts.month ? Shifts.changeMonth(1) : Shifts.changeWeek(1) }
         }
 
         // ---- hour ticks over the timelines ----
         Item {
+            visible: !Shifts.month
             Layout.fillWidth: true
             Layout.topMargin: 12
             implicitHeight: 14
@@ -127,6 +135,7 @@ View {
                 readonly property date date: new Date(start)
                 readonly property bool isToday: date.toDateString() === new Date(Shifts.now).toDateString()
                 readonly property bool past: start + 86400000 <= Shifts.now
+                visible: !Shifts.month
                 Layout.fillWidth: true
                 implicitHeight: v.rowH
 
@@ -239,6 +248,81 @@ View {
             }
         }
 
+        // ---- the month: Monday first, today filled, the picked day ringed, a dot on work days ----
+        GridLayout {
+            visible: Shifts.month
+            Layout.fillWidth: true
+            Layout.topMargin: 10
+            columns: 7
+            rowSpacing: 2
+            columnSpacing: 2
+
+            Repeater {
+                model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                Label {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: modelData
+                    color: Theme.fgMuted
+                    font.pixelSize: Theme.fontSmall
+                }
+            }
+            Repeater {
+                // Six weeks from the Monday on or before the 1st
+                model: {
+                    const m = Shifts.monthStart
+                    const lead = (m.getDay() + 6) % 7
+                    const out = []
+                    for (let i = 0; i < 42; i++) out.push(new Date(m.getFullYear(), m.getMonth(), 1 - lead + i))
+                    return out
+                }
+                Item {
+                    id: cell
+                    required property date modelData
+                    readonly property bool inMonth: modelData.getMonth() === Shifts.monthStart.getMonth()
+                    readonly property bool isToday: modelData.toDateString() === new Date(Shifts.now).toDateString()
+                    readonly property bool picked: modelData.getTime() === Shifts.selectedStart
+                    readonly property bool work: Shifts.onDay(modelData)
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 28; height: 28
+                        radius: width / 2
+                        color: cell.isToday ? Theme.accent : cellMouse.containsMouse ? Theme.hover : "transparent"
+                        border.width: cell.picked ? Theme.focusWidth : 0
+                        border.color: Shifts.confirmRemove ? Theme.dangerLine : Theme.focusRing
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        text: cell.modelData.getDate()
+                        font.weight: cell.isToday || cell.picked ? Font.DemiBold : Font.Normal
+                        color: cell.isToday ? Theme.onAccent : cell.inMonth ? Theme.fg : Theme.fgMuted
+                    }
+                    // A day you work: a dot under the number
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.verticalCenter
+                        anchors.topMargin: 8
+                        width: 4; height: 4; radius: 2
+                        visible: cell.work
+                        color: cell.isToday ? Theme.onAccent : Theme.accentLight
+                        opacity: cell.inMonth ? 1 : 0.4
+                    }
+                    MouseArea {
+                        id: cellMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        // Once to pick it, again to open its week
+                        onClicked: cell.picked ? (Shifts.month = false) : Shifts.goTo(cell.modelData.getTime())
+                    }
+                }
+            }
+        }
+
         // ---- the picked shift, in words ----
         Rectangle {
             Layout.fillWidth: true
@@ -284,7 +368,9 @@ View {
         KeyHints {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 10
-            hints: [["j/k", "day"], ["h/l", "week"], ["a", "add"], ["x", "remove"], ["t", "today"], ["Esc", "close"]]
+            hints: Shifts.month
+                ? [["h/l", "day"], ["j/k", "week"], ["↵", "open week"], ["a", "add"], ["t", "today"], ["Esc", "close"]]
+                : [["j/k", "day"], ["h/l", "week"], ["m", "month"], ["a", "add"], ["x", "remove"], ["t", "today"], ["Esc", "close"]]
         }
     }
 }

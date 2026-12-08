@@ -132,7 +132,7 @@ Item {
                 color: Theme.fgSoft
                 font.pixelSize: Theme.fontHeading
             }
-            // The shell's clock style (the island, the clock widget): SemiBold, AM/PM dim beside it
+            // The shell's clock style (the island's): SemiBold, AM/PM dim beside it
             Label {
                 id: time
                 Layout.alignment: Qt.AlignHCenter

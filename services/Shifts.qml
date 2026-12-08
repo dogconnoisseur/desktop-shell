@@ -32,14 +32,23 @@ Singleton {
     // ---- the schedule viewer (island, see ScheduleView) ----
     // A week at a time, one day picked: j/k or ↑/↓ move a day (on into the next or last week),
     // h/l or ←/→ a week, Tab the next shift on a day with two, a adds a shift on the picked day
-    // (in the launcher), x twice removes its shift, t today, Esc closes.
+    // (in the launcher), x twice removes its shift, t today, Esc closes. m switches to the month
+    // (the calendar: clicking the dashboard's date, or "calendar" in the launcher, opens it there):
+    // h/l a day, j/k a week, Enter or m back to that week.
     property bool open: false
+    property bool month: false
     property int weekOffset: 0         // weeks from this one
     property int selectedDay: 0        // 0 = Monday
     property int pick: 0               // which of the day's shifts, when it has more than one
     property bool confirmRemove: false
     function show() {
         today_()
+        month = false
+        open = true
+    }
+    function showMonth() {
+        today_()
+        month = true
         open = true
     }
     function close() { open = false; confirmRemove = false }
@@ -51,7 +60,7 @@ Singleton {
         return new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7 + weekOffset * 7).getTime()
     }
     readonly property var weekShifts: shifts.filter(s => s.start >= weekStart && s.start < weekStart + 7 * 86400000)
-    readonly property real weekTotal: weekShifts.reduce((t, s) => t + hours(s), 0)
+    readonly property real weekTotal: Math.round(weekShifts.reduce((t, s) => t + hours(s), 0) * 10) / 10
 
     // The picked day: its midnight, its shifts, and the picked shift
     function dayStart(i) {
@@ -74,6 +83,24 @@ Singleton {
         else if (d < 0) { weekOffset--; d = 6 }
         pickDay(d)
     }
+    // Any number of days, across weeks and months (DST-safe)
+    function moveDays(n) {
+        const d = new Date(selectedStart)
+        goTo(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime())
+    }
+    // The same day of another month (the 31st becomes the 30th, or the 28th)
+    function changeMonth(n) {
+        const d = new Date(selectedStart)
+        const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate()
+        goTo(new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last)).getTime())
+    }
+    // The month around the picked day: its first day, and its shifts
+    readonly property date monthStart: { const d = new Date(selectedStart); return new Date(d.getFullYear(), d.getMonth(), 1) }
+    readonly property var monthShifts: {
+        const a = monthStart.getTime(), b = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1).getTime()
+        return shifts.filter(s => s.start >= a && s.start < b)
+    }
+    readonly property real monthTotal: Math.round(monthShifts.reduce((t, s) => t + hours(s), 0) * 10) / 10
     function cycleShift() {
         confirmRemove = false
         if (dayShifts.length > 1) pick = (pick + 1) % dayShifts.length
@@ -94,7 +121,16 @@ Singleton {
     // The viewer's keys, by name (the view maps real keys to these; also `qs ipc call shifts key j`)
     function key(name) {
         if (!open) return false
+        if (month) switch (name) {
+        case "j": moveDays(7); return true
+        case "k": moveDays(-7); return true
+        case "h": moveDays(-1); return true
+        case "l": moveDays(1); return true
+        case "g": case "G": return false
+        case "m": case "enter": month = false; return true
+        }
         switch (name) {
+        case "m": month = true; break
         case "j": moveDay(1); break
         case "k": moveDay(-1); break
         case "h": changeWeek(-1); break
@@ -298,6 +334,7 @@ Singleton {
     IpcHandler {
         target: "shifts"
         function open(): void { root.show() }
+        function calendar(): void { root.showMonth() }
         function toggle(): void { root.toggle() }
         function key(name: string): void { root.key(name) }
         // qs ipc call shifts add "fri 2-10:30, sat 6-2:30"

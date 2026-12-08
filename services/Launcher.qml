@@ -12,6 +12,8 @@ import "emoji.js" as Emoji
 //   >text       clipboard history (cliphist)          SUPER+SHIFT+V
 //   :name       emoji picker                          SUPER+period
 //   /name       open windows, Enter focuses one        SUPER+Tab
+//   ;text       notes: Enter adds the text as a note; the list filters as you type,
+//               Enter copies one, Delete removes it    SUPER+SHIFT+N   (Notes.qml)
 //   shift fri 2-10:30   add work shifts; "shift" alone lists them (see Shifts.qml)
 //   schedule            the week's shifts, in the island
 //   lock, sleep, log out, reboot, shut down appear as results (the last three ask twice)
@@ -53,9 +55,9 @@ Singleton {
         else close()
     }
 
-    // "app" | "clip" | "emoji" | "window", picked by the first character typed
+    // "app" | "clip" | "emoji" | "window" | "note", picked by the first character typed
     readonly property string mode: query.startsWith(">") ? "clip" : query.startsWith(":") ? "emoji"
-                                 : query.startsWith("/") ? "window" : "app"
+                                 : query.startsWith("/") ? "window" : query.startsWith(";") ? "note" : "app"
     readonly property string term: (mode === "app" ? query : query.slice(1)).trim().toLowerCase()
     // Nothing typed: browse every app in a grid
     readonly property bool browsing: query === ""
@@ -111,6 +113,8 @@ Singleton {
           action: () => Sound.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },
+        { id: "calendar", name: "Calendar", desc: "This month, with the days you work", words: ["calendar", "month", "date"], icon: "calendar",
+          action: () => Shifts.showMonth() },
         { id: "schedule", name: "Schedule", words: ["schedule", "roster", "rota"], icon: "work",
           get desc() {
               const n = Shifts.current ?? Shifts.next
@@ -212,6 +216,7 @@ Singleton {
         function clipboard(): void { root.openWith(">") }
         function emoji(): void { root.openWith(":") }
         function windows(): void { root.openWith("/") }
+        function notes(): void { root.openWith(";") }
         // SUPER+M: ask before quitting Hyprland (Enter confirms, Esc or SUPER+M again cancels)
         function logout(): void { root.askLogout() }
     }
@@ -367,6 +372,14 @@ Singleton {
         if (mode === "clip")
             return clips.filter(c => q === "" || c.text.toLowerCase().includes(q))
                         .slice(0, maxResults).map(c => ({ kind: "clip", clip: c }))
+        if (mode === "note") {
+            // What you typed, to add, then the notes that contain it
+            const text = query.slice(1).trim()
+            const list = Notes.list.filter(n => q === "" || n.toLowerCase().includes(q))
+            const items = list.slice(0, maxResults - (text ? 1 : 0)).map(n => ({ kind: "note", text: n }))
+            if (text && !Notes.list.includes(text)) items.unshift({ kind: "note", text, add: true })
+            return items
+        }
         if (mode === "window")
             return windows.filter(w => q === "" || (w.title + " " + w.app).toLowerCase().includes(q))
                           .slice(0, maxResults).map(w => ({ kind: "window", win: w }))
@@ -408,6 +421,7 @@ Singleton {
     function removeSelected() {
         const item = results[selected]
         if (item?.kind === "clip") deleteClip(item.clip)
+        if (item?.kind === "note" && !item.add) Notes.remove(item.text)
     }
 
     function move(delta) {
@@ -436,6 +450,10 @@ Singleton {
             Quickshell.execDetached(["wl-copy", item.value])
         } else if (item.kind === "clip") {
             Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", item.clip.line])
+        } else if (item.kind === "note") {
+            // Adding keeps the launcher open on your notes, for the next one
+            if (item.add) { Notes.add(item.text); typed(";"); selected = 0; return }
+            Quickshell.execDetached(["wl-copy", item.text])
         } else if (item.kind === "window") {
             Hypr.dispatch(`hl.dsp.focus({ window = "address:${item.win.address}" })`)
         } else if (item.kind === "cmd") {

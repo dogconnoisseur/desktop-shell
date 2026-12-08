@@ -97,11 +97,17 @@ View {
             Label {
                 id: dateLabel
                 anchors.horizontalCenter: parent.horizontalCenter
+                // Room for the keyboard's ring, as the shift line has
+                topPadding: 3; bottomPadding: 3; leftPadding: 8; rightPadding: 8
                 opacity: 1 - v.powerShown
                 visible: opacity > 0
                 transform: Translate { y: v.powerShown * 8 }
-                color: Theme.fgDim
+                color: dateHover.hovered ? Theme.fg : Theme.fgDim
+                Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                 text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+                // Click: the month, as a calendar (the schedule's month view)
+                HoverHandler { id: dateHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Shifts.showMonth() }
             }
             // ---- power: lock, sleep, log out, reboot, shut down (the last three ask twice) ----
             // The button under the pointer (or the keyboard) is highlighted and named underneath;
@@ -269,6 +275,33 @@ View {
             }
         }
 
+        }
+
+        // GitHub, only while something needs you: reviews waiting, unread notifications.
+        // Click: the review (or all of them), else the inbox
+        Rectangle {
+            visible: Github.needsYou
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 6
+            implicitWidth: ghRow.implicitWidth + 20
+            implicitHeight: 24
+            radius: 12
+            color: ghMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
+            Row {
+                id: ghRow
+                anchors.centerIn: parent
+                spacing: 6
+                Icon { size: Theme.iconSmall; text: Theme.icons.github; color: Github.reviews > 0 ? Theme.accentLight : Theme.icon }
+                Label { text: Github.summary; font.pixelSize: Theme.fontLabel }
+            }
+            MouseArea {
+                id: ghMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Github.openIt()
+            }
         }
 
         // ---- battery + wifi tiles ----
@@ -982,6 +1015,9 @@ View {
             }
             rows.push(power)
         }
+        // The date (Enter: the month); not while the power buttons stand in its place. Focus
+        // still starts below it (rows.top)
+        if (!v.powerOpen) rows.push([{ item: dateLabel, press: () => { IslandState.collapse(); Shifts.showMonth() } }])
         rows.top = rows.length
         if (shiftLine.visible) rows.push([{ item: shiftLine, press: () => { IslandState.collapse(); Shifts.show() } }])
         // The chip row: notifications (Enter clears them)

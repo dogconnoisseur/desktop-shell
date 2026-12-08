@@ -142,5 +142,4 @@ Singleton {
     // ---- fixed ----
     readonly property int focusTimeout: 1200      // window/workspace switch pop-up
     readonly property int mediaLinger: 4000       // keep showing paused media for this long
-    readonly property int widgetWorkspace: 10     // SUPER+0: widgets on the desktop
 }

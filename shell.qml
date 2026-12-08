@@ -9,7 +9,6 @@ import qs.lock
 import qs.island
 import qs.desktop
 import qs.cheatsheet
-import qs.widgets
 import qs.overview
 import qs.settings
 import qs.config
@@ -25,12 +24,6 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         DesktopWindow {}
-    }
-
-    // Widgets on the widget workspace (Config.widgetWorkspace).
-    Variants {
-        model: Quickshell.screens
-        WidgetsWindow {}
     }
 
     // Shortcut cheat sheet (SUPER + /).

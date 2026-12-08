@@ -79,7 +79,7 @@ View {
             Keys.onTabPressed: Launcher.move(1)
             Keys.onBacktabPressed: Launcher.move(-1)
             Keys.onDeletePressed: event => {
-                if (Launcher.mode === "clip" && input.cursorPosition === input.text.length) Launcher.removeSelected()
+                if ((Launcher.mode === "clip" || Launcher.mode === "note") && input.cursorPosition === input.text.length) Launcher.removeSelected()
                 else event.accepted = false
             }
         }
@@ -123,6 +123,7 @@ View {
                 readonly property bool isCmd: modelData.kind === "cmd"
                 readonly property bool confirming: isCmd && Launcher.confirming === modelData.cmd.id
                 readonly property bool isEmoji: modelData.kind === "emoji"
+                readonly property bool isNote: modelData.kind === "note"
                 readonly property bool isImage: isClip && modelData.clip.text.startsWith("[[ binary data")
                 readonly property bool current: index === Launcher.selected
 
@@ -153,7 +154,8 @@ View {
                         Icon {
                             anchors.centerIn: parent
                             visible: !row.isCalc && !row.isEmoji && !row.isCmd && parent.iconSrc === ""
-                            text: row.isImage ? Theme.icons.image : row.isClip ? Theme.icons.clipboard : Theme.icons.app
+                            text: row.isImage ? Theme.icons.image : row.isClip ? Theme.icons.clipboard
+                                : row.isNote ? (row.modelData.add ? Theme.icons.plus : Theme.icons.pencil) : Theme.icons.app
                             size: Theme.iconXLarge
                             color: Theme.icon
                         }
@@ -202,6 +204,7 @@ View {
                         Layout.maximumWidth: subtitle.text === "" || row.isWindow ? 2000 : 380
                         text: row.isCalc ? row.modelData.value
                             : row.isClip ? (row.isImage ? "Image" : row.modelData.clip.text.replace(/\s+/g, " ").trim())
+                            : row.isNote ? row.modelData.text
                             : row.isEmoji ? row.modelData.name
                             : row.isWindow ? row.modelData.win.title
                             : row.isCmd ? row.modelData.cmd.name
@@ -218,6 +221,7 @@ View {
                         text: row.isCalc ? "Enter to copy"
                             : row.isClip ? (row.isImage ? row.modelData.clip.text.replace(/^\[\[ binary data |\]\]$/g, "") : "")
                             : row.isEmoji ? (row.modelData.alias ?? "")
+                            : row.isNote ? (row.modelData.add ? "Add as a note" : row.current ? "↵ copy  ·  Del remove" : "")
                             : row.isWindow ? row.modelData.win.app + (row.modelData.win.workspace ? "  ·  " + row.modelData.win.workspace : "")
                             : row.isCmd ? (row.confirming ? "Press Enter again to " + row.modelData.cmd.name.toLowerCase() : row.modelData.cmd.desc)
                             : (row.modelData.app.genericName || row.modelData.app.comment || "")

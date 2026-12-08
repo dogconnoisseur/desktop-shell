@@ -398,7 +398,6 @@ Singleton {
         enabled: Config.showFocusEvents
         function onFocusedAppChanged(appId, title, workspace) { root.showFocus(appId, title, workspace) }
         function onEmptyWorkspaceFocused(id) {
-            if (id === Config.widgetWorkspace) return
             root.pushStatus({ key: "focus", badge: String(id), image: "",
                               title: "Empty workspace", subtitle: "" })
         }

@@ -52,7 +52,6 @@ PanelWindow {
             if (win.selection.length === 0) win.moveSelection(0, 0)   // something to start from
         }
     }
-    onOnWidgetsChanged: release(true)
     Connections {
         target: win.monitor
         // Leaving (or coming back to) the desktop starts fresh: nothing selected, no menu open
@@ -87,11 +86,10 @@ PanelWindow {
         onTriggered: Hypr.dispatch(`hl.dsp.focus({ window = "address:${address}" })`)
     }
 
-    // Icons live on the first monitor, and step aside on the widget workspace.
+    // Icons live on the first monitor.
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData.name) ?? null
-    readonly property bool onWidgets: (monitor?.activeWorkspace?.id ?? -1) === Config.widgetWorkspace
     readonly property bool hasIcons: modelData === Quickshell.screens[0]
-    readonly property bool iconsShown: hasIcons && !onWidgets
+    readonly property bool iconsShown: hasIcons
 
     // ---- grid ----
     readonly property int cellW: 92
