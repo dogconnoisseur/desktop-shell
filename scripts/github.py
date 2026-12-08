@@ -1,15 +1,27 @@
 #!/usr/bin/env python3
-"""What on GitHub needs you, for the island's dashboard, through the gh CLI (which handles
-sign-in): pull requests waiting for your review, and your unread notification count.
+"""GitHub for the shell, through the gh CLI (which handles sign-in): what needs you, for the
+island's dashboard (pull requests waiting for your review, unread notifications), and your
+contributions, for the desktop gadget.
 
-Prints one JSON object: {"login", "reviews": {"count", "items": [{title, url, repo, number}]},
-"unread"}, or {"error": "install" | "login" | "..."} if gh is missing or not signed in.
+Prints one JSON object: {"login", "total", "weeks": [[level 0-4] x 7 per week, last 20 weeks],
+"reviews": {"count", "items": [{title, url, repo, number}]}, "unread"}, or
+{"error": "install" | "login" | "..."} if gh is missing or not signed in.
 """
 import json, shutil, subprocess
 
+WEEKS = 20
+LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
 QUERY = """
 query {
-  viewer { login }
+  viewer {
+    login
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks { contributionDays { contributionLevel } }
+      }
+    }
+  }
   reviews: search(query: "is:pr is:open review-requested:@me archived:false", type: ISSUE, first: 5) {
     issueCount
     nodes { ... on PullRequest { title url number repository { nameWithOwner } } }
@@ -45,8 +57,11 @@ def main():
     except Exception as e:
         print(json.dumps({"error": str(e)}))
         return
+    cal = data["viewer"]["contributionsCollection"]["contributionCalendar"]
     print(json.dumps({
         "login": data["viewer"]["login"],
+        "total": cal["totalContributions"],
+        "weeks": [[LEVELS.get(d["contributionLevel"], 0) for d in w["contributionDays"]] for w in cal["weeks"][-WEEKS:]],
         "reviews": {"count": data["reviews"]["issueCount"], "items": items(data["reviews"]["nodes"])},
         "unread": unread,
     }))

@@ -78,6 +78,8 @@ hl.bind("SUPER + Tab", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launch
 -- Island dashboard from the keyboard: h/j/k/l to move, Enter to press, Esc to close.
 hl.bind("SUPER + D", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dashboard"))
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call mirror toggle"))
+-- Desktop gadgets to the front (like Win+G on Windows 7); again, Esc or a click sends them back.
+hl.bind("SUPER + G", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call gadgets toggle"))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher notes"))
 hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher emoji"))
 

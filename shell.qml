@@ -8,6 +8,7 @@ import qs.services
 import qs.lock
 import qs.island
 import qs.desktop
+import qs.gadgets
 import qs.cheatsheet
 import qs.overview
 import qs.settings
@@ -25,6 +26,10 @@ ShellRoot {
         model: Quickshell.screens
         DesktopWindow {}
     }
+
+    // Desktop gadgets (GitHub contributions, what to wear) under your windows; SUPER+G brings them
+    // to the front. After the desktop, so they sit above its icons.
+    GadgetsWindow {}
 
     // Shortcut cheat sheet (SUPER + /).
     CheatSheet {}

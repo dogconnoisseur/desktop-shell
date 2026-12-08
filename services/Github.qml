@@ -3,8 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// What on GitHub needs you (scripts/github.py, through the gh CLI): pull requests waiting for
-// your review, and unread notifications. The dashboard shows a row only while there's one.
+// GitHub (scripts/github.py, through the gh CLI): pull requests waiting for your review and
+// unread notifications (the dashboard shows a row only while there's one), and your
+// contributions (the desktop gadget).
 // Every 10 minutes; every 30 seconds until it works (e.g. right after you sign in).
 Singleton {
     id: root
@@ -14,6 +15,10 @@ Singleton {
     readonly property int reviews: ready ? data.reviews.count : 0
     readonly property int unread: ready ? data.unread : 0
     readonly property bool needsYou: reviews > 0 || unread > 0
+    // For the desktop gadget: the last 20 weeks (Sunday first, levels 0–4), and this year's total
+    readonly property var weeks: ready ? data.weeks : []
+    readonly property int total: ready ? data.total : 0
+    readonly property string login: ready ? data.login : ""
 
     // "1 review waiting · 3 unread"
     readonly property string summary: [
