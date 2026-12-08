@@ -264,15 +264,46 @@ LazyLoader {
                     spacing: 0
 
                     // ---- pages ----
-                    ColumnLayout {
+                    // Scrolls when the window is too short for every page: it asks for no height of
+                    // its own, or the pages beside it would be pushed past the window's bottom
+                    Flickable {
+                        id: sideFlick
                         Layout.preferredWidth: win.compact ? 36 : 170
                         Layout.maximumWidth: win.compact ? 36 : 170
                         Layout.fillWidth: false
                         Layout.fillHeight: true
+                        Layout.minimumHeight: 0
+                        Layout.preferredHeight: 0
                         Layout.margins: win.compact ? 10 : 14
+                        contentWidth: width
+                        contentHeight: side.height
+                        interactive: contentHeight > height + 1
+                        boundsBehavior: Flickable.StopAtBounds
+                        clip: true
+                        // Keep the page that's picked in view
+                        Connections {
+                            target: Settings
+                            function onPageChanged() {
+                                const item = pageRepeater.itemAt(Settings.page)
+                                if (!item || !sideFlick.interactive) return
+                                const y = item.mapToItem(side, 0, 0).y
+                                if (y < sideFlick.contentY) sideFlick.contentY = Math.max(0, y - 8)
+                                else if (y + item.height > sideFlick.contentY + sideFlick.height)
+                                    sideFlick.contentY = Math.min(sideFlick.contentHeight - sideFlick.height, y + item.height - sideFlick.height + 8)
+                            }
+                        }
+                    ColumnLayout {
+                        id: side
+                        width: sideFlick.width
+                        height: Math.max(implicitHeight, sideFlick.height)
                         spacing: 4
 
+                        ColumnLayout {
+                            id: pagesCol
+                            Layout.fillWidth: true
+                            spacing: 4
                         Repeater {
+                            id: pageRepeater
                             model: Settings.pages
                             Rectangle {
                                 required property var modelData
@@ -376,9 +407,12 @@ LazyLoader {
                                 }
                             }
                         }
+                        }
                         Item { Layout.fillHeight: true }
+                        // The keys, when there's room for them under the pages
                         Label {
-                            visible: !win.compact && win.height > 420
+                            id: hints
+                            visible: !win.compact && sideFlick.height - pagesCol.implicitHeight > implicitHeight + 20
                             text: Settings.inList ? "j/k  pages\nl/Enter  open\nEsc  close"
                                 : Settings.editingName ? "Enter  save\nEsc  cancel"
                                 : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? "j/k  scroll\nh  pages\nEsc  close"
@@ -391,6 +425,7 @@ LazyLoader {
                             Layout.leftMargin: 8
                             Layout.bottomMargin: 4
                         }
+                    }
                     }
 
                     Item { Layout.fillHeight: true; implicitWidth: 1 }   // the line: drawn over the whole height, below
