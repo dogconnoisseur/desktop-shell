@@ -23,12 +23,12 @@ Item {
     // (clock, battery/Wi-Fi, media card), so `view` can differ from `mode`.
     readonly property string view: IslandState.dashboard && mode !== "approval" && mode !== "auth" ? "idle"
         : (mode === "media" || mode === "claude" || mode === "timer") && expanded ? "idle" : mode
-    // Opened by hover or a click (not SUPER+D): the island takes the keyboard, for Esc only.
-    // From hover, only once the pointer moves on it: a pointer parked at the top while you type
-    // can have the island open under it, and keys must still go to your window.
+    // Opened by a click (pinned) or IPC, not SUPER+D: the island takes the keyboard, for Esc
+    // only. Never from hover: the keyboard goes to one surface at a time, so holding it would
+    // swallow what you type with the pointer resting on the island. Hover closes by leaving.
     readonly property bool escCloses: ["idle", "notification", "status"].includes(view)
         && expanded && !IslandState.keyboard
-        && (IslandState.pinned || IslandState.peeking || hover.moved)
+        && (IslandState.pinned || IslandState.peeking)
     onEscClosesChanged: if (escCloses) escKeys.forceActiveFocus()
     Item {
         id: escKeys
@@ -284,16 +284,8 @@ Item {
             id: hover
             property bool counted: false
             property bool blocked: false     // after collapse(), until the pointer moves in or out
-            // The pointer moved on the pill since it came over it (in screen terms: the pill
-            // growing under a still pointer doesn't count)
-            property bool moved: false
-            property point enteredAt
-            readonly property point at: point.scenePosition
-            onAtChanged: if (hovered && !moved && Math.hypot(at.x - enteredAt.x, at.y - enteredAt.y) > 3) moved = true
             onHoveredChanged: {
                 blocked = false
-                moved = false
-                enteredAt = point.scenePosition
                 if (hovered) {
                     hoverDelay.restart()
                 } else {
