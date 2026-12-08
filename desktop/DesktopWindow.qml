@@ -580,7 +580,9 @@ PanelWindow {
                 { text: "Paste", icon: Theme.icons.clipboard, hint: "Ctrl+V", act: () => Desktop.paste() },
                 sep,
                 { text: "Open Desktop folder", icon: Theme.icons.open, act: () => Desktop.openFolder() },
-                { text: "Open terminal here", icon: Theme.icons.console, act: () => Desktop.terminalHere() }
+                { text: "Open terminal here", icon: Theme.icons.console, act: () => Desktop.terminalHere() },
+                sep,
+                { text: "Gadgets…", icon: Theme.icons.grid, act: () => Quickshell.execDetached(["qs", "ipc", "-p", Quickshell.shellDir, "call", "gadgets", "gallery"]) }
             ]
             x = Math.min(px, win.width - width - 6)
             y = Math.min(py, win.height - (entries.length * 32 + 20) - 6)
