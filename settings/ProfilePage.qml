@@ -10,6 +10,7 @@ import qs.components
 //   h/j/k/l                  move            Enter   use the picture
 Flickable {
     id: page
+    PageIn { target: page }   // fades in when shown
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds

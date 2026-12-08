@@ -9,6 +9,7 @@ import qs.components
 // from the search scrolls into view and lights up for a moment.
 Flickable {
     id: page
+    PageIn { target: page }   // fades in when shown
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds

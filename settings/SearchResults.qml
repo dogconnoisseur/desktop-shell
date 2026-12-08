@@ -8,6 +8,7 @@ import qs.components
 // search field: each setting or detail that matches, with the page it's on. Enter or a click opens it.
 ListView {
     id: list
+    PageIn { target: list }   // fades in when shown
     property bool compact: false
     signal opened()
 

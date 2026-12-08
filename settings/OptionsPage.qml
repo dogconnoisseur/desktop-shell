@@ -12,6 +12,7 @@ import qs.components
 //   h/l   pick a choice or a button, move a slider (h at the left: the page list)
 Flickable {
     id: page
+    PageIn { target: page }   // fades in when shown
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
@@ -24,6 +25,44 @@ Flickable {
     readonly property var rows: Settings.rowsOf(pageId)
     readonly property int current: Settings.rowIndex(pageId)
     property var rowItems: ({})              // row index -> its item, to keep in view
+
+    // The picked row's ring: one for the page, sliding from row to row (easier to follow with
+    // j/k). Placed by hand from the row's position: on a resize it jumps, so it never lags.
+    function placeRing(glide) {
+        const r = rowItems[current]
+        ring.shown = !!r && !Settings.inList && r.visible
+        if (!r) return
+        const p = r.mapToItem(contentItem, 3, 3)
+        ring.glide = glide
+        ring.x = p.x; ring.y = p.y; ring.width = r.width - 6; ring.height = r.height - 6
+        ring.glide = false
+    }
+    onCurrentChanged: placeRing(visible)
+    onVisibleChanged: if (visible) Qt.callLater(placeRing, false)
+    onWidthChanged: Qt.callLater(placeRing, false)
+    onContentHeightChanged: Qt.callLater(placeRing, false)
+    Rectangle {
+        id: ring
+        parent: page.contentItem
+        z: 5
+        property bool shown: false
+        property bool glide: false
+        opacity: shown ? 1 : 0
+        visible: opacity > 0
+        radius: 11
+        color: Qt.rgba(1, 1, 1, 0.05)
+        border.width: 2
+        border.color: Theme.accentPalest
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on x { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+    }
+    Connections {
+        target: Settings
+        function onInListChanged() { page.placeRing(false) }
+    }
 
     function reveal(item) {
         if (!item) return
@@ -121,16 +160,9 @@ Flickable {
                                 height: kind === "picker" ? texts.implicitHeight + 30 + picker.height
                                       : Math.max(48, texts.implicitHeight + 22, control.height + 16)
                                 Component.onCompleted: page.rowItems[at] = row
-
-                                // Picked with the keyboard or the pointer
-                                Rectangle {
-                                    anchors.fill: parent
-                                    anchors.margins: 3
-                                    radius: 11
-                                    color: row.picked ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
-                                    border.width: row.picked ? 2 : 0
-                                    border.color: Theme.accentPalest
-                                }
+                                // Picked with the keyboard or the pointer: the page's ring slides here
+                                // (placeRing); a row growing (a picker opening) moves it along
+                                onHeightChanged: if (picked) Qt.callLater(page.placeRing, false)
                                 Rectangle {
                                     visible: row.index > 0
                                     anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }

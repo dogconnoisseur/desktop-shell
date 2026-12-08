@@ -298,6 +298,23 @@ LazyLoader {
                                     sideFlick.contentY = Math.min(sideFlick.contentHeight - sideFlick.height, y + item.height - sideFlick.height + 8)
                             }
                         }
+                    // The picked page's highlight: one for the whole list, gliding from page to page
+                    // (with j/k you see where you came from). The ring: the keyboard is in the list.
+                    Rectangle {
+                        readonly property Item target: pageRepeater.count > 0 ? pageRepeater.itemAt(Settings.page) : null
+                        visible: !!target
+                        x: target ? pagesCol.x + target.x : 0
+                        y: target ? pagesCol.y + target.y : 0
+                        width: target ? target.width : 0
+                        height: target ? target.height : 0
+                        radius: 10
+                        color: Qt.rgba(1, 1, 1, 0.08)
+                        border.width: 2
+                        border.color: Settings.inList ? Theme.accentPalest : "transparent"
+                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
                     ColumnLayout {
                         id: side
                         width: sideFlick.width - sideFlick.lane
@@ -343,11 +360,8 @@ LazyLoader {
                                 }
                                 implicitHeight: isProfile && !win.compact ? 52 : 36   // square in the narrow list
                                 radius: 10
-                                // Ring: the keyboard is in the page list
-                                border.width: 2
-                                border.color: active && Settings.inList ? Theme.accentPalest : "transparent"
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
-                                color: active ? Qt.rgba(1, 1, 1, 0.08) : pageMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
+                                // The picked page's highlight glides under it (above); this is just the hover
+                                color: !active && pageMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
                                 Behavior on color { ColorAnimation { duration: 100 } }
                                 RowLayout {
                                     anchors.fill: parent
@@ -578,6 +592,7 @@ LazyLoader {
                     Flickable {
                         id: page
                         visible: Settings.pageId === "appearance" && !Settings.query
+                        PageIn { target: page }   // fades in when shown
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         contentHeight: body.implicitHeight + 48

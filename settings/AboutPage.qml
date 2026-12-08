@@ -8,6 +8,7 @@ import qs.components
 // software (Settings reads them from fastfetch when the page opens). j/k scroll.
 Flickable {
     id: page
+    PageIn { target: page }   // fades in when shown
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
