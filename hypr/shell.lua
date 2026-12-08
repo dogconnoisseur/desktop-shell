@@ -27,6 +27,9 @@ hl.on("hyprland.start", function()
 	-- Record clipboard history (text and images) for the launcher's ">" mode.
 	hl.exec_cmd("wl-paste --type text --watch cliphist store")
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
+	-- Bluetooth starts off each session (BlueZ turns it on at boot); turn it on from the
+	-- dashboard or Settings when you need it. A moment in, after BlueZ has powered it up.
+	hl.exec_cmd("sh -c 'sleep 3; bluetoothctl power off'")
 end)
 
 -- Frosted glass: blur behind the cheat sheet, widgets and overview, skipping transparent pixels.
