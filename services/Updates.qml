@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // Pending package updates: the repos (checkupdates, which syncs its own copy of the package
 // lists, not pacman's) and the AUR (yay -Qua, when yay is there). Checked a minute after
-// the shell starts, then hourly. The dashboard shows a chip when there are some, and
+// the shell starts, then hourly. Settings → Apps shows them (Update, Check again), and
 // "updates" in the launcher upgrades: yay (or pacman) in a terminal, then a fresh check.
 Singleton {
     id: root
@@ -14,6 +14,7 @@ Singleton {
     property int aur: 0
     readonly property int count: repo + aur
     property bool checking: false
+    property bool checked: false     // a check has finished (till then the counts mean nothing)
     property bool upgrading: false
 
     function check() {
@@ -34,7 +35,7 @@ Singleton {
                 root.aur = lines(aur)
             }
         }
-        onExited: root.checking = false
+        onExited: { root.checking = false; root.checked = true }
     }
     Timer { interval: 60 * 1000; running: true; onTriggered: root.check() }
     Timer { interval: 60 * 60 * 1000; running: true; repeat: true; onTriggered: root.check() }

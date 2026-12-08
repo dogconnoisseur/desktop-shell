@@ -399,7 +399,7 @@ Singleton {
         add("Sound", "Volume, speakers, headphones, microphone", "speaker", "sound", "sound audio volume speaker headphones microphone mic output input", () => { soundIndex = 0 })
         soundRows.forEach((row, i) => add(row.title, row.detail || row.group, "speaker", "sound", "sound audio " + row.group, () => { soundIndex = i }))
         // Apps: the defaults and each app
-        add("Apps", "Default apps, and every installed app", "app", "apps", "apps applications programs installed default uninstall remove hide", () => { appsIndex = 0 })
+        add("Apps", "Default apps, and every installed app", "app", "apps", "apps applications programs installed default uninstall remove hide updates upgrade update packages", () => { appsIndex = 0 })
         appsRows.forEach((row, i) => add(row.group === "Default apps" ? "Default: " + row.title : row.title,
             row.group === "Default apps" ? "Which app opens them" : row.detail, "app", "apps", "apps " + row.group, () => { appsIndex = i }))
         // Languages
@@ -571,6 +571,16 @@ Singleton {
         const names = { browser: "Web browser", files: "Files", images: "Images", videos: "Videos",
                         music: "Music", pdf: "PDFs", text: "Text files" }
         const rows = []
+        // Pending package updates (services/Updates): upgrade in a terminal, or check again
+        const n = Updates.count
+        rows.push({ group: "Updates", kind: "buttons", id: "updates", glyph: Theme.icons.restart, dim: !n && !Updates.upgrading,
+            title: Updates.upgrading ? "Updating…" : n ? `${n} update${n > 1 ? "s" : ""} to install`
+                : Updates.checked ? "Everything's up to date" : "Not checked yet",
+            detail: Updates.checking ? "Checking…" : !Updates.checked ? "The first check runs a minute after the shell starts"
+                : n ? [Updates.repo ? Updates.repo + " from the repos" : "", Updates.aur ? Updates.aur + " from the AUR" : ""].filter(t => t).join("  ·  ") + "  ·  installs in a terminal"
+                : "Checked hourly",
+            buttons: () => (n && !Updates.upgrading ? [{ label: "Update", run: () => { Updates.upgrade(); root.close() } }] : [])
+                .concat(Updates.upgrading ? [] : [{ label: Updates.checked ? "Check again" : "Check now", run: () => Updates.check() }]) })
         for (const kind of Object.keys(names)) {
             const types = kinds[kind] ?? []
             // Who can open it: apps that say they open any of its types
