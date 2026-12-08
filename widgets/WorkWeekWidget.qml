@@ -145,8 +145,8 @@ Card {
                     color: cellMouse.containsMouse ? Theme.surfaceHover
                          : working ? Theme.fill : Theme.well
                     readonly property bool picked: card.keyboard && d.index === card.sel
-                    border.width: picked ? 2 : d.isToday ? 1.5 : 0
-                    border.color: picked ? Theme.accentLight : Qt.alpha(Theme.accentLight, 0.8)
+                    border.width: picked ? Theme.focusWidth : d.isToday ? 1.5 : 0
+                    border.color: picked ? Theme.focusRing : Qt.alpha(Theme.accentLight, 0.8)
                     opacity: d.past && !d.isToday && !picked ? 0.5 : 1
                     Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 

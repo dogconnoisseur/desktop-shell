@@ -72,6 +72,14 @@ Singleton {
     readonly property color warning: "#f0a45a"     // amber: sits beside the violet without fighting it
     readonly property color selection: accent      // desktop drag-select box
     readonly property color textSelection: Qt.alpha(accent, 0.45)
+    // Where the keyboard is: the ring around the picked control, and a text field being typed in
+    readonly property color focusRing: accentPalest
+    readonly property int focusWidth: 2
+    // Something that can't be undone, waiting for a second press (or an error): its tint, its
+    // outline, and text on it
+    readonly property color dangerFill: Qt.alpha(red, 0.2)
+    readonly property color dangerLine: Qt.alpha(red, 0.8)
+    readonly property color dangerText: Qt.lighter(red, 1.3)
     // Dark backings with the theme's tint: a blurred panel (overview, cheat sheet, widgets), and
     // a menu or label that must read over anything
     readonly property color panel: Qt.alpha(Qt.darker(island, 1.5), 0.6)

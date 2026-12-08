@@ -148,8 +148,8 @@ LazyLoader {
                             height: 30
                             radius: 15
                             color: search.activeFocus ? Theme.surface : searchMouse.containsMouse ? Theme.hover : Theme.fill
-                            border.width: search.activeFocus ? 2 : 0
-                            border.color: Theme.accentLight
+                            border.width: search.activeFocus ? Theme.focusWidth : 0
+                            border.color: Theme.focusRing
                             Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 
                             Icon {
@@ -309,8 +309,8 @@ LazyLoader {
                         height: target ? target.height : 0
                         radius: Theme.radiusMedium
                         color: Theme.selected
-                        border.width: 2
-                        border.color: Settings.inList ? Theme.accentPalest : "transparent"
+                        border.width: Theme.focusWidth
+                        border.color: Settings.inList ? Theme.focusRing : "transparent"
                         Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                         Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
                         Behavior on height { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }

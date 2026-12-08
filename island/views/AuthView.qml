@@ -46,9 +46,9 @@ View {
             Layout.preferredHeight: 34
             radius: 17
             color: Theme.surface
-            border.width: 1
-            border.color: v.flow?.supplementaryIsError ? Qt.alpha(Theme.red, 0.6)
-                        : pass.activeFocus ? Qt.alpha(Theme.accentLight, 0.45) : "transparent"
+            border.width: Theme.focusWidth
+            border.color: v.flow?.supplementaryIsError ? Theme.dangerLine
+                        : pass.activeFocus ? Theme.focusRing : "transparent"
             Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
             transform: Translate { id: shake }
@@ -94,7 +94,7 @@ View {
             Layout.fillWidth: true
             visible: text !== ""
             text: v.flow?.supplementaryMessage ?? ""
-            color: v.flow?.supplementaryIsError ? Qt.lighter(Theme.red, 1.2) : Theme.fgDim
+            color: v.flow?.supplementaryIsError ? Theme.dangerText : Theme.fgDim
             font.pixelSize: Theme.fontSmall
             wrapMode: Text.Wrap
         }

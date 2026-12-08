@@ -254,8 +254,8 @@ LazyLoader {
                                         radius: Theme.radiusSmall
                                         color: "transparent"
                                         // Outlined only under the pointer, so it isn't mistaken for the selection
-                                        border.width: 2
-                                        border.color: winMouse.containsMouse ? Theme.accentLight : "transparent"
+                                        border.width: Theme.focusWidth
+                                        border.color: winMouse.containsMouse ? Theme.focusRing : "transparent"
                                     }
 
                                     MouseArea {
@@ -303,8 +303,8 @@ LazyLoader {
                                 radius: 0
                                 color: "transparent"
                                 // Only the selected workspace (or the one a window is dropped on) gets an outline
-                                border.width: 3
-                                border.color: tile.dropHere || (tile.picked && !win.dragging) ? Theme.accentLight : "transparent"
+                                border.width: Theme.focusWidth
+                                border.color: tile.dropHere || (tile.picked && !win.dragging) ? Theme.focusRing : "transparent"
                                 Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                             }
                             Rectangle {

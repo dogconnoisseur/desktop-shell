@@ -167,8 +167,8 @@ View {
                 height: v.askH - 10
                 radius: Theme.radiusMedium
                 color: Theme.sunken
-                border.width: 1
-                border.color: Qt.alpha(Theme.accent, 0.6)
+                border.width: Theme.focusWidth
+                border.color: Theme.focusRing
                 TextInput {
                     id: pass
                     anchors { fill: parent; leftMargin: 12; rightMargin: 12 }

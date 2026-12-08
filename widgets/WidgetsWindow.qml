@@ -186,8 +186,8 @@ PanelWindow {
                     z: 1
                     radius: Theme.radiusPanel
                     color: Theme.fill
-                    border.width: 2
-                    border.color: Qt.alpha(Theme.accentPalest, 0.9)
+                    border.width: Theme.focusWidth
+                    border.color: Theme.focusRing
                     opacity: slot.picked ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
                 }

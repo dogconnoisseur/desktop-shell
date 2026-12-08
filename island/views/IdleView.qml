@@ -150,7 +150,7 @@ View {
                     height: parent.height - 8
                     radius: Theme.radiusMedium
                     opacity: powerBar.activeIndex >= 0 ? 1 : 0
-                    color: v.powerConfirm ? Qt.alpha(Theme.red, 0.22) : Theme.selected
+                    color: v.powerConfirm ? Theme.dangerFill : Theme.selected
                     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
                     Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                 }
@@ -737,7 +737,7 @@ View {
                         icon: (Runner.error ? Theme.lang(Runner.error.file)?.icon : null)
                               ?? (Runner.isGame ? Theme.icons.game : Theme.icons.console)
                         iconColor: Runner.error ? Theme.red : Runner.running ? Theme.icon : Theme.fgDim
-                        color: Runner.error ? Qt.alpha(Theme.red, 0.16) : Theme.surface
+                        color: Runner.error ? Theme.dangerFill : Theme.surface
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -1102,8 +1102,8 @@ View {
         width: box.width + 6; height: box.height + 6
         radius: Math.min(height / 2, 17)
         color: "transparent"
-        border.width: 2
-        border.color: Theme.accentLight
+        border.width: Theme.focusWidth
+        border.color: Theme.focusRing
         // While the power bar slides in or out, stick to the moving controls instead of trailing them
         readonly property bool sliding: v.powerShown > 0 && v.powerShown < 1
         Behavior on x { enabled: !ring.sliding; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }

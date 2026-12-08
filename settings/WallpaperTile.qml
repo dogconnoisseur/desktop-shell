@@ -42,8 +42,8 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusLarge
         color: "transparent"
-        border.width: 2
-        border.color: tile.picked ? Theme.accentPalest : Theme.hairline
+        border.width: Theme.focusWidth
+        border.color: tile.picked ? Theme.focusRing : Theme.hairline
         Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
     }
     Rectangle {

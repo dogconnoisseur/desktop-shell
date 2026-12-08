@@ -51,8 +51,8 @@ Flickable {
         visible: opacity > 0
         radius: Theme.radiusLarge - 3
         color: Qt.rgba(1, 1, 1, 0.05)
-        border.width: 2
-        border.color: Theme.accentPalest
+        border.width: Theme.focusWidth
+        border.color: Theme.focusRing
         Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
         Behavior on x { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
         Behavior on y { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
@@ -219,8 +219,8 @@ Flickable {
                                         height: 32
                                         radius: Theme.radiusMedium
                                         color: Theme.fill
-                                        border.width: 1
-                                        border.color: pickField.activeFocus ? Theme.accent : Theme.hairline
+                                        border.width: pickField.activeFocus ? Theme.focusWidth : 1
+                                        border.color: pickField.activeFocus ? Theme.focusRing : Theme.hairline
                                         TextInput {
                                             id: pickField
                                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -362,8 +362,8 @@ Flickable {
                                         anchors.fill: parent
                                         radius: Theme.radiusMedium
                                         color: Theme.fill
-                                        border.width: 1
-                                        border.color: field.activeFocus ? Theme.accent : Theme.hairline
+                                        border.width: field.activeFocus ? Theme.focusWidth : 1
+                                        border.color: field.activeFocus ? Theme.focusRing : Theme.hairline
                                         TextInput {
                                             id: field
                                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -443,7 +443,7 @@ Flickable {
                                                 width: btnLabel.implicitWidth + 18
                                                 height: 28
                                                 radius: Theme.radiusMedium
-                                                color: armed ? Theme.red : on || btnMouse.containsMouse ? (modelData.danger ? Qt.alpha(Theme.red, 0.3) : Theme.accent)
+                                                color: armed ? Theme.red : on || btnMouse.containsMouse ? (modelData.danger ? Theme.dangerFill : Theme.accent)
                                                      : Theme.fill
                                                 Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                                                 UiLabel {

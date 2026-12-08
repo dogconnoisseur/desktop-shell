@@ -72,8 +72,8 @@ Flickable {
                     implicitHeight: 40
                     radius: Theme.radiusMedium
                     color: Settings.editingName ? Theme.surface : nameMouse.containsMouse ? Theme.hover : "transparent"
-                    border.width: 2
-                    border.color: Settings.editingName ? Theme.accentLight : picked ? Theme.accentPalest : "transparent"
+                    border.width: Theme.focusWidth
+                    border.color: Settings.editingName || picked ? Theme.focusRing : "transparent"
                     Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
 
                     UiLabel {
@@ -171,8 +171,8 @@ Flickable {
                         anchors.fill: parent
                         radius: width / 2
                         color: "transparent"
-                        border.width: 2
-                        border.color: parent.picked ? Theme.accentPalest : "transparent"
+                        border.width: Theme.focusWidth
+                        border.color: parent.picked ? Theme.focusRing : "transparent"
                         Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                     }
                     // In use

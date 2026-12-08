@@ -33,8 +33,8 @@ Item {
         height: 80
         radius: Theme.radiusLarge
         color: card.c("bg", "#26232e")
-        border.width: 2
-        border.color: card.picked ? Theme.accentPalest : Theme.hairline
+        border.width: Theme.focusWidth
+        border.color: card.picked ? Theme.focusRing : Theme.hairline
         Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
         scale: mouse.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }

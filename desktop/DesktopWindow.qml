@@ -429,8 +429,8 @@ PanelWindow {
                     height: editor.contentHeight + 8
                     radius: Theme.radiusSmall
                     color: Theme.popover
-                    border.width: 1
-                    border.color: Theme.accent
+                    border.width: Theme.focusWidth
+                    border.color: Theme.focusRing
                     z: 3
 
                     TextInput {
@@ -616,7 +616,7 @@ PanelWindow {
                         radius: Theme.radiusMedium
                         opacity: entry.modelData.enabled === false ? 0.4 : 1
                         color: entry.modelData.id === "empty" && menu.confirmEmpty ? Theme.red
-                             : entryMouse.containsMouse ? (entry.modelData.danger ? Qt.alpha(Theme.red, 0.85) : Qt.alpha(Theme.accent, 0.55)) : "transparent"
+                             : entryMouse.containsMouse ? (entry.modelData.danger ? Qt.alpha(Theme.red, 0.55) : Qt.alpha(Theme.accent, 0.55)) : "transparent"
 
                         RowLayout {
                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }

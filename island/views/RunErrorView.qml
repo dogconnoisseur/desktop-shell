@@ -109,8 +109,8 @@ View {
                     required property var modelData
                     required property int index
                     visible: !modelData.needs || !!v.err?.file
-                    border.width: v.kbd && v.sel === index ? 2 : 0
-                    border.color: Theme.accentLight
+                    border.width: v.kbd && v.sel === index ? Theme.focusWidth : 0
+                    border.color: Theme.focusRing
                     Layout.fillWidth: true
                     implicitHeight: 30
                     radius: 15

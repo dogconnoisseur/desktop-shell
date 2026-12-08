@@ -137,8 +137,8 @@ View {
                     anchors.bottomMargin: 2
                     radius: Theme.radiusMedium
                     color: day.isToday ? Qt.alpha(Theme.accent, 0.12) : day.picked ? Theme.hover : "transparent"
-                    border.width: day.picked ? 1.5 : 0
-                    border.color: Shifts.confirmRemove ? Qt.alpha(Theme.red, 0.8) : Qt.alpha(Theme.accentLight, 0.7)
+                    border.width: day.picked ? Theme.focusWidth : 0
+                    border.color: Shifts.confirmRemove ? Theme.dangerLine : Theme.focusRing
                     Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                 }
                 MouseArea {
@@ -193,8 +193,8 @@ View {
                             radius: Theme.radiusMedium
                             color: chosen && Shifts.confirmRemove ? Theme.red
                                  : done ? Qt.alpha(Theme.accent, 0.35) : Theme.accent
-                            border.width: chosen && Shifts.dayShifts.length > 1 ? 2 : 0   // which one, on a day with two
-                            border.color: Shifts.confirmRemove ? Qt.lighter(Theme.red, 1.4) : Theme.accentLight
+                            border.width: chosen && Shifts.dayShifts.length > 1 ? Theme.focusWidth : 0   // which one, on a day with two
+                            border.color: Shifts.confirmRemove ? Theme.dangerLine : Theme.focusRing
                             Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 
                             // How far through the shift you are
@@ -245,7 +245,7 @@ View {
             Layout.topMargin: 10
             implicitHeight: 38
             radius: Theme.radiusLarge
-            color: Shifts.confirmRemove ? Qt.alpha(Theme.red, 0.18) : Theme.surface
+            color: Shifts.confirmRemove ? Theme.dangerFill : Theme.surface
             Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
             readonly property var s: Shifts.selectedShift
 
@@ -261,7 +261,7 @@ View {
                         if (Shifts.confirmRemove) return "Remove " + Shifts.day(s.start) + " " + Shifts.range(s) + "?  x again"
                         return Qt.formatDateTime(new Date(s.start), "dddd, MMM d") + "  ·  " + Shifts.range(s)
                     }
-                    color: Shifts.confirmRemove ? Qt.lighter(Theme.red, 1.3) : Theme.fg
+                    color: Shifts.confirmRemove ? Theme.dangerText : Theme.fg
                     elide: Text.ElideRight
                 }
                 Label {

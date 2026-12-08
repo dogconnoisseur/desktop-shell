@@ -53,8 +53,8 @@ ListView {
         height: 50
         radius: Theme.radiusMedium
         color: picked ? Theme.selected : "transparent"
-        border.width: picked ? 2 : 0
-        border.color: Theme.accentPalest
+        border.width: picked ? Theme.focusWidth : 0
+        border.color: Theme.focusRing
 
         RowLayout {
             anchors.fill: parent
