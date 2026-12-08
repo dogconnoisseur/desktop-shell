@@ -150,8 +150,12 @@ Item {
     Rectangle {
         id: privacy
         readonly property bool any: Privacy.mic || Privacy.camera
-        x: (bubble.shown ? bubble.x + bubble.width : pill.visualRight) + 6
-        Behavior on x { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
+        // Pinned to the pill's edge with no animation of its own: the pill springs every frame
+        // while it resizes (e.g. the app pop-up on a workspace switch), and an eased Behavior on
+        // x restarted each frame lagged behind it and drifted. Only the hop past the bubble eases.
+        property real past: bubble.shown ? bubble.gap + bubble.width : 0
+        Behavior on past { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
+        x: pill.visualRight + past + 6
         y: (Theme.restHeight - height) / 2
         width: dots.width + 12
         height: 17

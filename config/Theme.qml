@@ -61,8 +61,8 @@ Singleton {
     // or disconnected are dimmed (fgDim); see tint().
     readonly property color icon: pal("accentLight", "#b49dff")
     function tint(c) { return [red, orange, warning, yellow, fgDim].some(w => Qt.colorEqual(c, w)) ? c : icon }
-    // Privacy indicators, in the accent family rather than the usual orange/green
-    readonly property color micColor: accent
+    // Privacy indicators: red while an app has the microphone (OBS, calls, …)
+    readonly property color micColor: red
     readonly property color cameraColor: "#ff7f9a"           // rose
     // The rest match the terminal's colours (and Neovim's, eza's, …: ~/.config/alacritty)
     readonly property color green: "#9cc5a1"       // sage
