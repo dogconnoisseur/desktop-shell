@@ -9,7 +9,7 @@ import qs.components
 // down the left (you at the top: Profile; then Appearance, Island, Shortcuts, About). Picking a theme recolours this window too, as a live preview.
 //   h/j/k/l or arrows   move          Enter or Space   use it
 //   Tab                 themes / wallpapers             Esc or SUPER+W   close
-//   1 – 6               Profile / Appearance / Island / Display & Power / Shortcuts / About    (j/k scroll Shortcuts and About)
+//   1 – 7               Profile / Appearance / Island / Display & Power / Sound / Shortcuts / About    (j/k scroll Shortcuts and About)
 //   / or Ctrl+F         search: j/k or arrows pick, Enter opens, Esc clears
 // Built once, in the background when the shell starts, then only shown and hidden: building
 // it on every open made opening it lag.
@@ -354,7 +354,7 @@ LazyLoader {
                             text: Settings.inList ? "j/k  pages\nl/Enter  open\nEsc  close"
                                 : Settings.editingName ? "Enter  save\nEsc  cancel"
                                 : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? "j/k  scroll\nh  pages\nEsc  close"
-                                : Settings.pageId === "island" || Settings.pageId === "power" ? "j/k  move\nh/l  choose\nEnter  switch\nh  pages\nEsc  close"
+                                : Settings.rowsPage(Settings.pageId) ? "j/k  move\nh/l  choose\nEnter  switch\nh  pages\nEsc  close"
                                 : Settings.pageId === "profile" ? "h/j/k/l  move\ni/Enter  edit name\nEnter  use picture\nh  pages\nEsc  close"
                                 : "h/j/k/l  move\nEnter  use it\nTab  next section\nh  pages\nEsc  close"
                             color: Theme.fgDim
@@ -403,6 +403,17 @@ LazyLoader {
                         title: "Display & Power"
                         description: "Brightness, scale and night light; the battery; when the screen dims, locks and sleeps"
                         visible: Settings.pageId === "power" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
+                    // ---- Sound ----
+                    OptionsPage {
+                        pageId: "sound"
+                        title: "Sound"
+                        description: "How loud, which speaker plays and which microphone records, and each app playing"
+                        visible: Settings.pageId === "sound" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
                         Layout.fillHeight: true

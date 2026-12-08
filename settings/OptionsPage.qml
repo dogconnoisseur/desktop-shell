@@ -34,6 +34,7 @@ Flickable {
         target: Settings
         function onIslandIndexChanged() { if (page.pageId === "island") page.reveal(page.rowItems[page.current]) }
         function onPowerIndexChanged() { if (page.pageId === "power") page.reveal(page.rowItems[page.current]) }
+        function onSoundIndexChanged() { if (page.pageId === "sound") page.reveal(page.rowItems[page.current]) }
     }
 
     // The rows by group, keeping each row's place in the whole list (the keyboard's index)
@@ -127,9 +128,9 @@ Flickable {
                                 MouseArea {
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    cursorShape: row.kind === "switch" && !row.off ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    cursorShape: (row.kind === "switch" || row.kind === "pick") && !row.off ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.setRowIndex(page.pageId, row.at) }
-                                    onClicked: if (row.kind === "switch") Settings.stepRow(row.spec, 1)
+                                    onClicked: if (row.kind === "switch" || row.kind === "pick") Settings.stepRow(row.spec, 1)
                                 }
                                 ColumnLayout {
                                     id: texts
@@ -158,9 +159,17 @@ Flickable {
                                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                                     opacity: row.off ? 0.4 : 1
                                     width: row.kind === "choice" ? choices.width : row.kind === "slider" ? Math.min(220, row.width * 0.45)
-                                         : row.kind === "info" ? info.implicitWidth : 40
+                                         : row.kind === "info" ? info.implicitWidth : row.kind === "pick" ? 22 : 40
                                     height: row.kind === "choice" ? choices.height : row.kind === "info" ? info.implicitHeight : 22
 
+                                    // Pick: a tick on the one in use
+                                    Icon {
+                                        visible: row.kind === "pick" && row.value === true
+                                        anchors.centerIn: parent
+                                        text: Theme.icons.check
+                                        size: 18
+                                        color: Theme.accent
+                                    }
                                     // Switch
                                     Rectangle {
                                         visible: row.kind === "switch"

@@ -2,20 +2,22 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Six pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Seven pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
+//   Sound       volume, mute, which speaker plays and which mic records, each app's volume.
 //   Display & Power  brightness, scale, night light, battery, when to dim, lock and sleep.
 //   Island      what it pops up for, how long, and how it behaves (kept by config/Config.qml).
 //   Shortcuts   every key binding (config/Shortcuts.qml, which the cheat sheet shows too).
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
 //   Tab                 themes / wallpapers             Esc     close
-//   1 – 6               Profile / Appearance / Island / Display & Power / Shortcuts / About    h at a page's left edge: the page list
+//   1 – 7               Profile / Appearance / Island / Display & Power / Sound / Shortcuts / About    h at a page's left edge: the page list
 Singleton {
     id: root
 
@@ -50,6 +52,7 @@ Singleton {
         { id: "appearance", name: "Appearance", icon: "palette" },
         { id: "island", name: "Island", icon: "island" },
         { id: "power", name: "Display & Power", icon: "laptop" },
+        { id: "sound", name: "Sound", icon: "speaker" },
         { id: "shortcuts", name: "Shortcuts", icon: "keyboard" },
         { id: "about", name: "About", icon: "info" }
     ]
@@ -188,7 +191,7 @@ Singleton {
             return
         }
         if (pageId === "profile") { moveProfile(dx, dy); return }
-        if (pageId === "island" || pageId === "power") { moveRows(pageId, dx, dy); return }
+        if (rowsPage(pageId)) { moveRows(pageId, dx, dy); return }
         if (pageId !== "appearance") { if (dx < 0) inList = true; return }   // About: j/k scroll (the window)
         if (section === 0) {
             const cols = Math.max(1, themeColumns)
@@ -207,7 +210,7 @@ Singleton {
     }
     function activate() {
         if (inList) { inList = false; return }
-        if (pageId === "island" || pageId === "power") { stepRow(rowsOf(pageId)[rowIndex(pageId)], 1); return }
+        if (rowsPage(pageId)) { stepRow(rowsOf(pageId)[rowIndex(pageId)], 1); return }
         if (pageId === "profile") {
             if (profileSection === 0) editingName = true
             else setAvatar(avatarChoices[avatarIndex] ?? "")
@@ -344,6 +347,9 @@ Singleton {
         // Display & Power
         add("Display & Power", "Brightness, scale, battery, sleep", "laptop", "power", "display screen power battery sleep idle", () => { powerIndex = 0 })
         powerRows.forEach((row, i) => add(row.title, row.detail || row.group, "laptop", "power", "display power " + row.group, () => { powerIndex = i }))
+        // Sound
+        add("Sound", "Volume, speakers, headphones, microphone", "speaker", "sound", "sound audio volume speaker headphones microphone mic output input", () => { soundIndex = 0 })
+        soundRows.forEach((row, i) => add(row.title, row.detail || row.group, "speaker", "sound", "sound audio " + row.group, () => { soundIndex = i }))
         // Shortcuts: each one; opening it scrolls to it and lights it up
         add("Shortcuts", "Every key binding", "keyboard", "shortcuts", "keys keyboard bindings hotkeys cheat sheet", () => {})
         Shortcuts.groups.forEach(g => g.items.forEach(it => add(it.text, it.keys.join(" + ") + "  ·  " + g.title, "keyboard", "shortcuts",
@@ -445,17 +451,51 @@ Singleton {
         return rows
     }
 
-    // ---- rows pages (Island, Display & Power): which row is picked, and the keys ----
+    // ---- Sound: volume and mute, which device plays and records, and each app playing ----
+    // PipeWire's own state: no file of ours. Devices come from services/Sound.qml.
+    readonly property var appStreams: (Pipewire.nodes.values ?? []).filter(n => n.audio && n.isStream && !n.isSink)
+    // Volumes and mute states are only kept up to date for what's tracked: while the page shows
+    PwObjectTracker { objects: root.open && root.pageId === "sound" ? Sound.devices.concat(root.appStreams) : [] }
+    readonly property var soundRows: {
+        const vol = node => ({ kind: "slider", get: () => node?.audio?.volume ?? 0, set: v => { if (node?.audio) node.audio.volume = v } })
+        const mute = node => ({ get: () => node?.audio?.muted ?? false, set: v => { if (node?.audio) node.audio.muted = v } })
+        const pick = n => ({ kind: "pick", title: Sound.label(n), detail: Sound.bluetooth(n) ? "Bluetooth" : "",
+                             get: () => Sound.isDefault(n),
+                             set: () => { if (n.isSink) Pipewire.preferredDefaultAudioSink = n; else Pipewire.preferredDefaultAudioSource = n } })
+        const out = Sound.output, inp = Sound.input
+        const rows = [
+            Object.assign(vol(out), { group: "Output", title: "Volume", disabled: !out }),
+            Object.assign(mute(out), { group: "Output", title: "Mute", disabled: !out }),
+        ]
+        Sound.outputs.forEach(n => rows.push(Object.assign(pick(n), { group: "Play through" })))
+        rows.push(
+            Object.assign(vol(inp), { group: "Input", title: "Microphone volume", disabled: !inp }),
+            Object.assign(mute(inp), { group: "Input", title: "Mute microphone", detail: "The mic mute key does this too", disabled: !inp }),
+        )
+        Sound.inputs.forEach(n => rows.push(Object.assign(pick(n), { group: "Record from" })))
+        // Each app playing now: its own volume
+        appStreams.forEach(n => rows.push(Object.assign(vol(n), { group: "Apps playing",
+            title: n.properties?.["application.name"] || n.description || n.name || "App",
+            detail: n.properties?.["media.name"] ?? "" })))
+        if (!appStreams.length) rows.push({ group: "Apps playing", kind: "info", title: "Nothing's playing", value: () => "" })
+        return rows
+    }
+
+    // ---- rows pages (Island, Display & Power, Sound): which row is picked, and the keys ----
     property int islandIndex: 0
     property int powerIndex: 0
-    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : [] }
-    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : 0 }
-    function setRowIndex(id, i) { if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i }
+    property int soundIndex: 0
+    onSoundRowsChanged: if (soundIndex >= soundRows.length) soundIndex = Math.max(0, soundRows.length - 1)
+    function rowsPage(id) { return id === "island" || id === "power" || id === "sound" }
+    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : id === "sound" ? soundRows : [] }
+    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "sound" ? soundIndex : 0 }
+    function setRowIndex(id, i) { if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i; else if (id === "sound") soundIndex = i }
     function rowGet(row) { return row.get ? row.get() : Config[row.key] }
     function rowSet(row, v) { if (row.disabled) return; if (row.set) row.set(v); else Config.set(row.key, v) }
     // A switch flips; a choice steps by d (wrapping when Enter steps past the end); a slider moves 5%
     function stepRow(row, d, wrap) {
         if (!row || row.disabled || row.kind === "info") return
+        if (row.kind === "pick") { rowSet(row, true); return }
         if (row.kind === "slider") { rowSet(row, Math.max(0, Math.min(1, rowGet(row) + d * 0.05))); return }
         if (!row.options) { rowSet(row, !rowGet(row)); return }
         const i = row.options.findIndex(o => o.value === rowGet(row))
