@@ -230,8 +230,9 @@ Item {
         property real bump: 1
         SequentialAnimation {
             id: bumpAnim
-            NumberAnimation { target: pill; property: "bump"; to: 1.06; duration: 90; easing.type: Easing.OutQuad }
-            NumberAnimation { target: pill; property: "bump"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 3 }
+            // Subtle: a slight swell and a soft settle, not a pop
+            NumberAnimation { target: pill; property: "bump"; to: 1.025; duration: 110; easing.type: Easing.OutQuad }
+            NumberAnimation { target: pill; property: "bump"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
         }
         function poke() { if (!IslandState.expanded && !root.dot) bumpAnim.restart() }
         Connections {
