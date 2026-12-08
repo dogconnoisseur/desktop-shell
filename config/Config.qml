@@ -34,6 +34,11 @@ Singleton {
     // The time as 14:05 rather than 2:05 PM (Settings, the Date & Time page)
     property alias clock24: island.clock24
     readonly property string timeFormat: clock24 ? "HH:mm" : "h:mm AP"
+    // The time's digits alone, for clocks that draw AM/PM themselves: "1:05", not "13:05". Qt's
+    // "h" is a 12-hour hour only in a format that also has AP, so format with it and drop it.
+    function clockDigits(d) {
+        return clock24 ? Qt.formatDateTime(d, "HH:mm") : Qt.formatDateTime(d, "h:mm AP").replace(/\s*[AP]M$/i, "")
+    }
     // Apps left out of the launcher (desktop entry ids; Settings, the Apps page)
     property alias hiddenApps: island.hiddenApps
 

@@ -10,7 +10,7 @@ Row {
     Label {
         id: digits
         anchors.verticalCenter: parent.verticalCenter
-        text: Qt.formatDateTime(parent.time, Config.clock24 ? "HH:mm" : "h:mm")
+        text: Config.clockDigits(parent.time)
     }
     Label {
         visible: !Config.clock24

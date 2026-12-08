@@ -136,7 +136,7 @@ Item {
             Label {
                 id: time
                 Layout.alignment: Qt.AlignHCenter
-                text: Qt.formatDateTime(clock.date, Config.clock24 ? "HH:mm" : "h:mm")
+                text: Config.clockDigits(clock.date)
                 font.pixelSize: 112
                 font.weight: Font.DemiBold
                 // Beside the time, not in its width: the time stays centred

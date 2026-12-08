@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Your projects that need a commit or a push, for the desktop gadget: each git repo in
+~/Documents/Projects (or the folder given), with its branch, how many files have changed, and
+how many commits aren't pushed. Local only: no fetch, so "to push" is against what git last knew
+of the remote.
+
+Prints a JSON list, most to do first: [{name, path, branch, changed, ahead, upstream}].
+"""
+import json, os, subprocess, sys
+
+root = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/Documents/Projects")
+out = []
+for name in sorted(os.listdir(root)):
+    path = os.path.join(root, name)
+    if not os.path.isdir(os.path.join(path, ".git")):
+        continue
+    try:
+        r = subprocess.run(["git", "-C", path, "status", "--porcelain=v2", "--branch"],
+                           capture_output=True, text=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        continue
+    if r.returncode != 0:
+        continue
+    branch, ahead, upstream, changed = "", 0, False, 0
+    for line in r.stdout.splitlines():
+        if line.startswith("# branch.head "):
+            branch = line.split(" ", 2)[2]
+        elif line.startswith("# branch.upstream "):
+            upstream = True
+        elif line.startswith("# branch.ab "):
+            ahead = int(line.split()[2].lstrip("+"))
+        elif not line.startswith("#"):
+            changed += 1
+    out.append({"name": name, "path": path, "branch": branch, "changed": changed, "ahead": ahead, "upstream": upstream})
+
+out.sort(key=lambda p: (-(p["changed"] + p["ahead"]), p["name"]))
+print(json.dumps(out))

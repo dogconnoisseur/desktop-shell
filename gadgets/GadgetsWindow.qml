@@ -3,12 +3,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.config
+import qs.services
 
 // Desktop gadgets, in the spirit of the Windows 7 desktop, island style: your GitHub
-// contributions and what to wear today, on the wallpaper under your windows. Drag them anywhere;
+// contributions, projects to commit or push, what to wear today and the daylight left. They show
+// on an empty workspace only: under windows they'd peek through as you switch workspaces. Drag them anywhere;
 // positions are kept in ~/.local/share/islet/gadgets.json.
 //
-// Windows usually cover them, so SUPER+G brings them to the front over dimmed windows, like
+// On a workspace with windows, SUPER+G brings them to the front over dimmed windows, like
 // Win+G did. SUPER+G again, Esc or a click outside sends them back.
 //   qs ipc -p <shell dir> call gadgets <toggle|front|back|show>
 // Cheap: they redraw only when their data changes (every 10 or 30 minutes), nothing runs at rest.
@@ -17,11 +19,22 @@ PanelWindow {
     screen: Quickshell.screens[0]
 
     property bool front: false
+    // The focused workspace has no windows: they're on the desktop. Gone at once when you leave
+    // or a window opens; on arriving they fade in once the switch has settled.
+    readonly property bool empty: !Hypr.isOccupied(Hypr.focusedId)
+    visible: raised || empty
+    onEmptyChanged: if (empty && !raised) { arrive.restart(); projects.refresh() }
+    SequentialAnimation {
+        id: arrive
+        ScriptAction { script: desk.opacity = 0 }
+        PauseAnimation { duration: 120 }
+        NumberAnimation { target: desk; property: "opacity"; to: 1; duration: Theme.motionMedium; easing.type: Theme.ease }
+    }
     // Which layer they're on. Lags `front` while fading, so they fade out above the windows
     // before dropping behind them.
     property bool raised: false
     onFrontChanged: {
-        if (front) { goBack.stop(); comeForward.restart() }
+        if (front) { arrive.stop(); goBack.stop(); comeForward.restart(); projects.refresh() }
         else { comeForward.stop(); goBack.restart() }
     }
     // In: hide, change layer, give the compositor a couple of frames to restack, then fade and
@@ -74,6 +87,8 @@ PanelWindow {
         Region { item: win.front ? backdrop : null }
         Region { item: github.visible ? github : null }
         Region { item: wear.visible ? wear : null }
+        Region { item: projects.visible ? projects : null }
+        Region { item: daylight.visible ? daylight : null }
     }
 
     // ---- saved positions, and which ones you closed ----
@@ -120,8 +135,10 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: win.front = false
 
-        // At first, a column down the right edge, like the old sidebar; drag them anywhere
+        // At first, two columns down the right edge, like the old sidebar; drag them anywhere
         GithubGadget { id: github; store: win; homeX: desk.width - width - 24; homeY: 64 }
         WearGadget { id: wear; store: win; homeX: desk.width - width - 24; homeY: 64 + github.height + 16 }
+        DaylightGadget { id: daylight; store: win; homeX: desk.width - width - 24; homeY: wear.y + wear.height + 16 }
+        ProjectsGadget { id: projects; store: win; homeX: github.x - width - 16; homeY: 64 }
     }
 }

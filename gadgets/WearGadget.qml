@@ -3,20 +3,20 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.config
+import qs.services
 import qs.components
 
-// What to wear: from the weather between now and about 9 hours on (wttr.in, no account; it finds
-// you by your connection), a suggestion and why, plus what to bring: an umbrella, boots, something
-// windproof, sunglasses, a layer for later. Every 30 minutes, a minute apart until the first works.
-// °F or °C follows your locale.
+// What to wear: from the weather between now and about 9 hours on (Weather, from wttr.in), a
+// suggestion and why, plus what to bring: an umbrella, boots, something windproof, sunglasses, a
+// layer for later. °F or °C follows your locale.
 Gadget {
     id: wear
     key: "wear"
     w: 236
     h: Math.max(48, col.implicitHeight)
 
-    readonly property bool imperial: Qt.locale().measurementSystem !== Locale.MetricSystem
-    readonly property string unit: imperial ? "F" : "C"
+    readonly property bool imperial: Weather.imperial
+    readonly property string unit: Weather.unit
     property var now: null        // { temp, feels, desc, code, night }
     property var hours: []        // the next ~9 hours: [{ hour, feels, rain, snow, wind, uv, night }]
 
@@ -27,7 +27,6 @@ Gadget {
         const h = hours.find(h => Number(h.rain) >= 40)
         return h ? { now: false, chance: Number(h.rain), hour: h.hour } : null
     }
-    property bool failed: false
 
     // ---- the suggestion ----
     function toC(t) { return imperial ? (t - 32) * 5 / 9 : t }
@@ -74,49 +73,32 @@ Gadget {
         return out
     }
 
-    function minutes(t) {        // "07:05 AM" → minutes after midnight
-        const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(t || "")
-        return m ? (Number(m[1]) % 12 + (m[3].toUpperCase() === "PM" ? 12 : 0)) * 60 + Number(m[2]) : -1
-    }
     // Short, as the schedule's hour ticks: "3p", "12a" (or "15", "00" on a 24-hour clock)
     function hourLabel(h) { return Config.clock24 ? String(h).padStart(2, "0") + ":00" : (h % 12 || 12) + (h < 12 ? "a" : "p") }
 
-    Process {
-        id: fetch
-        command: ["curl", "-sf", "--max-time", "20", "https://wttr.in/?format=j1"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const d = JSON.parse(text)
-                    const cur = d.current_condition[0], astro = d.weather[0].astronomy[0]
-                    const rise = wear.minutes(astro.sunrise), set = wear.minutes(astro.sunset)
-                    const isNight = mins => rise >= 0 && set >= 0 && (mins < rise || mins >= set)
-                    const t = new Date(), nowM = t.getHours() * 60 + t.getMinutes()
-                    wear.now = { temp: cur["temp_" + wear.unit], feels: cur["FeelsLike" + wear.unit],
-                                 desc: cur.weatherDesc[0].value.trim(), wind: cur.windspeedKmph, night: isNight(nowM),
-                                 // Rain, drizzle or showers now (wttr.in's codes), or any falling
-                                 raining: Number(cur.precipMM) > 0 || [176, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308,
-                                          311, 314, 353, 356, 359, 386, 389].includes(Number(cur.weatherCode)) }
-                    // The 3-hour slots in the next 9 hours (today, then tomorrow)
-                    const out = []
-                    d.weather.slice(0, 2).forEach((day, i) => day.hourly.forEach(hr => {
-                        const mins = Number(hr.time) / 100 * 60 + i * 1440
-                        if (mins > nowM && mins <= nowM + 540)
-                            out.push({ hour: Math.floor(mins % 1440 / 60), feels: hr["FeelsLike" + wear.unit],
-                                       rain: hr.chanceofrain, snow: hr.chanceofsnow, wind: hr.WindGustKmph,
-                                       uv: hr.uvIndex, night: isNight(mins % 1440) })
-                    }))
-                    wear.hours = out
-                    wear.failed = false
-                } catch (e) { wear.failed = true }
-            }
-        }
-        onExited: code => { if (code !== 0) wear.failed = true }
-    }
-    Timer {
-        interval: wear.now ? 1800000 : 60000
-        running: true; repeat: true; triggeredOnStart: true
-        onTriggered: if (!fetch.running) fetch.running = true
+    // Read from the shared forecast (Weather) whenever it changes
+    Connections { target: Weather; function onDataChanged() { wear.read(Weather.data) } }
+    Component.onCompleted: if (Weather.data) read(Weather.data)
+    function read(d) {
+        try {
+            const cur = d.current_condition[0]
+            const t = new Date(), nowM = t.getHours() * 60 + t.getMinutes()
+            now = { temp: cur["temp_" + unit], feels: cur["FeelsLike" + unit],
+                    desc: cur.weatherDesc[0].value.trim(), wind: cur.windspeedKmph, night: Weather.isNight(nowM),
+                    // Rain, drizzle or showers now (wttr.in's codes), or any falling
+                    raining: Number(cur.precipMM) > 0 || [176, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308,
+                             311, 314, 353, 356, 359, 386, 389].includes(Number(cur.weatherCode)) }
+            // The 3-hour slots in the next 9 hours (today, then tomorrow)
+            const out = []
+            d.weather.slice(0, 2).forEach((day, i) => day.hourly.forEach(hr => {
+                const mins = Number(hr.time) / 100 * 60 + i * 1440
+                if (mins > nowM && mins <= nowM + 540)
+                    out.push({ hour: Math.floor(mins % 1440 / 60), feels: hr["FeelsLike" + unit],
+                               rain: hr.chanceofrain, snow: hr.chanceofsnow, wind: hr.WindGustKmph,
+                               uv: hr.uvIndex, night: Weather.isNight(mins) })
+            }))
+            hours = out
+        } catch (e) { now = null }
     }
 
     ColumnLayout {
@@ -175,7 +157,7 @@ Gadget {
     Label {
         anchors.centerIn: parent
         visible: wear.outfit === null
-        text: wear.failed ? "Weather unavailable" : "Loading…"
+        text: Weather.failed ? "Weather unavailable" : "Loading…"
         color: Theme.fgDim
         font.pixelSize: Theme.fontLabel
     }
