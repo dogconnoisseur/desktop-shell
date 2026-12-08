@@ -46,6 +46,23 @@ Singleton {
     property alias idleLock: system.idleLock
     property alias idleSuspend: system.idleSuspend
 
+    // Keyboard, touchpad and pointer (written to ~/.config/hypr/islet-input.lua by scripts/input)
+    property alias kbLayout: system.kbLayout            // xkb layout, like "us"
+    property alias kbLayout2: system.kbLayout2          // a second one to switch to, or ""
+    property alias kbSwitch: system.kbSwitch            // xkb option that switches them
+    property alias kbCaps: system.kbCaps                // what Caps Lock does: "", "caps:escape", "ctrl:nocaps"
+    property alias repeatDelay: system.repeatDelay      // ms before a held key repeats
+    property alias repeatRate: system.repeatRate        // repeats a second
+    property alias tapToClick: system.tapToClick
+    property alias naturalScroll: system.naturalScroll
+    property alias typingDisablesTouchpad: system.typingDisablesTouchpad
+    property alias tapAndDrag: system.tapAndDrag
+    property alias clickFingers: system.clickFingers    // right click with two fingers (else: the corner)
+    property alias touchpadScroll: system.touchpadScroll
+    property alias pointerSpeed: system.pointerSpeed    // -1 to 1
+    property alias pointerAccel: system.pointerAccel
+    property alias trackpointSpeed: system.trackpointSpeed
+
     function set(key, value) {
         if (key in system) system[key] = value
         else island[key] = value
@@ -101,6 +118,22 @@ Singleton {
             property int idleScreenOff: 0
             property int idleLock: 1800
             property int idleSuspend: 3600
+            // Hyprland's own defaults, and this computer's natural_scroll = false
+            property string kbLayout: "us"
+            property string kbLayout2: ""
+            property string kbSwitch: "grp:alt_shift_toggle"
+            property string kbCaps: ""
+            property int repeatDelay: 600
+            property int repeatRate: 25
+            property bool tapToClick: true
+            property bool naturalScroll: false
+            property bool typingDisablesTouchpad: true
+            property bool tapAndDrag: true
+            property bool clickFingers: false
+            property real touchpadScroll: 1
+            property real pointerSpeed: 0
+            property bool pointerAccel: true
+            property real trackpointSpeed: 0
         }
     }
 

@@ -10,7 +10,7 @@ import qs.config
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
-//   Languages   coding languages: what's installed and its version; install more.
+//   Languages   coding languages, tools and AI assistants installed, and their versions.
 //   Apps        default apps (browser, files, images…), and each app: open, hide, uninstall.
 //   Wi-Fi & Bluetooth  networks (connect, forget, type a password) and devices (pair, connect, forget).
 //   Date & Time  12 or 24-hour clock, time zone, syncing.   Storage  disks, and cleaning up.
@@ -58,6 +58,7 @@ Singleton {
         { id: "power", name: "Display & Power", icon: "laptop", section: "System" },
         { id: "network", name: "Wi-Fi & Bluetooth", icon: "wifi4", section: "System" },
         { id: "sound", name: "Sound", icon: "speaker", section: "System" },
+        { id: "input", name: "Keyboard & Touchpad", icon: "mouse", section: "System" },
         { id: "datetime", name: "Date & Time", icon: "clock", section: "System" },
         { id: "storage", name: "Storage", icon: "storage", section: "System" },
         { id: "apps", name: "Apps", icon: "app", section: "Software" },
@@ -361,6 +362,9 @@ Singleton {
         add("Wi-Fi & Bluetooth", "Networks and devices", "wifi4", "network", "wifi wi-fi wireless network internet bluetooth headphones pair devices", () => { networkIndex = 0 })
         add("Wi-Fi", "On or off, and the networks nearby", "wifi4", "network", "wifi wireless network internet", () => { networkIndex = 0 })
         add("Bluetooth", "On or off, and your devices", "bt", "network", "bluetooth pair devices headphones", () => { networkIndex = Math.max(0, networkRows.findIndex(r => r.group === "Bluetooth")) })
+        // Keyboard & Touchpad
+        add("Keyboard & Touchpad", "Layout, key repeat, tap to click, scrolling, pointer speed", "mouse", "input", "keyboard touchpad trackpad mouse pointer layout input", () => { inputIndex = 0 })
+        inputRows.forEach((row, i) => add(row.title, row.detail || row.group, "mouse", "input", "input " + row.group, () => { inputIndex = i }))
         // Date & Time, Storage
         add("Date & Time", "Clock format, time zone, syncing", "clock", "datetime", "date time clock 24 hour timezone zone sync ntp", () => { datetimeIndex = 0 })
         add("24-hour clock", "Date & Time", "clock", "datetime", "clock time format 24 hour military", () => { datetimeIndex = 1 })
@@ -377,7 +381,7 @@ Singleton {
             row.group === "Default apps" ? "Which app opens them" : row.detail, "app", "apps", "apps " + row.group, () => { appsIndex = i }))
         // Languages
         add("Languages", "Coding languages and their versions", "code", "langs", "languages coding programming compilers toolchains versions develop", () => { langsIndex = 0 })
-        langsRows.forEach((row, i) => add(row.title, row.group === "Installed" ? "Installed" : "Not installed", "code", "langs", "language coding " + row.group, () => { langsIndex = i }))
+        langsRows.forEach((row, i) => add(row.title, row.group, "code", "langs", "language coding tool ai " + row.group, () => { langsIndex = i }))
         // Shortcuts: each one; opening it scrolls to it and lights it up
         add("Shortcuts", "Every key binding", "keyboard", "shortcuts", "keys keyboard bindings hotkeys cheat sheet", () => {})
         Shortcuts.groups.forEach(g => g.items.forEach(it => add(it.text, it.keys.join(" + ") + "  ·  " + g.title, "keyboard", "shortcuts",
@@ -727,6 +731,50 @@ Singleton {
         return rows
     }
 
+    // ---- Keyboard & Touchpad: Config (system.json), written for Hyprland by scripts/input ----
+    readonly property var keyboardLayouts: [["us", "English (US)"], ["gb", "English (UK)"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["it", "Italian"], ["pt", "Portuguese"], ["br", "Portuguese (Brazil)"], ["nl", "Dutch"], ["se", "Swedish"], ["no", "Norwegian"], ["dk", "Danish"], ["fi", "Finnish"], ["pl", "Polish"], ["cz", "Czech"], ["tr", "Turkish"], ["ru", "Russian"], ["ua", "Ukrainian"], ["gr", "Greek"], ["ara", "Arabic"], ["il", "Hebrew"], ["in", "Hindi"], ["jp", "Japanese"], ["kr", "Korean"], ["cn", "Chinese"]]
+    readonly property bool hasTrackpoint: true          // this ThinkPad; scripts/input checks before using it
+    readonly property var inputRows: {
+        const ms = v => ({ value: v, label: v + " ms" })
+        const lays = keyboardLayouts.map(([value, label]) => ({ value, label }))
+        // A speed from -1 to 1, as a slider's 0 to 1
+        const speed = key => ({ kind: "slider", get: () => (Config[key] + 1) / 2, set: v => Config.set(key, Math.round((v * 2 - 1) * 20) / 20) })
+        const rows = [
+            { group: "Keyboard", key: "kbLayout", title: "Layout", cycle: true, options: lays },
+            { group: "Keyboard", key: "kbLayout2", title: "Second layout", detail: Config.kbLayout2 ? "Switch with the keys below" : "One to switch to, for typing in another language",
+              cycle: true, options: [{ value: "", label: "None" }].concat(lays.filter(l => l.value !== Config.kbLayout)) },
+        ]
+        if (Config.kbLayout2)
+            rows.push({ group: "Keyboard", key: "kbSwitch", title: "Switch layouts with", options: [
+                { value: "grp:alt_shift_toggle", label: "Alt+Shift" }, { value: "grp:win_space_toggle", label: "Super+Space" },
+                { value: "grp:ctrl_shift_toggle", label: "Ctrl+Shift" }, { value: "grp:caps_toggle", label: "Caps Lock" }] })
+        rows.push(
+            { group: "Keyboard", key: "kbCaps", title: "Caps Lock", detail: "Escape is handy in Neovim", options: [
+                { value: "", label: "Caps Lock" }, { value: "caps:escape", label: "Escape" }, { value: "ctrl:nocaps", label: "Ctrl" }] },
+            { group: "Keyboard", key: "repeatDelay", title: "Repeat after", detail: "How long you hold a key before it repeats", options: [200, 300, 450, 600].map(ms) },
+            { group: "Keyboard", key: "repeatRate", title: "Repeat speed", options: [[20, "Slow"], [25, "Normal"], [35, "Fast"], [50, "Fastest"]].map(([value, label]) => ({ value, label })) },
+            { group: "Keyboard", kind: "entry", id: "try", title: "Try it", detail: "Hold a key down here", submit: t => {}, cancel: () => {}, noFocus: true },
+            { group: "Touchpad", key: "tapToClick", title: "Tap to click" },
+            { group: "Touchpad", key: "naturalScroll", title: "Natural scrolling", detail: "Content follows your fingers, like on a phone" },
+            { group: "Touchpad", key: "typingDisablesTouchpad", title: "Ignore it while typing", detail: "No stray clicks from your palm" },
+            { group: "Touchpad", key: "tapAndDrag", title: "Tap and drag", detail: "Tap, then hold and move, to drag" },
+            { group: "Touchpad", key: "clickFingers", title: "Right click", options: [{ value: false, label: "Bottom-right corner" }, { value: true, label: "Two fingers" }] },
+            { group: "Touchpad", key: "touchpadScroll", title: "Scroll speed", options: [[0.5, "Slow"], [0.75, "Calm"], [1, "Normal"], [1.5, "Fast"]].map(([value, label]) => ({ value, label })) },
+            Object.assign(speed("pointerSpeed"), { group: "Pointer", title: "Pointer speed", detail: "The touchpad and any mouse" }),
+            { group: "Pointer", key: "pointerAccel", title: "Acceleration", detail: "Faster moves go further. Off: the same distance at any speed" },
+        )
+        if (hasTrackpoint) rows.push(Object.assign(speed("trackpointSpeed"), { group: "Pointer", title: "TrackPoint speed", detail: "The red nub" }))
+        rows.push({ group: "Pointer", kind: "buttons", id: "input-reset", title: "Back to the defaults", detail: "Every setting on this page", dim: true,
+            buttons: () => [{ label: "Reset", confirm: true, run: () => root.resetInput() }] })
+        return rows
+    }
+    function resetInput() {
+        const d = { kbLayout: "us", kbLayout2: "", kbSwitch: "grp:alt_shift_toggle", kbCaps: "", repeatDelay: 600, repeatRate: 25,
+                    tapToClick: true, naturalScroll: false, typingDisablesTouchpad: true, tapAndDrag: true, clickFingers: false,
+                    touchpadScroll: 1, pointerSpeed: 0, pointerAccel: true, trackpointSpeed: 0 }
+        for (const k in d) Config.set(k, d[k])
+    }
+
     // ---- Languages: coding languages and toolchains, their versions (scripts/langs) ----
     property var langs: []
     Process {
@@ -737,21 +785,18 @@ Singleton {
     }
     readonly property var langGlyphs: ({ python: "langPython", node: "langNode", typescript: "langTs", deno: "langTs", bun: "langNode",
         go: "langGo", rust: "langRust", c: "langC", clang: "langCpp", java: "langJava", kotlin: "langKotlin", lua: "langLua",
-        luajit: "langLua", ruby: "langRuby", php: "langPhp", haskell: "langHaskell", dotnet: "langCsharp", r: "langR", bash: "langBash" })
+        luajit: "langLua", ruby: "langRuby", php: "langPhp", haskell: "langHaskell", dotnet: "langCsharp", r: "langR", bash: "langBash",
+        git: "git", gh: "github", love: "heart", make: "hammer", cmake: "hammer", docker: "docker",
+        claude: "sparkle", ollama: "robot", codex: "robot", gemini: "sparkle", aider: "robot", opencode: "robot", crush: "robot", llm: "robot", goose: "robot" })
     readonly property var langsRows: {
         const glyph = l => Theme.icons[langGlyphs[l.id]] ?? Theme.icons.code
-        const have = langs.filter(l => l.installed), not = langs.filter(l => !l.installed)
-        const rows = have.map(l => ({ group: "Installed", kind: "info", title: l.name, glyph: glyph(l),
-            detail: [l.manager, l.path].filter(x => x).join("  ·  "), value: () => l.version }))
-        if (!langs.length) rows.push({ group: "Installed", kind: "info", title: "Looking…", value: () => "" })
-        not.forEach(l => rows.push({ group: "More you can install", kind: "buttons", id: "lang-" + l.id, title: l.name,
-            glyph: glyph(l), dim: true, detail: "sudo pacman -S " + l.pkg,
-            buttons: () => [{ label: "Install", confirm: true, run: () => root.installLang(l) }] }))
+        const groups = { lang: "Languages", tool: "Tools", ai: "AI" }
+        const rows = []
+        for (const kind of ["lang", "tool", "ai"])
+            langs.filter(l => l.installed && (l.kind ?? "lang") === kind).forEach(l => rows.push({ group: groups[kind], kind: "info", title: l.name,
+                glyph: glyph(l), detail: [l.manager, l.path].filter(x => x).join("  ·  "), value: () => l.version }))
+        if (!langs.length) rows.push({ group: "Languages", kind: "info", title: "Looking…", value: () => "" })
         return rows
-    }
-    function installLang(l) {
-        Quickshell.execDetached(["alacritty", "--title", "Install " + l.name, "-e", "bash", "-c",
-            "sudo pacman -S --needed " + l.pkg + "; echo; read -n1 -s -p 'Press any key to close'"])
     }
 
     // ---- rows pages (Island, Display & Power, Sound, Apps, Languages): which row is picked, and the keys ----
@@ -764,25 +809,27 @@ Singleton {
     property int datetimeIndex: 0
     onDatetimeIndexChanged: { rowButton = 0; armed = "" }
     property int storageIndex: 0
+    property int inputIndex: 0
+    onInputIndexChanged: { rowButton = 0; armed = "" }
     onStorageIndexChanged: { rowButton = 0; armed = "" }
     property bool typing: false             // in a row's text field (a Wi-Fi password)
     onNetworkIndexChanged: { rowButton = 0; armed = "" }
     onNetworkRowsChanged: if (networkIndex >= networkRows.length) networkIndex = Math.max(0, networkRows.length - 1)
     onLangsIndexChanged: { rowButton = 0; armed = "" }
     onSoundRowsChanged: if (soundIndex >= soundRows.length) soundIndex = Math.max(0, soundRows.length - 1)
-    function rowsPage(id) { return ["island", "power", "network", "sound", "datetime", "storage", "apps", "langs"].includes(id) }
+    function rowsPage(id) { return ["island", "power", "network", "sound", "input", "datetime", "storage", "apps", "langs"].includes(id) }
     function rowsOf(id) {
         return id === "island" ? islandRows : id === "power" ? powerRows : id === "network" ? networkRows : id === "sound" ? soundRows
-             : id === "apps" ? appsRows : id === "langs" ? langsRows : id === "datetime" ? datetimeRows : id === "storage" ? storageRows : []
+             : id === "apps" ? appsRows : id === "langs" ? langsRows : id === "datetime" ? datetimeRows : id === "storage" ? storageRows : id === "input" ? inputRows : []
     }
     function rowIndex(id) {
         return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "network" ? networkIndex : id === "sound" ? soundIndex
-             : id === "apps" ? appsIndex : id === "langs" ? langsIndex : id === "datetime" ? datetimeIndex : id === "storage" ? storageIndex : 0
+             : id === "apps" ? appsIndex : id === "langs" ? langsIndex : id === "datetime" ? datetimeIndex : id === "storage" ? storageIndex : id === "input" ? inputIndex : 0
     }
     function setRowIndex(id, i) {
         if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i
         else if (id === "sound") soundIndex = i; else if (id === "apps") appsIndex = i; else if (id === "langs") langsIndex = i; else if (id === "network") networkIndex = i
-        else if (id === "datetime") datetimeIndex = i; else if (id === "storage") storageIndex = i
+        else if (id === "datetime") datetimeIndex = i; else if (id === "storage") storageIndex = i; else if (id === "input") inputIndex = i
     }
     function rowGet(row) { return row.get ? row.get() : Config[row.key] }
     function rowSet(row, v) { if (row.disabled) return; if (row.set) row.set(v); else Config.set(row.key, v) }

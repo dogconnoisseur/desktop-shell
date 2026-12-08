@@ -15,6 +15,12 @@ ISLET_COLORS = okColors and type(colors) == "table" and colors or {}
 -- read after hyprland.lua's own monitor rule so it wins.
 pcall(dofile, os.getenv("HOME") .. "/.config/hypr/islet-display.lua")
 
+-- Keyboard, touchpad and pointer, when set in Settings (Keyboard & Touchpad): written by
+-- scripts/input. Read once the whole config has loaded, so it comes after hyprland.lua's input.
+local function inputSettings() pcall(dofile, os.getenv("HOME") .. "/.config/hypr/islet-input.lua") end
+hl.on("config.reloaded", inputSettings)
+hl.on("hyprland.start", inputSettings)
+
 -- Start once per session (not on every config reload).
 hl.on("hyprland.start", function()
 	hl.exec_cmd(launch)

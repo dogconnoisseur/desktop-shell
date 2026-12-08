@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Keyboard, touchpad and pointer settings from Settings (the Keyboard & Touchpad page):
+writes ~/.config/hypr/islet-input.lua from ~/.local/share/islet/system.json, and applies it now.
+hypr/shell.lua reads that file again whenever Hyprland loads its config, after hyprland.lua's
+own input section, so these win.
+"""
+import json
+import os
+import subprocess
+
+HOME = os.path.expanduser("~")
+SYSTEM = os.path.join(HOME, ".local/share/islet/system.json")
+OUT = os.path.join(HOME, ".config/hypr/islet-input.lua")
+
+
+def lua(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return f"{v:g}"
+    return json.dumps(str(v))
+
+
+def main():
+    try:
+        s = json.load(open(SYSTEM))
+    except (OSError, ValueError):
+        s = {}
+    g = s.get
+    layouts = [l for l in (g("kbLayout", "us"), g("kbLayout2", "")) if l]
+    options = [o for o in (g("kbSwitch", "grp:alt_shift_toggle") if len(layouts) > 1 else "", g("kbCaps", "")) if o]
+    inp = {
+        "kb_layout": ",".join(layouts) or "us",
+        "kb_options": ",".join(options),
+        "repeat_delay": int(g("repeatDelay", 600)),
+        "repeat_rate": int(g("repeatRate", 25)),
+        "sensitivity": max(-1.0, min(1.0, float(g("pointerSpeed", 0)))),
+        "accel_profile": "adaptive" if g("pointerAccel", True) else "flat",   # libinput's default is adaptive
+    }
+    pad = {
+        "tap_to_click": bool(g("tapToClick", True)),
+        "natural_scroll": bool(g("naturalScroll", False)),
+        "disable_while_typing": bool(g("typingDisablesTouchpad", True)),
+        "tap_and_drag": bool(g("tapAndDrag", True)),
+        "clickfinger_behavior": bool(g("clickFingers", False)),
+        "scroll_factor": float(g("touchpadScroll", 1)),
+    }
+    body = ",\n".join(f"\t\t{k} = {lua(v)}" for k, v in inp.items())
+    body += ",\n\t\ttouchpad = {\n" + ",\n".join(f"\t\t\t{k} = {lua(v)}" for k, v in pad.items()) + ",\n\t\t},"
+    text = ("-- Written by islet/scripts/input from ~/.local/share/islet/system.json (Settings, Keyboard &\n"
+            "-- Touchpad page): change it there. Read by islet/hypr/shell.lua after hyprland.lua's input.\n"
+            "hl.config({\n\tinput = {\n" + body + "\n\t},\n})\n")
+    tp = float(g("trackpointSpeed", 0))
+    text += f'hl.device({{ name = "elan-trackpoint", sensitivity = {max(-1.0, min(1.0, tp)):g} }})\n' \
+        if any(d.get("name") == "elan-trackpoint" for d in devices()) else ""
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    tmp = OUT + ".islet-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, OUT)
+    subprocess.run(["hyprctl", "eval", f"dofile({json.dumps(OUT)})"], stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=5)
+
+
+def devices():
+    try:
+        out = subprocess.run(["hyprctl", "devices", "-j"], capture_output=True, text=True, timeout=5).stdout
+        return json.loads(out).get("mice", [])
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+
+
+if __name__ == "__main__":
+    main()

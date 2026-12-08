@@ -482,6 +482,17 @@ LazyLoader {
                         Layout.fillHeight: true
                     }
 
+                    // ---- Keyboard & Touchpad ----
+                    OptionsPage {
+                        pageId: "input"
+                        title: "Keyboard & Touchpad"
+                        description: "Your layout and how keys repeat; how the touchpad clicks and scrolls; how fast the pointer goes"
+                        visible: Settings.pageId === "input" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
                     // ---- Date & Time ----
                     OptionsPage {
                         pageId: "datetime"
@@ -530,7 +541,7 @@ LazyLoader {
                     OptionsPage {
                         pageId: "langs"
                         title: "Languages"
-                        description: "The coding languages on this computer, their versions and where they are, and more you can install"
+                        description: "The coding languages, tools and AI assistants on this computer, their versions and where they are"
                         visible: Settings.pageId === "langs" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true

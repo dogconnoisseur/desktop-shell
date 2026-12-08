@@ -41,6 +41,7 @@ Flickable {
         function onNetworkIndexChanged() { if (page.pageId === "network") page.reveal(page.rowItems[page.current]) }
         function onDatetimeIndexChanged() { if (page.pageId === "datetime") page.reveal(page.rowItems[page.current]) }
         function onStorageIndexChanged() { if (page.pageId === "storage") page.reveal(page.rowItems[page.current]) }
+        function onInputIndexChanged() { if (page.pageId === "input") page.reveal(page.rowItems[page.current]) }
     }
 
     // The rows by group, keeping each row's place in the whole list (the keyboard's index)
@@ -235,14 +236,15 @@ Flickable {
                                             font.family: Theme.font
                                             font.pixelSize: Theme.fontSize
                                             clip: true
-                                            Component.onCompleted: if (row.kind === "entry") { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
+                                            // Typed into at once (a password asked for), unless it's one to click into (noFocus)
+                                            Component.onCompleted: if (row.kind === "entry" && !row.spec.noFocus) { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
                                             Component.onDestruction: if (activeFocus) Settings.typing = false
                                             onAccepted: { const t = text; text = ""; Settings.typing = false; row.spec.submit(t) }
                                             Keys.onEscapePressed: e => { text = ""; Settings.typing = false; row.spec.cancel(); e.accepted = true }
                                             Label {
                                                 visible: !field.text
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: "Type it, then Enter"
+                                                text: row.spec.noFocus ? "Click, then type" : "Type it, then Enter"
                                                 color: Theme.fgDim
                                                 font.pixelSize: Theme.fontSizeSmall + 1
                                             }

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Coding languages and toolchains on this computer, for Settings' Languages page.
+"""Coding languages, developer tools and AI assistants on this computer, for Settings'
+Languages page.
 
-  langs    JSON list: each language, whether it's installed, its version, where it is, its
-           package manager's version, and the Arch package that installs it
+  langs    JSON list: each one's kind (lang, tool or ai), whether it's installed, its version,
+           where it is, its package manager's version (or, for Ollama, its models), and the Arch
+           package that installs it ("" when it doesn't come from pacman)
 
 Every version command runs at once (some, like Java's, take a moment), each with a time limit.
 """
@@ -39,6 +41,27 @@ LANGS = [
     ("dart", "Dart", "dart", ["--version"], "dart", None),
     ("bash", "Bash", "bash", ["--version"], "bash", None),
 ]
+# Tools and AI: the same fields. Missing AI assistants aren't listed (only pacman ones could be
+# installed from here, and there are too many to offer)
+TOOLS = [
+    ("git", "Git", "git", ["--version"], "git", None),
+    ("gh", "GitHub CLI", "gh", ["--version"], "github-cli", None),
+    ("love", "LÖVE", "love", ["--version"], "love", None),
+    ("make", "Make", "make", ["--version"], "make", None),
+    ("cmake", "CMake", "cmake", ["--version"], "cmake", None),
+    ("docker", "Docker", "docker", ["--version"], "docker", None),
+]
+AI = [
+    ("claude", "Claude Code", "claude", ["--version"], "", None),
+    ("ollama", "Ollama", "ollama", ["--version"], "ollama", None),
+    ("codex", "Codex CLI", "codex", ["--version"], "", None),
+    ("gemini", "Gemini CLI", "gemini", ["--version"], "", None),
+    ("aider", "Aider", "aider", ["--version"], "", None),
+    ("opencode", "opencode", "opencode", ["--version"], "", None),
+    ("crush", "Crush", "crush", ["--version"], "", None),
+    ("llm", "LLM", "llm", ["--version"], "", None),
+    ("goose", "Goose", "goose", ["--version"], "", None),
+]
 VERSION = re.compile(r"\d+\.\d+(?:\.\d+)?(?:[-+._a-z0-9]*)?")
 
 
@@ -60,11 +83,15 @@ def version(cmd, args):
     return (m.group(0).rstrip("-+._") if m else ""), path
 
 
-def one(lang):
-    id_, name, cmd, args, pkg, manager = lang
+def one(entry):
+    kind, (id_, name, cmd, args, pkg, manager) = entry
     v, path = version(cmd, args)
-    item = {"id": id_, "name": name, "installed": path is not None, "version": v or "",
+    item = {"id": id_, "kind": kind, "name": name, "installed": path is not None, "version": v or "",
             "path": path or "", "pkg": pkg, "manager": ""}
+    if path and id_ == "ollama":
+        models = [l for l in subprocess.run([path, "list"], capture_output=True, text=True, timeout=8,
+                                            stdin=subprocess.DEVNULL).stdout.splitlines()[1:] if l.strip()]
+        item["manager"] = f"{len(models)} model" + ("" if len(models) == 1 else "s")
     if path and manager:
         mv, mpath = version(*manager)
         if mpath:
@@ -74,7 +101,9 @@ def one(lang):
 
 def main():
     with ThreadPoolExecutor(max_workers=12) as pool:
-        print(json.dumps(list(pool.map(one, LANGS))))
+        entries = [("lang", l) for l in LANGS] + [("tool", t) for t in TOOLS] + [("ai", a) for a in AI]
+        items = [i for i in pool.map(one, entries) if i["installed"] or i["kind"] != "ai"]
+        print(json.dumps(items))
 
 
 if __name__ == "__main__":

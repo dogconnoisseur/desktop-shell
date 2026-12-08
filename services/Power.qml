@@ -81,6 +81,22 @@ Singleton {
         function onIdleLockChanged() { idleApply.restart() }
         function onIdleSuspendChanged() { idleApply.restart() }
         function onScaleChanged() { scaleApply.restart() }
+        // Keyboard & Touchpad
+        function onKbLayoutChanged() { inputApply.restart() }
+        function onKbLayout2Changed() { inputApply.restart() }
+        function onKbSwitchChanged() { inputApply.restart() }
+        function onKbCapsChanged() { inputApply.restart() }
+        function onRepeatDelayChanged() { inputApply.restart() }
+        function onRepeatRateChanged() { inputApply.restart() }
+        function onTapToClickChanged() { inputApply.restart() }
+        function onNaturalScrollChanged() { inputApply.restart() }
+        function onTypingDisablesTouchpadChanged() { inputApply.restart() }
+        function onTapAndDragChanged() { inputApply.restart() }
+        function onClickFingersChanged() { inputApply.restart() }
+        function onTouchpadScrollChanged() { inputApply.restart() }
+        function onPointerSpeedChanged() { inputApply.restart() }
+        function onPointerAccelChanged() { inputApply.restart() }
+        function onTrackpointSpeedChanged() { inputApply.restart() }
     }
 
     // ---- applying: a moment after the last change, so stepping through choices runs it once ----
@@ -88,6 +104,11 @@ Singleton {
         id: idleApply
         interval: 600
         onTriggered: Quickshell.execDetached([root.script, "idle"])
+    }
+    Timer {
+        id: inputApply
+        interval: 400
+        onTriggered: Quickshell.execDetached([Quickshell.shellDir + "/scripts/input"])
     }
     Timer {
         id: scaleApply
