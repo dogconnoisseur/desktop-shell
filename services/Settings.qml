@@ -72,6 +72,22 @@ Singleton {
     onPageIdChanged: { zonePicking = false; if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true;
         if (pageId === "datetime") timeInfo.running = true; if (pageId === "storage") loadStorage(); editingName = false; armed = "" }
 
+    // Read everything once in the background shortly after the shell starts, so the first open
+    // shows every page filled in rather than empty sections that load in. Opening and visiting
+    // a page still read them again, so nothing goes stale. (A few seconds in: not during login.)
+    Timer {
+        interval: 5000
+        running: true
+        onTriggered: {
+            root.refresh()
+            aboutInfo.running = true
+            root.loadApps()
+            langList.running = true
+            root.loadStorage()
+            timeInfo.running = true
+        }
+    }
+
     function refresh() {
         loadProfile()
         themeList.running = true

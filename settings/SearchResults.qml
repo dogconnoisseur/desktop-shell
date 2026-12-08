@@ -22,7 +22,7 @@ ListView {
     rightMargin: compact ? 10 : 18
     spacing: 2
 
-    header: Label {
+    header: UiLabel {
         width: list.width - list.leftMargin - list.rightMargin
         height: 34
         leftPadding: 8
@@ -33,7 +33,7 @@ ListView {
     }
 
     // Nothing found
-    Label {
+    UiLabel {
         anchors.centerIn: parent
         visible: !Settings.results.length
         text: "Nothing matches “" + Settings.query + "”"
@@ -74,12 +74,12 @@ ListView {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 1
-                Label {
+                UiLabel {
                     text: row.modelData.title
                     font.weight: Font.DemiBold
                     Layout.fillWidth: true
                 }
-                Label {
+                UiLabel {
                     visible: !!row.modelData.detail
                     text: row.modelData.detail
                     color: Theme.fgDim
@@ -87,7 +87,7 @@ ListView {
                     Layout.fillWidth: true
                 }
             }
-            Label {
+            UiLabel {
                 visible: !list.compact
                 text: Settings.pages.find(p => p.id === row.modelData.page)?.name ?? ""
                 color: Theme.fgDim

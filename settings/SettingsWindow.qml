@@ -127,7 +127,7 @@ LazyLoader {
                                 size: 20
                                 color: Theme.accentLight
                             }
-                            Label {
+                            UiLabel {
                                 visible: !win.compact
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "Settings"
@@ -160,8 +160,8 @@ LazyLoader {
                             TextInput {
                                 id: search
                                 anchors { left: searchIcon.right; leftMargin: 8; right: clearSearch.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSize
+                                font.family: Theme.uiFont
+                                font.pixelSize: Theme.fontSize + Theme.uiFontBump
                                 color: Theme.fg
                                 selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
                                 clip: true
@@ -229,7 +229,7 @@ LazyLoader {
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 12
-                        Label {
+                        UiLabel {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !!Settings.busy
                             text: "Applying…"
@@ -268,8 +268,10 @@ LazyLoader {
                     // its own, or the pages beside it would be pushed past the window's bottom
                     Flickable {
                         id: sideFlick
-                        Layout.preferredWidth: win.compact ? 36 : 170
-                        Layout.maximumWidth: win.compact ? 36 : 170
+                        // Wider by the scroll bar's lane while it shows, so the names keep their room
+                        readonly property int lane: sideThumb.visible ? 10 : 0
+                        Layout.preferredWidth: (win.compact ? 36 : 170) + lane
+                        Layout.maximumWidth: (win.compact ? 36 : 170) + lane
                         Layout.fillWidth: false
                         Layout.fillHeight: true
                         Layout.minimumHeight: 0
@@ -280,6 +282,8 @@ LazyLoader {
                         interactive: contentHeight > height + 1
                         boundsBehavior: Flickable.StopAtBounds
                         clip: true
+                        // In a lane of its own beside the pages (`side` narrows for it), not over their highlight
+                        ScrollThumb { id: sideThumb; flick: sideFlick }
                         // Keep the page that's picked in view
                         Connections {
                             target: Settings
@@ -294,7 +298,7 @@ LazyLoader {
                         }
                     ColumnLayout {
                         id: side
-                        width: sideFlick.width
+                        width: sideFlick.width - sideFlick.lane
                         height: Math.max(implicitHeight, sideFlick.height)
                         spacing: 4
 
@@ -321,7 +325,7 @@ LazyLoader {
                                     visible: parent.startsSection && !win.compact
                                     anchors { bottom: parent.top; bottomMargin: 6; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
                                     height: sectionName.implicitHeight
-                                    Label {
+                                    UiLabel {
                                         id: sectionName
                                         anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
                                         text: parent.parent.modelData.section ?? ""
@@ -363,12 +367,12 @@ LazyLoader {
                                         visible: isProfile && !win.compact
                                         Layout.fillWidth: true
                                         spacing: 0
-                                        Label {
+                                        UiLabel {
                                             text: Settings.shownName
                                             font.weight: Font.DemiBold
                                             Layout.fillWidth: true
                                         }
-                                        Label {
+                                        UiLabel {
                                             text: "Profile"
                                             color: Theme.fgDim
                                             font.pixelSize: Theme.fontSizeSmall
@@ -383,7 +387,7 @@ LazyLoader {
                                         Layout.fillWidth: win.compact
                                         horizontalAlignment: Text.AlignHCenter
                                     }
-                                    Label {
+                                    UiLabel {
                                         visible: !win.compact && !isProfile
                                         text: modelData.name
                                         font.weight: active ? Font.DemiBold : Font.Normal
@@ -410,7 +414,7 @@ LazyLoader {
                         }
                         Item { Layout.fillHeight: true }
                         // The keys, when there's room for them under the pages
-                        Label {
+                        UiLabel {
                             id: hints
                             visible: !win.compact && sideFlick.height - pagesCol.implicitHeight > implicitHeight + 20
                             text: Settings.inList ? "j/k  pages\nl/Enter  open\nEsc  close"
@@ -592,7 +596,7 @@ LazyLoader {
                             width: page.width - pad * 2
                             spacing: 6
 
-                            Label {
+                            UiLabel {
                                 text: "Appearance"
                                 font.pixelSize: Theme.fontSizeLarge + 2
                                 font.weight: Font.DemiBold
@@ -600,12 +604,12 @@ LazyLoader {
                             }
 
                             // Theme
-                            Label {
+                            UiLabel {
                                 text: "Theme"
                                 color: Theme.accentLight
                                 font.weight: Font.Bold
                             }
-                            Label {
+                            UiLabel {
                                 text: "One accent for the shell, Alacritty, Neovim, Zellij, Starship, eza, Yazi, fastfetch and the window border"
                                 color: Theme.fgDim
                                 font.pixelSize: Theme.fontSizeSmall + 1
@@ -648,13 +652,13 @@ LazyLoader {
                             }
 
                             // Wallpaper
-                            Label {
+                            UiLabel {
                                 text: "Wallpaper"
                                 color: Theme.accentLight
                                 font.weight: Font.Bold
                                 Layout.topMargin: 26
                             }
-                            Label {
+                            UiLabel {
                                 text: Settings.wallpapers.length ? "Pictures in ~/Pictures" : "No pictures in ~/Pictures yet: put PNG or JPEG images there"
                                 color: Theme.fgDim
                                 font.pixelSize: Theme.fontSizeSmall + 1

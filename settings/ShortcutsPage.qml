@@ -42,12 +42,12 @@ Flickable {
         width: page.width - pad * 2
         spacing: 6
 
-        Label {
+        UiLabel {
             text: "Shortcuts"
             font.pixelSize: Theme.fontSizeLarge + 2
             font.weight: Font.DemiBold
         }
-        Label {
+        UiLabel {
             text: "Every key binding. SUPER + / shows them over everything too"
             color: Theme.fgDim
             font.pixelSize: Theme.fontSizeSmall + 1
@@ -65,7 +65,7 @@ Flickable {
                 Layout.topMargin: 14
                 spacing: 8
 
-                Label {
+                UiLabel {
                     text: group.modelData.title
                     color: Theme.accentLight
                     font.weight: Font.Bold
@@ -106,7 +106,7 @@ Flickable {
                                     height: 1
                                     color: Qt.rgba(1, 1, 1, 0.06)
                                 }
-                                Label {
+                                UiLabel {
                                     id: what
                                     anchors { left: parent.left; leftMargin: 14; right: caps.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                                     text: row.modelData.text
@@ -142,7 +142,8 @@ Flickable {
                                                 radius: 1
                                                 color: Qt.rgba(0, 0, 0, 0.18)
                                             }
-                                            Label {
+                                            UiLabel {
+                                                mono: true
                                                 id: cap
                                                 anchors.centerIn: parent
                                                 anchors.verticalCenterOffset: -1

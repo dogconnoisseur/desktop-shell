@@ -87,7 +87,7 @@ Item {
         }
     }
 
-    Label {
+    UiLabel {
         anchors { top: preview.bottom; topMargin: 8; horizontalCenter: parent.horizontalCenter }
         text: card.name
         font.weight: card.current ? Font.DemiBold : Font.Normal

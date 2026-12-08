@@ -62,12 +62,12 @@ Flickable {
         width: page.width - pad * 2
         spacing: 6
 
-        Label {
+        UiLabel {
             text: page.title
             font.pixelSize: Theme.fontSizeLarge + 2
             font.weight: Font.DemiBold
         }
-        Label {
+        UiLabel {
             text: page.description
             color: Theme.fgDim
             font.pixelSize: Theme.fontSizeSmall + 1
@@ -85,7 +85,7 @@ Flickable {
                 Layout.topMargin: 14
                 spacing: 8
 
-                Label {
+                UiLabel {
                     text: group.modelData.title
                     color: Theme.accentLight
                     font.weight: Font.Bold
@@ -192,8 +192,8 @@ Flickable {
                                             enabled: row.kind === "picker"
                                             color: Theme.fg
                                             selectionColor: Theme.accent
-                                            font.family: Theme.font
-                                            font.pixelSize: Theme.fontSize
+                                            font.family: Theme.uiFont
+                                            font.pixelSize: Theme.fontSize + Theme.uiFontBump
                                             clip: true
                                             Component.onCompleted: if (row.kind === "picker") { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
                                             Component.onDestruction: if (activeFocus) Settings.typing = false
@@ -202,7 +202,7 @@ Flickable {
                                             Keys.onDownPressed: picker.hi = Math.min(picker.matches.length - 1, picker.hi + 1)
                                             Keys.onUpPressed: picker.hi = Math.max(0, picker.hi - 1)
                                             Keys.onTabPressed: picker.hi = (picker.hi + 1) % Math.max(1, picker.matches.length)
-                                            Label {
+                                            UiLabel {
                                                 visible: !pickField.text
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: row.spec.placeholder ?? ""
@@ -221,12 +221,12 @@ Flickable {
                                             height: 30
                                             radius: 8
                                             color: on ? Qt.rgba(1, 1, 1, 0.09) : zoneMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
-                                            Label {
+                                            UiLabel {
                                                 anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                                                 text: modelData.split("/").pop().replace(/_/g, " ")
                                                 font.weight: parent.on ? Font.DemiBold : Font.Normal
                                             }
-                                            Label {
+                                            UiLabel {
                                                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                                                 text: modelData.includes("/") ? modelData.split("/").slice(0, -1).join(" / ").replace(/_/g, " ") : ""
                                                 color: Theme.fgDim
@@ -242,13 +242,13 @@ Flickable {
                                             }
                                         }
                                     }
-                                    Label {
+                                    UiLabel {
                                         visible: row.kind === "picker" && !picker.matches.length
                                         text: (row.spec.items ?? []).length ? "No match" : "Loading…"
                                         color: Theme.fgDim
                                         leftPadding: 10
                                     }
-                                    Label {
+                                    UiLabel {
                                         visible: row.kind === "picker"
                                         text: "↑/↓ pick   Enter use it   Esc cancel"
                                         color: Theme.fgDim
@@ -265,14 +265,14 @@ Flickable {
                                     anchors.top: row.kind === "picker" ? parent.top : undefined
                                     anchors.topMargin: 12
                                     spacing: 2
-                                    Label {
+                                    UiLabel {
                                         text: row.spec.title
                                         color: row.spec.error ? Theme.red : Theme.fg
                                         wrapMode: Text.Wrap
                                         elide: Text.ElideNone
                                         Layout.fillWidth: true
                                     }
-                                    Label {
+                                    UiLabel {
                                         visible: !!row.spec.detail
                                         text: row.spec.detail ?? ""
                                         color: Theme.fgDim
@@ -309,7 +309,8 @@ Flickable {
                                                 color: parent.parent.v > 0.9 ? Theme.red : Theme.accent
                                             }
                                         }
-                                        Label {
+                                        UiLabel {
+                                            mono: true
                                             id: pct
                                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                             width: 36
@@ -335,15 +336,15 @@ Flickable {
                                             echoMode: row.spec.secret ? TextInput.Password : TextInput.Normal
                                             color: Theme.fg
                                             selectionColor: Theme.accent
-                                            font.family: Theme.font
-                                            font.pixelSize: Theme.fontSize
+                                            font.family: Theme.uiFont
+                                            font.pixelSize: Theme.fontSize + Theme.uiFontBump
                                             clip: true
                                             // Typed into at once (a password asked for), unless it's one to click into (noFocus)
                                             Component.onCompleted: if (row.kind === "entry" && !row.spec.noFocus) { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
                                             Component.onDestruction: if (activeFocus) Settings.typing = false
                                             onAccepted: { const t = text; text = ""; Settings.typing = false; row.spec.submit(t) }
                                             Keys.onEscapePressed: e => { text = ""; Settings.typing = false; row.spec.cancel(); e.accepted = true }
-                                            Label {
+                                            UiLabel {
                                                 visible: !field.text
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: row.spec.noFocus ? "Click, then type" : "Type it, then Enter"
@@ -367,7 +368,7 @@ Flickable {
                                             id: cycleRow
                                             anchors.centerIn: parent
                                             spacing: 7
-                                            Label { text: "‹"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
+                                            UiLabel { text: "‹"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
                                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Settings.stepRow(row.spec, -1, false) } }
                                             Image {
                                                 visible: !!cycler.opt?.icon
@@ -377,14 +378,14 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 asynchronous: true
                                             }
-                                            Label {
+                                            UiLabel {
                                                 text: cycler.opt?.label ?? "None"
                                                 color: cycler.opt ? Theme.fg : Theme.fgDim
                                                 elide: Text.ElideRight
                                                 width: Math.min(implicitWidth, row.width * 0.4)
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
-                                            Label { text: "›"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
+                                            UiLabel { text: "›"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
                                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Settings.stepRow(row.spec, 1, true) } }
                                         }
                                     }
@@ -409,7 +410,7 @@ Flickable {
                                                 color: armed ? Theme.red : on || btnMouse.containsMouse ? (modelData.danger ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.3) : Theme.accent)
                                                      : Qt.rgba(1, 1, 1, 0.07)
                                                 Behavior on color { ColorAnimation { duration: 120 } }
-                                                Label {
+                                                UiLabel {
                                                     id: btnLabel
                                                     anchors.centerIn: parent
                                                     text: btn.armed ? "Sure?" : btn.modelData.label
@@ -466,7 +467,7 @@ Flickable {
                                                 radius: 8
                                                 color: on ? Theme.accent : optMouse.containsMouse && !row.off ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.05)
                                                 Behavior on color { ColorAnimation { duration: 120 } }
-                                                Label {
+                                                UiLabel {
                                                     id: optLabel
                                                     anchors.centerIn: parent
                                                     text: modelData.label
@@ -517,7 +518,8 @@ Flickable {
                                         }
                                     }
                                     // Info
-                                    Label {
+                                    UiLabel {
+                                        mono: true
                                         id: info
                                         visible: row.kind === "info"
                                         text: row.kind === "info" ? row.spec.value() : ""

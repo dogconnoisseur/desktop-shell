@@ -25,7 +25,7 @@ Flickable {
         width: page.width - pad * 2
         spacing: 6
 
-        Label {
+        UiLabel {
             text: "About"
             font.pixelSize: Theme.fontSizeLarge + 2
             font.weight: Font.DemiBold
@@ -53,13 +53,14 @@ Flickable {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Label {
+                    UiLabel {
                         text: "Islet"
                         font.pixelSize: Theme.fontSizeLarge
                         font.weight: Font.Bold
                         Layout.fillWidth: true
                     }
-                    Label {
+                    UiLabel {
+                        mono: true
                         text: [Settings.shellVersion, page.themeName ? page.themeName + " theme" : ""].filter(v => v).join("  ·  ")
                         color: Theme.fgDim
                         font.pixelSize: Theme.fontSizeSmall + 1
@@ -94,7 +95,7 @@ Flickable {
         Layout.fillWidth: true
         spacing: 8
 
-        Label {
+        UiLabel {
             text: card.title
             color: Theme.accentLight
             font.weight: Font.Bold
@@ -107,7 +108,7 @@ Flickable {
             border.width: 1
             border.color: Qt.rgba(1, 1, 1, 0.06)
 
-            Label {
+            UiLabel {
                 visible: !card.rows.length
                 anchors.centerIn: parent
                 text: "Reading…"
@@ -129,7 +130,7 @@ Flickable {
                             height: 1
                             color: Qt.rgba(1, 1, 1, 0.06)
                         }
-                        Label {
+                        UiLabel {
                             id: label
                             x: 14
                             anchors.verticalCenter: parent.verticalCenter
@@ -137,7 +138,8 @@ Flickable {
                             text: modelData.label
                             color: Theme.fgDim
                         }
-                        Label {
+                        UiLabel {
+                            mono: true
                             id: value
                             anchors { left: label.right; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                             horizontalAlignment: Text.AlignRight

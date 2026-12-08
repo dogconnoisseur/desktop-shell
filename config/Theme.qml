@@ -63,6 +63,8 @@ Singleton {
 
     // Fonts
     readonly property string font: "CaskaydiaCove Nerd Font Propo"   // proportional version of the terminal font
+    readonly property string uiFont: "Geist"   // the Settings app's text (ttf-geist-variable); technical values keep `font`
+    readonly property int uiFontBump: 1        // px added to uiFont text: it looks smaller than `font` at the same size
     readonly property string iconFont: "CaskaydiaCove Nerd Font Propo"
     readonly property string emojiFont: "Twemoji"
     readonly property int fontSize: 12

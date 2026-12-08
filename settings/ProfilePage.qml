@@ -46,7 +46,7 @@ Flickable {
         width: page.width - pad * 2
         spacing: 6
 
-        Label {
+        UiLabel {
             text: "Profile"
             font.pixelSize: Theme.fontSizeLarge + 2
             font.weight: Font.DemiBold
@@ -74,7 +74,7 @@ Flickable {
                     border.color: Settings.editingName ? Theme.accentLight : picked ? Theme.accentPalest : "transparent"
                     Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                    Label {
+                    UiLabel {
                         visible: !Settings.editingName
                         anchors { left: parent.left; leftMargin: 10; right: pencil.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: Settings.shownName
@@ -85,8 +85,8 @@ Flickable {
                         id: nameInput
                         visible: Settings.editingName
                         anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSizeLarge + 2
+                        font.family: Theme.uiFont
+                        font.pixelSize: Theme.fontSizeLarge + 2 + Theme.uiFontBump
                         font.weight: Font.Bold
                         color: Theme.fg
                         selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
@@ -116,7 +116,8 @@ Flickable {
                         onClicked: { Settings.inList = false; Settings.profileSection = 0; Settings.editingName = true }
                     }
                 }
-                Label {
+                UiLabel {
+                    mono: true
                     text: Settings.userName + (Settings.hostName ? "@" + Settings.hostName : "")
                     color: Theme.fgDim
                     Layout.leftMargin: 12
@@ -125,13 +126,13 @@ Flickable {
         }
 
         // ---- picture ----
-        Label {
+        UiLabel {
             text: "Picture"
             color: Theme.accentLight
             font.weight: Font.Bold
             Layout.topMargin: 26
         }
-        Label {
+        UiLabel {
             text: "Saved as ~/.face, which login screens use too. The first is just your initials"
             color: Theme.fgDim
             font.pixelSize: Theme.fontSizeSmall + 1
@@ -195,7 +196,7 @@ Flickable {
         }
 
         // ---- account ----
-        Label {
+        UiLabel {
             text: "Account"
             color: Theme.accentLight
             font.weight: Font.Bold
@@ -231,7 +232,7 @@ Flickable {
                             height: 1
                             color: Qt.rgba(1, 1, 1, 0.06)
                         }
-                        Label {
+                        UiLabel {
                             id: label
                             x: 14
                             anchors.verticalCenter: parent.verticalCenter
@@ -239,7 +240,8 @@ Flickable {
                             text: modelData.label
                             color: Theme.fgDim
                         }
-                        Label {
+                        UiLabel {
+                            mono: true
                             anchors { left: label.right; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                             horizontalAlignment: Text.AlignRight
                             text: modelData.value
