@@ -29,11 +29,34 @@ Singleton {
         : currentNotif ? "notification"
         : currentStatus ? "status"
         : Runner.errorShown ? "runerror"
-        : Recorder.recording ? "recording"
-        : Countdown.active ? "timer"
-        : Claude.state !== "" ? "claude"
-        : Media.active ? "media"
+        : mainActivity !== "" ? mainActivity
         : "idle"
+
+    // ---------- Activities: things that last (recording, a timer, Claude, music) ----------
+    // The island shows one; with the split island, the next sits in a bubble beside it.
+    // Clicking the bubble swaps them: the one you picked stays in front until it ends (not
+    // while Claude works: it always keeps the pill).
+    readonly property var activities: [
+        Recorder.recording ? "recording" : "",
+        Countdown.active ? "timer" : "",
+        Claude.state !== "" ? "claude" : "",
+        Media.active ? "media" : ""
+    ].filter(a => a !== "")
+    property string preferred: ""
+    onActivitiesChanged: if (preferred !== "" && !activities.includes(preferred)) preferred = ""
+    // Claude always takes the pill while it works; the others share the bubble
+    readonly property bool claudeFirst: activities.includes("claude")
+    readonly property string mainActivity: claudeFirst ? "claude"
+        : activities.includes(preferred) ? preferred : (activities[0] ?? "")
+    // Paused music isn't worth a bubble (its pill is the plain clock). With nothing else for it,
+    // the bubble shows Neovim's errors and warnings ("code"): the only place they show, so even
+    // with the split island turned off. They never take the pill: clicking opens the dashboard.
+    readonly property string bubbleActivity: {
+        const other = Config.split ? activities.find(a => a !== mainActivity && (a !== "media" || Media.playing)) : undefined
+        return other ?? (Nvim.hasProblems ? "code" : "")
+    }
+    readonly property bool canSwap: bubbleActivity !== "" && bubbleActivity !== "code" && !claudeFirst
+    function swapActivities() { if (canSwap) preferred = bubbleActivity }
 
     // Hover expands; click pins open (cleared by clicking elsewhere).
     property int hoverCount: 0
@@ -204,6 +227,8 @@ Singleton {
         function peek(open: bool): void { root.peeking = open }
         // Shrink the resting island to a dot, or bring it back (SUPER+I)
         function dot(): void { Config.dotted = !Config.dotted }
+        // The split island: swap the pill's activity with the bubble's
+        function swap(): void { root.swapActivities() }
         // Open/close the dashboard with keyboard focus (SUPER+D).
         function dashboard(): void {
             if (root.mode === "runerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }

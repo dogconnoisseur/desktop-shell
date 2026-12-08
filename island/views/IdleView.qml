@@ -37,16 +37,11 @@ View {
             }
         }
 
-        // With Neovim problems to show, just the time: the date slides away
-        Reveal {
-            shown: !Nvim.hasProblems
-            alignRight: true
+        Label {
             anchors.verticalCenter: parent.verticalCenter
-            Label {
-                rightPadding: 5
-                text: Qt.formatDateTime(clock.date, "ddd d MMM")
-                color: Qt.rgba(1, 1, 1, 0.8)
-            }
+            rightPadding: 5
+            text: Qt.formatDateTime(clock.date, "ddd d MMM")
+            color: Qt.rgba(1, 1, 1, 0.8)
         }
         Label {
             id: restTime
@@ -71,30 +66,7 @@ View {
                 }
             }
         }
-        // Neovim's errors and warnings, when it has any
-        Repeater {
-            model: [
-                { kind: "errors", icon: Theme.icons.diagError, color: Theme.red },
-                { kind: "warnings", icon: Theme.icons.diagWarn, color: Theme.warning }
-            ]
-            Reveal {
-                id: badge
-                required property var modelData
-                readonly property int n: Nvim[modelData.kind]
-                property int lastN: 0               // keeps showing the count while fading out
-                onNChanged: if (n > 0) lastN = n
-                Component.onCompleted: lastN = n
-                shown: n > 0
-                anchors.verticalCenter: parent.verticalCenter
-                Row {
-                    height: restTime.implicitHeight  // the icon font is taller: don't push the row down
-                    leftPadding: 7
-                    spacing: 3
-                    Icon { height: parent.height; text: badge.modelData.icon; size: 13; color: badge.modelData.color }
-                    Label { height: parent.height; verticalAlignment: Text.AlignVCenter; text: badge.lastN; color: badge.modelData.color; font.weight: Font.DemiBold }
-                }
-            }
-        }
+        // Neovim's errors and warnings show in the bubble beside the island (Bubble.qml)
     }
 
     ColumnLayout {

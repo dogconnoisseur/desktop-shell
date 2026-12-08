@@ -13,6 +13,7 @@ Singleton {
     property alias dotted: island.dotted                // the resting island as a dot (SUPER+I)
     property alias hoverDelay: island.hoverDelay        // ms the pointer must rest on the island before it opens
     property alias hotCorner: island.hotCorner          // the top-right corner opens the overview
+    property alias split: island.split                  // a second activity in a bubble beside the island
     // Pop-ups: what the island announces
     property alias showNotifications: island.showNotifications
     property alias showFocusEvents: island.showFocusEvents   // window and workspace switches
@@ -81,6 +82,7 @@ Singleton {
             property bool dotted: false
             property int hoverDelay: 300
             property bool hotCorner: true
+            property bool split: true
             property bool showNotifications: true
             property bool showFocusEvents: true
             property bool showOsd: true

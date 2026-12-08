@@ -10,6 +10,8 @@ The island shows, in order of priority:
 4. **Now playing**: album art and an equalizer; hover for the full player.
 5. **Idle**: a small pill. Hover it to see the time, date and notification count.
 
+With two things going on at once (music, a timer, a recording, Claude Code), the second shows in a small bubble beside the island: a timer as a ring and the minutes left, a recording as its red dot, music as its cover. Claude Code always keeps the island itself while it works. Otherwise, click the bubble (or `qs ipc -p … call island swap`) to swap the two. It can be turned off in Settings → Island ("Split island").
+
 ## Screenshots
 | | |
 |---|---|

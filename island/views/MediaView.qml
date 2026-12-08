@@ -127,9 +127,7 @@ View {
                 id: clockRow
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !v.showTitle
-                // As in the resting pill: the date goes when Neovim has problems to show
                 Label {
-                    visible: !Nvim.hasProblems
                     rightPadding: 5
                     text: Qt.formatDateTime(mediaClock.date, "ddd d MMM")
                     color: Qt.rgba(1, 1, 1, 0.8)

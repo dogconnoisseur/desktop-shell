@@ -29,10 +29,13 @@ Singleton {
     readonly property int islandMaxRadius: 30
     readonly property int idleWidth: 110
     readonly property int mediaExtraWidth: 40   // playing pill = date/time pill + this
+    readonly property int restExtraWidth: 14    // added to every resting pill's width
     readonly property int dropWidth: 300      // focus pop-up when it drops down
 
     // Colors (dark, Apple-ish)
-    readonly property color island: Qt.rgba(0, 0, 0, 0.5)   // translucent; blurred via hypr/shell.lua
+    // Solid near-black with the theme's tint: its background (the terminal's), made much deeper,
+    // so the island reads as dark as a cutout yet stays part of the theme
+    readonly property color island: Qt.darker(pal("bg", "#26232e"), 1.8)
     readonly property color fg: "#f2f2f7"
     readonly property color fgDim: pal("grey6", "#8e8a9c")   // grey with the theme's tint, like the terminal's
     readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)

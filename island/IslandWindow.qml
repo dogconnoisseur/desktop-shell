@@ -23,7 +23,10 @@ PanelWindow {
     WlrLayershell.keyboardFocus: Auth.open || Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // Only the island takes input; everything else passes through.
-    mask: Region { item: island.hitbox }
+    mask: Region {
+        item: island.hitbox
+        Region { item: island.bubbleHitbox }    // the split island's bubble
+    }
 
     Island {
         id: island

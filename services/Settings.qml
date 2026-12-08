@@ -424,6 +424,7 @@ Singleton {
             { group: "Behaviour", key: "hoverDelay", title: "Open on hover after", detail: "How long the pointer rests on it first",
               options: [{ value: 0, label: "At once" }].concat(times([150, 300, 600])) },
             { group: "Behaviour", key: "hotCorner", title: "Hot corner", detail: "Rest the pointer in the top-right corner to open the overview" },
+            { group: "Behaviour", key: "split", title: "Split island", detail: "With two things going on (music and a timer, say), the second shows in a bubble beside the island. Click the bubble to swap them" },
             { group: "Pop-ups", key: "showNotifications", title: "Notifications", detail: "Off: they still go to the history, and urgent ones still pop up" },
             { group: "Pop-ups", key: "showFocusEvents", title: "Window and workspace switches" },
             { group: "Pop-ups", key: "showOsd", title: "Volume and brightness" },

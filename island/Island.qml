@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import qs.config
@@ -14,6 +15,7 @@ Item {
     readonly property bool dot: IslandState.dotted && !IslandState.expanded
         && ["idle", "media", "claude", "timer"].includes(mode)
     readonly property Item hitbox: dot ? null : pill
+    readonly property Item bubbleHitbox: bubble.shown ? bubble : null
 
     readonly property string mode: IslandState.mode
     readonly property bool expanded: IslandState.expanded
@@ -46,11 +48,91 @@ Item {
         onCleared: { Launcher.close(); Mirror.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); IslandState.dashboard = false; IslandState.errorFocus = false }
     }
 
-    // Privacy dots in a small capsule just right of the pill: violet = microphone, orchid = camera.
+    // The split island: a second activity in a bubble just right of the pill, while the pill
+    // rests on one of its own (not over pop-ups, the dashboard or the dot)
+    Bubble {
+        id: bubble
+        shown: IslandState.bubbleActivity !== "" && !root.dot && !root.expanded && !Screenshot.capturing
+            && ["idle", "media", "claude", "timer", "recording"].includes(root.mode)
+        x: pill.visualRight + gap
+        y: (Theme.restHeight - height) / 2
+    }
+
+    // The colour behind the pill, the bubble and the neck between them. The island is solid,
+    // so where they overlap (the neck reaching into the round ends) nothing shows.
+    Item {
+        id: backdrop
+        z: -1    // under the bubble's and the pill's content
+        readonly property color solid: Theme.island
+        x: -60
+        width: pill.width + 420
+        height: Math.max(pill.height, Theme.restHeight) * 1.2 + 8
+        visible: pill.opacity > 0
+
+        Rectangle {
+            x: pill.x + 60; y: pill.y
+            width: pill.width; height: pill.height
+            radius: pill.radius
+            color: backdrop.solid
+            transform: Scale { origin.x: pill.width / 2; origin.y: 0; xScale: squash.xScale; yScale: squash.yScale }
+        }
+        Rectangle {
+            x: bubble.x + 60; y: bubble.y
+            width: bubble.width; height: bubble.height
+            radius: bubble.radius
+            color: backdrop.solid
+            transformOrigin: Item.Left
+            scale: bubble.scale
+            opacity: bubble.opacity
+            visible: bubble.visible
+        }
+        // The neck between the pill and the bubble while it splits off or merges back: the
+        // space between the two round ends, its sides curving in
+        Shape {
+            id: neck
+            x: 60
+            opacity: bubble.opacity
+            readonly property real l: bubble.link
+            // Not as a hairline: thinner than ~1.5 px it reads as a stray line
+            visible: bubble.visible && waist > 0.75 && pill.height < Theme.restHeight + 2
+            preferredRendererType: Shape.CurveRenderer
+            readonly property real cy: Theme.restHeight / 2
+            readonly property real rP: pill.height / 2
+            readonly property real rB: bubble.height / 2 * bubble.scale
+            readonly property real cP: pill.visualRight - rP          // the round ends' centres
+            readonly property real cB: bubble.x + rB
+            readonly property real th: l * 65 * Math.PI / 180          // where the neck meets each end
+            // Half the neck's thickness at its thinnest
+            readonly property real waist: Math.min(rP, rB) * Math.sin(th) * (0.35 + 0.3 * l)
+            // Where the sides meet each end (above the centre line; the bottom mirrors it)
+            readonly property real pX: cP + rP * Math.cos(th)
+            readonly property real pY: rP * Math.sin(th)
+            readonly property real bX: cB - rB * Math.cos(th)
+            readonly property real bY: rB * Math.sin(th)
+            // The ends reach into the pill and the bubble (to their centres), so no seam shows
+            // where they meet
+            ShapePath {
+                fillColor: backdrop.solid
+                strokeColor: "transparent"
+                strokeWidth: -1
+                startX: neck.cP; startY: neck.cy - neck.pY
+                PathLine { x: neck.pX; y: neck.cy - neck.pY }
+                PathQuad { controlX: (neck.pX + neck.bX) / 2; controlY: neck.cy - neck.waist; x: neck.bX; y: neck.cy - neck.bY }
+                PathLine { x: neck.cB; y: neck.cy - neck.bY }
+                PathLine { x: neck.cB; y: neck.cy + neck.bY }
+                PathLine { x: neck.bX; y: neck.cy + neck.bY }
+                PathQuad { controlX: (neck.pX + neck.bX) / 2; controlY: neck.cy + neck.waist; x: neck.pX; y: neck.cy + neck.pY }
+                PathLine { x: neck.cP; y: neck.cy + neck.pY }
+            }
+        }
+    }
+
+    // Privacy dots in a small capsule just right of the pill (and the bubble): violet = microphone, orchid = camera.
     Rectangle {
         id: privacy
         readonly property bool any: Privacy.mic || Privacy.camera
-        x: pill.x + pill.width + 6
+        x: (bubble.shown ? bubble.x + bubble.width : pill.visualRight) + 6
+        Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
         y: (Theme.restHeight - height) / 2
         width: dots.width + 12
         height: 17
@@ -95,7 +177,10 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         // The spring animates animW/animH; the pill never shrinks below a minimum while
         // bouncing, so it can't squash into a thin sliver on overshoot.
-        property real animW: root.dot ? dotW : root.current.wantW
+        // The resting, one-line pills get a little extra width (Theme.restExtraWidth), split
+        // evenly either side of their content; the dashboard and pop-ups keep their own sizes
+        property real animW: root.dot ? dotW
+            : root.current.wantW + (root.current.wantH <= Theme.restHeight ? Theme.restExtraWidth : 0)
         property real animH: root.dot ? dotH : root.current.wantH
         // As a dot (SUPER+I) the pill springs down to a thin glass bar at the top edge
         readonly property real dotW: 72
@@ -111,8 +196,62 @@ Item {
         radius: root.current.cornerRadius >= 0
             ? Math.min(height / 2, root.current.cornerRadius)
             : Math.min(height / 2, Theme.islandMaxRadius)
-        color: Theme.island
+        color: "transparent"   // drawn by `backdrop` below
         clip: true
+
+        // ---- Squash and stretch ----
+        // While the spring resizes it, the pill stretches a little more the way it's moving and
+        // thins the other way, like something soft; at rest it's exactly its size. Scaled from
+        // the top, where it hangs.
+        property real vw: 0                      // px/ms, measured from the spring's frames
+        property real vh: 0
+        property real lastW: 0
+        property real lastH: 0
+        property real tW: 0
+        property real tH: 0
+        onAnimWChanged: {
+            const t = Date.now(), dt = t - tW
+            vw = dt > 0 && dt < 100 ? (animW - lastW) / dt : 0
+            lastW = animW; tW = t; still.restart()
+        }
+        onAnimHChanged: {
+            const t = Date.now(), dt = t - tH
+            vh = dt > 0 && dt < 100 ? (animH - lastH) / dt : 0
+            lastH = animH; tH = t; still.restart()
+        }
+        Timer { id: still; interval: 60; onTriggered: { pill.vw = 0; pill.vh = 0 } }
+        readonly property real sx: Math.max(-0.05, Math.min(0.05, vw * 0.025))
+        readonly property real sy: Math.max(-0.06, Math.min(0.06, vh * 0.02))
+        property real stretchX: 1 + sx - sy * 0.5
+        property real stretchY: 1 + sy - sx * 0.5
+        Behavior on stretchX { NumberAnimation { duration: 90 } }
+        Behavior on stretchY { NumberAnimation { duration: 90 } }
+        // A bump when something new pops up (a notification, a status event, a Claude approval)
+        property real bump: 1
+        SequentialAnimation {
+            id: bumpAnim
+            NumberAnimation { target: pill; property: "bump"; to: 1.06; duration: 90; easing.type: Easing.OutQuad }
+            NumberAnimation { target: pill; property: "bump"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 3 }
+        }
+        function poke() { if (!IslandState.expanded && !root.dot) bumpAnim.restart() }
+        Connections {
+            target: IslandState
+            function onCurrentNotifChanged() { if (IslandState.currentNotif) pill.poke() }
+            function onCurrentStatusChanged() { if (IslandState.currentStatus) pill.poke() }
+        }
+        Connections {
+            target: Claude
+            function onPendingChanged() { if (Claude.pending) pill.poke() }
+        }
+        transform: Scale {
+            id: squash
+            origin.x: pill.width / 2
+            origin.y: 0
+            xScale: pill.stretchX * pill.bump
+            yScale: pill.stretchY * pill.bump
+        }
+        // Where the right edge appears, stretched: the bubble and privacy dots keep their distance
+        readonly property real visualRight: x + width / 2 * (1 + squash.xScale)
 
         // Hidden (instantly) while a screenshot is taken.
         opacity: Screenshot.capturing ? 0 : 1
@@ -193,4 +332,5 @@ Item {
             ClaudeView { id: claudeView; shown: root.view === "claude"; restWidth: idleView.restWidth }
         }
     }
+
 }

@@ -1,10 +1,11 @@
 import QtQuick
 import qs.config
 
-// Base for island views: content pinned to the top centre of the pill, crossfaded in/out.
+// Base for island views: content pinned to the top centre of the pill, faded out and in.
 // Pinned to the top (not centred) so that while the pill springs to a new size the
 // content stays put and is clipped by the pill's edge instead of jumping around.
 Item {
+    id: base
     property bool shown: false
     property bool expanded: false
     property real wantW: 140
@@ -16,10 +17,25 @@ Item {
     transformOrigin: Item.Top
     width: wantW
     height: wantH
-    opacity: shown ? 1 : 0
+    opacity: 0
     scale: shown ? 1 : 0.9
     visible: opacity > 0.01
     enabled: shown
-    Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+    // Staggered: the old view fades out quickly and the new one only then fades in, so two
+    // views' text never overlap mid-change (it read as a ghosted smear). Run by hand when
+    // `shown` changes rather than as a Behavior, so each way always gets its own timing.
+    Component.onCompleted: opacity = shown ? 1 : 0
+    onShownChanged: fade.restart()
+    SequentialAnimation {
+        id: fade
+        PauseAnimation { duration: base.shown ? Theme.fadeMs * 0.5 : 0 }
+        NumberAnimation {
+            target: base
+            property: "opacity"
+            to: base.shown ? 1 : 0
+            duration: base.shown ? Theme.fadeMs : Theme.fadeMs * 0.5
+            easing.type: Easing.OutQuad
+        }
+    }
     Behavior on scale { NumberAnimation { duration: Theme.fadeMs; easing.type: Easing.OutCubic } }
 }
