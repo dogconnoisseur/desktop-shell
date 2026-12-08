@@ -1054,7 +1054,7 @@ View {
     function navKey(name) {
         if (!kbd) return false
         if (name === "esc" && powerOpen) { powerOpen = false; navRow = 0; navCol = 0; hold() }   // shut the buttons first
-        else if (name === "esc") IslandState.dashboard = false
+        else if (name === "esc") IslandState.collapse()   // closes it under the pointer too
         else if (name === "j") navMove(1, 0)
         else if (name === "k") navMove(-1, 0)
         else if (name === "h") navMove(0, -1)
