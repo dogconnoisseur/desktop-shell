@@ -61,7 +61,6 @@ Singleton {
     property string error: ""
     function toggle() { open ? close() : show() }
     function show() {
-        Launcher.close(); Mirror.close(); Wifi.close(); Shifts.close(); Sound.close(); Tray.close()
         error = ""
         selected = firstDevice(0)
         open = true

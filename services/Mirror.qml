@@ -10,7 +10,7 @@ Singleton {
 
     property bool open: false
     function toggle() { open ? close() : show() }
-    function show() { Launcher.close(); open = true }
+    function show() { open = true }   // closes the other pop-ups: IslandState.opened
     function close() { open = false }
 
     Timer { running: root.open; interval: 120000; onTriggered: root.close() }

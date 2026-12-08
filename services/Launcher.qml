@@ -26,7 +26,7 @@ Singleton {
     signal typed(string text)
 
     function toggle() { open ? close() : show() }
-    function show() { Settings.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); query = ""; selected = 0; pinning = false; openedWith = ""; open = true }
+    function show() { Settings.close(); query = ""; selected = 0; pinning = false; openedWith = ""; open = true }
     function close() { open = false; confirming = ""; pinning = false }
     // "Add an app…" on the desktop: the app you pick is put on the desktop, not started
     property bool pinning: false

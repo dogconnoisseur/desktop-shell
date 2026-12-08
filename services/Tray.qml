@@ -39,7 +39,6 @@ Singleton {
 
     function showMenu(it) {
         if (!it?.hasMenu) return
-        Launcher.close(); Mirror.close(); Wifi.close(); Bt.close(); Sound.close(); Shifts.close()
         item = it
         stack = [it.menu]
         selected = 0

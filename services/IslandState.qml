@@ -82,34 +82,23 @@ Singleton {
     // pointer really comes back, it doesn't count as hovered.
     signal collapsed()
     function collapse() { pinned = false; dashboard = false; errorFocus = false; collapsed() }
-    Connections {
-        target: Launcher
-        function onOpenChanged() { if (Launcher.open) { root.dashboard = false; root.errorFocus = false } }
+    // The island's pop-ups: one open at a time. Whichever opens (by a key, a click, IPC, or coming
+    // back after the launcher) closes the others and the dashboard, so no pop-up keeps its own
+    // list of what to close. A new pop-up only needs adding here.
+    readonly property var popups: [Launcher, Mirror, Wifi, Bt, Sound, Tray, Shifts]
+    function opened(p) {
+        for (const o of popups) if (o !== p && o.open) o.close()
+        dashboard = false
+        errorFocus = false
+        if (p === Shifts) pinned = false
     }
-    Connections {
-        target: Mirror
-        function onOpenChanged() { if (Mirror.open) root.dashboard = false }
-    }
-    Connections {
-        target: Wifi
-        function onOpenChanged() { if (Wifi.open) { root.dashboard = false; root.errorFocus = false } }
-    }
-    Connections {
-        target: Bt
-        function onOpenChanged() { if (Bt.open) { root.dashboard = false; root.errorFocus = false } }
-    }
-    Connections {
-        target: Sound
-        function onOpenChanged() { if (Sound.open) { root.dashboard = false; root.errorFocus = false } }
-    }
-    Connections {
-        target: Tray
-        function onOpenChanged() { if (Tray.open) { root.dashboard = false; root.errorFocus = false } }
-    }
-    Connections {
-        target: Shifts
-        function onOpenChanged() { if (Shifts.open) { root.dashboard = false; root.errorFocus = false; root.pinned = false } }
-    }
+    Connections { target: Launcher; function onOpenChanged() { if (Launcher.open) root.opened(Launcher) } }
+    Connections { target: Mirror; function onOpenChanged() { if (Mirror.open) root.opened(Mirror) } }
+    Connections { target: Wifi; function onOpenChanged() { if (Wifi.open) root.opened(Wifi) } }
+    Connections { target: Bt; function onOpenChanged() { if (Bt.open) root.opened(Bt) } }
+    Connections { target: Sound; function onOpenChanged() { if (Sound.open) root.opened(Sound) } }
+    Connections { target: Tray; function onOpenChanged() { if (Tray.open) root.opened(Tray) } }
+    Connections { target: Shifts; function onOpenChanged() { if (Shifts.open) root.opened(Shifts) } }
     onModeChanged: if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
 
     // ---------- OSD ----------
