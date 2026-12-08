@@ -881,10 +881,11 @@ Singleton {
                 const by = {}
                 for (const m of d) if (m.result) by[m.type] = m.result
                 root.computer = root.computerRows(by)
+                root.lastFetch = by
                 root.software = root.softwareRows(by)
             }
         }
-        onRunningChanged: if (running) { shellRev.running = true; qsVersion.running = true }
+        onRunningChanged: if (running) { shellRev.running = true; qsVersion.running = true; dmInfo.running = true; installedInfo.running = true }
     }
     Process {
         id: shellRev
@@ -902,6 +903,50 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: { const m = /Quickshell\s+(\S+)/.exec(text); root.quickshellVersion = m ? m[1] : "" }
         }
+    }
+    // The display manager: the service systemd starts as display-manager (none: you log in at the
+    // console). greetd names its greeter in its config
+    property string displayManager: ""
+    Process {
+        id: dmInfo
+        command: ["sh", "-c", "dm=$(readlink /etc/systemd/system/display-manager.service 2>/dev/null); dm=${dm##*/}; echo \"${dm%.service}\"; "
+                  + "[ \"${dm%.service}\" = greetd ] && grep -oE '(tuigreet|regreet|gtkgreet|nwg-hello|qtgreet|wlgreet)' /etc/greetd/config.toml 2>/dev/null | head -n1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const [dm, greeter] = text.trim().split("\n")
+                const names = { sddm: "SDDM", gdm: "GDM", lightdm: "LightDM", ly: "Ly", greetd: "greetd", lxdm: "LXDM",
+                                emptty: "emptty", xdm: "XDM", "plasmalogin": "Plasma Login" }
+                root.displayManager = dm ? (names[dm] ?? dm) + (greeter ? " · " + greeter : "") : "None · console login"
+                if (root.software.length) root.software = root.softwareRows(root.lastFetch)
+            }
+        }
+    }
+    property var lastFetch: ({})
+    // When this system was installed: the root drive's birth, or else pacman's first log line
+    property real installedAt: 0
+    Process {
+        id: installedInfo
+        command: ["sh", "-c", "t=$(stat -c %W / 2>/dev/null); [ \"${t:-0}\" -gt 0 ] && echo \"$t\" || "
+                  + "date -d \"$(head -n1 /var/log/pacman.log | cut -d'[' -f2 | cut -d']' -f1)\" +%s 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.installedAt = (parseInt(text) || 0) * 1000
+                if (root.software.length) root.software = root.softwareRows(root.lastFetch)
+            }
+        }
+    }
+    // "1 year, 2 months", "3 months, 5 days", "12 days"
+    function age(from) {
+        const a = new Date(from), b = new Date()
+        let months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()
+        if (b.getDate() < a.getDate()) months--
+        const anchor = new Date(a); anchor.setMonth(a.getMonth() + months)
+        const days = Math.floor((b - anchor) / 86400000)
+        const y = Math.floor(months / 12), m = months % 12
+        const part = (n, w) => n + " " + w + (n === 1 ? "" : "s")
+        const bits = y ? [part(y, "year")].concat(m ? [part(m, "month")] : [])
+                   : m ? [part(m, "month")].concat(days ? [part(days, "day")] : []) : [part(days, "day")]
+        return bits.join(", ")
     }
     function gb(bytes) { return (bytes / 1073741824).toFixed(bytes < 10737418240 ? 1 : 0) + " GB" }
     function computerRows(by) {
@@ -932,6 +977,11 @@ Singleton {
         add("System", by.OS && (by.OS.prettyName || by.OS.name))
         add("Kernel", by.Kernel && by.Kernel.release)
         add("Compositor", by.WM && [by.WM.prettyName, by.WM.version].filter(v => v).join(" "))
+        // Wayland or X11: what the session says (XDG_SESSION_TYPE), else whether WAYLAND_DISPLAY is set
+        const session = Quickshell.env("XDG_SESSION_TYPE") || (Quickshell.env("WAYLAND_DISPLAY") ? "wayland" : Quickshell.env("DISPLAY") ? "x11" : "")
+        add("Session", session === "wayland" ? "Wayland" : session === "x11" ? "X11" : session)
+        add("Display manager", displayManager)
+        if (installedAt > 0) add("System age", age(installedAt) + " · since " + new Date(installedAt).toLocaleDateString(Qt.locale(), "d MMM yyyy"))
         add("Packages", by.Packages && by.Packages.all ? String(by.Packages.all) : "")
         if (by.Uptime) {
             const mins = Math.floor(by.Uptime.uptime / 60000)
