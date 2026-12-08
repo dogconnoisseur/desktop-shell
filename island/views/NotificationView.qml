@@ -13,7 +13,11 @@ View {
     readonly property bool critical: n?.urgency === NotificationUrgency.Critical
     readonly property int queued: IslandState.notifQueue.length
 
-    wantW: expanded ? 420 : 380
+    // As wide as its text needs (icon, title and app name, or the body), within these bounds:
+    // a short one doesn't leave a gap before the app name
+    readonly property real textW: Math.max(summaryLbl.implicitWidth + 12 + appLbl.implicitWidth,
+                                           bodyLbl.visible ? bodyLbl.implicitWidth : 0)
+    wantW: Math.ceil(Math.min(expanded ? 420 : 380, Math.max(260, 14 + 36 + 12 + textW + 14)))
     wantH: expanded ? Math.max(76, content.implicitHeight + 28) : 64
 
     // Cache the last notification so content doesn't blank out while fading away.
@@ -68,18 +72,21 @@ View {
             RowLayout {
                 Layout.fillWidth: true
                 Label {
+                    id: summaryLbl
                     Layout.fillWidth: true
                     text: v.shownN?.summary ?? ""
                     font.weight: Font.DemiBold
                     color: v.critical ? Theme.red : Theme.fg
                 }
                 Label {
+                    id: appLbl
                     text: (v.shownN?.appName ?? "") + (v.queued > 0 ? `  +${v.queued}` : "")
                     color: Theme.fgDim
                     font.pixelSize: Theme.fontSizeSmall
                 }
             }
             Label {
+                id: bodyLbl
                 Layout.fillWidth: true
                 text: v.shownN?.body ?? ""
                 textFormat: Text.StyledText
