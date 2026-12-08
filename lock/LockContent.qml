@@ -205,21 +205,86 @@ Item {
                     verticalAlignment: TextInput.AlignVCenter
                     echoMode: TextInput.Password
                     cursorDelegate: Item {}   // the dots show where you are
-                    passwordCharacter: "•"
-                    color: Theme.fg
-                    selectionColor: Theme.textSelection
-                    selectedTextColor: Theme.onAccent
+                    // It takes the typing; the dots below are drawn on their own, so they can move
+                    color: "transparent"
+                    selectionColor: "transparent"
+                    selectedTextColor: "transparent"
                     font.family: Theme.font
                     font.pixelSize: Theme.fontTitle
-                    font.letterSpacing: 2
                     clip: true
                     focus: true
                     readOnly: Lock.checking || Lock.unlocking
                     Component.onCompleted: forceActiveFocus()
-                    onTextChanged: if (text !== "") Lock.message = ""
+                    onTextChanged: { if (text !== "") Lock.message = ""; dots.follow(text.length) }
                     Keys.onReturnPressed: Lock.submit(text)
                     Keys.onEnterPressed: Lock.submit(text)
                     Keys.onEscapePressed: text = ""
+
+                    // One dot a character. A new one pops in; a deleted one shrinks away and its
+                    // gap closes. While the password is checked they breathe in a wave, left to
+                    // right; when it's wrong the field shakes and they drop out together.
+                    ListModel {
+                        id: dots
+                        // The dots still standing come first, any shrinking away after them
+                        function follow(n) {
+                            let standing = 0
+                            while (standing < count && !get(standing).gone) standing++
+                            for (let i = standing; i < n; i++) insert(i, { gone: false })
+                            for (let i = n; i < standing; i++) setProperty(i, "gone", true)
+                        }
+                    }
+                    // 0 to 1, over and over, while checking: the wave's phase
+                    property real wave: 0
+                    NumberAnimation on wave {
+                        running: Lock.checking
+                        from: 0; to: 1
+                        duration: Theme.motionPulse * 2
+                        loops: Animation.Infinite
+                    }
+                    Item {
+                        anchors.fill: parent
+                        Row {
+                            id: dotRow
+                            anchors.verticalCenter: parent.verticalCenter
+                            // Past the field's width the row slides left: the newest dot stays in view
+                            x: Math.min(0, parent.width - width)
+                            Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+                            Repeater {
+                                model: dots
+                                Item {
+                                    id: slot
+                                    required property int index
+                                    required property bool gone
+                                    property bool arrived: false
+                                    Component.onCompleted: arrived = true
+                                    // Deleted before it had grown at all: nothing to shrink
+                                    onGoneChanged: if (gone && dot.scale === 0) dots.remove(index)
+                                    width: gone ? 0 : 14
+                                    height: 14
+                                    Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+                                    Rectangle {
+                                        id: dot
+                                        anchors.centerIn: parent
+                                        width: 8; height: 8
+                                        radius: 4
+                                        color: Theme.fg
+                                        scale: slot.arrived && !slot.gone ? 1 : 0
+                                        Behavior on scale {
+                                            NumberAnimation {
+                                                duration: slot.gone ? Theme.motionQuick : Theme.motionFast
+                                                easing.type: slot.gone ? Theme.easeIn : Theme.easePop
+                                            }
+                                        }
+                                        opacity: Lock.checking
+                                            ? 0.65 + 0.35 * Math.cos(2 * Math.PI * (pass.wave - slot.index * 0.08))
+                                            : 1
+                                        // Gone once it has shrunk away
+                                        onScaleChanged: if (slot.gone && scale === 0) dots.remove(slot.index)
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
