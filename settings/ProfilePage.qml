@@ -35,6 +35,7 @@ Flickable {
                 nameInput.selectAll()
             } else page.doneEditing()
         }
+        function onPageEdge(dy) { if (page.visible) page.contentY = dy < 0 ? 0 : Math.max(0, page.contentHeight - page.height) }
         function onAvatarIndexChanged() { if (Settings.profileSection === 1) page.reveal(pics.itemAt(Settings.avatarIndex)) }
         function onProfileSectionChanged() { if (Settings.profileSection === 0) page.contentY = 0; else page.reveal(pics.itemAt(Settings.avatarIndex)) }
     }

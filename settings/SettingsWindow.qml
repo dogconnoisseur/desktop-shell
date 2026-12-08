@@ -25,7 +25,9 @@ LazyLoader {
         // Narrow tile: the page list shrinks to icons
         readonly property bool compact: width < 720
         // The page list's width, margins included: the gear above it and the line beside it line up
-        readonly property real sideWidth: compact ? 36 + 2 * 10 : 170 + 2 * 14
+        // The page list's width without its margins: room for "Keyboard & Touchpad", highlighted
+        readonly property real listWidth: compact ? 36 : 188
+        readonly property real sideWidth: compact ? 36 + 2 * 10 : listWidth + 2 * 14
         color: Theme.ink                 // the terminal's background
         visible: Settings.open
         // Closed by the window manager (SUPER+W, the close button): close here too
@@ -270,8 +272,8 @@ LazyLoader {
                         id: sideFlick
                         // Wider by the scroll bar's lane while it shows, so the names keep their room
                         readonly property int lane: sideThumb.visible ? 10 : 0
-                        Layout.preferredWidth: (win.compact ? 36 : 170) + lane
-                        Layout.maximumWidth: (win.compact ? 36 : 170) + lane
+                        Layout.preferredWidth: win.listWidth + lane
+                        Layout.maximumWidth: win.listWidth + lane
                         Layout.fillWidth: false
                         Layout.fillHeight: true
                         Layout.minimumHeight: 0
@@ -385,6 +387,8 @@ LazyLoader {
                                         color: active ? Theme.accentLight : Theme.fgDim
                                         Layout.alignment: win.compact ? Qt.AlignHCenter : Qt.AlignLeft
                                         Layout.fillWidth: win.compact
+                                        // A slot the same width for every icon, so the names all start at one edge
+                                        Layout.preferredWidth: win.compact ? -1 : 20
                                         horizontalAlignment: Text.AlignHCenter
                                     }
                                     UiLabel {
@@ -695,6 +699,7 @@ LazyLoader {
 
                         Connections {
                             target: Settings
+                            function onPageEdge(dy) { if (page.visible) page.contentY = dy < 0 ? 0 : Math.max(0, page.contentHeight - page.height) }
                             function onWallIndexChanged() { if (Settings.section === 1) page.reveal(wallRepeater.itemAt(Settings.wallIndex)) }
                             function onSectionChanged() { if (Settings.section === 0) page.contentY = 0; else page.reveal(wallRepeater.itemAt(Settings.wallIndex)) }
                         }

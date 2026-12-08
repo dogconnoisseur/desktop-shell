@@ -27,12 +27,16 @@ Flickable {
 
     function reveal(item) {
         if (!item) return
+        // The first and last rows show the page's very top (its title) and bottom
+        if (page.current === 0) { contentY = 0; return }
+        if (page.current === page.rows.length - 1) { contentY = Math.max(0, contentHeight - height); return }
         const y = item.mapToItem(body, 0, 0).y + body.y
         if (y < contentY + 10) contentY = Math.max(0, y - 50)
         else if (y + item.height > contentY + height - 10) contentY = Math.min(contentHeight - height, y + item.height - height + 30)
     }
     Connections {
         target: Settings
+        function onPageEdge(dy) { if (page.visible) page.contentY = dy < 0 ? 0 : Math.max(0, page.contentHeight - page.height) }
         function onIslandIndexChanged() { if (page.pageId === "island") page.reveal(page.rowItems[page.current]) }
         function onPowerIndexChanged() { if (page.pageId === "power") page.reveal(page.rowItems[page.current]) }
         function onSoundIndexChanged() { if (page.pageId === "sound") page.reveal(page.rowItems[page.current]) }

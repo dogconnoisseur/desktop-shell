@@ -211,6 +211,9 @@ Singleton {
     // Moving with the keys: the page scrolls under a still pointer, which would count as hovering
     // whatever slides under it and pull the pick there. Hover counts again once the mouse moves.
     property bool keyboardNav: false
+    // j/k at the first or last item, with nowhere further to go: the page scrolls the rest of
+    // the way to its top or bottom (its title, or whatever is below the last item)
+    signal pageEdge(int dy)
     function move(dx, dy) {
         if (inList) {
             if (dx > 0) inList = false
@@ -228,11 +231,13 @@ Singleton {
             else if (dy > 0 && row < lastRow) themeIndex = Math.min(themes.length - 1, themeIndex + cols)
             else if (dy > 0 && wallpapers.length) section = 1
             else if (dy < 0 && row > 0) themeIndex -= cols
+            else if (dy) pageEdge(dy)
         } else {
             if (dx < 0 && wallIndex % wallColumns === 0) { inList = true; return }
             const i = wallIndex + dx + dy * wallColumns
             if (dy < 0 && i < 0) { section = 0; return }
             if (i >= 0 && i < wallpapers.length) wallIndex = i
+            else if (dy > 0) pageEdge(dy)
         }
     }
     function activate() {
@@ -341,6 +346,7 @@ Singleton {
         if (profileSection === 0) {
             if (dx < 0) inList = true
             else if (dy > 0) profileSection = 1
+            else if (dy < 0) pageEdge(dy)
             return
         }
         const cols = Math.max(1, avatarColumns)
@@ -348,6 +354,7 @@ Singleton {
         const i = avatarIndex + dx + dy * cols
         if (dy < 0 && i < 0) { profileSection = 0; return }
         if (i >= 0 && i < avatarChoices.length) avatarIndex = i
+        else if (dy > 0) pageEdge(dy)
     }
 
     // ---- Search: every setting and detail, by name ----
@@ -881,7 +888,11 @@ Singleton {
     }
     function moveRows(id, dx, dy) {
         const rows = rowsOf(id), at = rowIndex(id), row = rows[at]
-        if (dy) { setRowIndex(id, Math.max(0, Math.min(rows.length - 1, at + dy))); return }
+        if (dy) {
+            const to = Math.max(0, Math.min(rows.length - 1, at + dy))
+            if (to === at) pageEdge(dy); else setRowIndex(id, to)
+            return
+        }
         if (row?.kind === "buttons") {
             armed = ""
             const n = row.buttons().length
