@@ -200,14 +200,24 @@ Singleton {
         if (fresh) needsYou(project, what)
     }
 
+    // Ticks at each whole second since the turn started (a plain 1 s timer drifts against
+    // it: one tick lands a hair early and the next skips a second, 0s → 2s)
+    function nextTick() {
+        clock.interval = 1000 - ((Date.now() - since) % 1000) + 15
+        clock.restart()
+    }
+    onSinceChanged: if (state !== "") nextTick()
+    onStateChanged: if (state !== "" && !clock.running) nextTick()
     Timer {
-        running: root.state !== ""
-        interval: 1000
-        repeat: true
+        id: clock
         onTriggered: {
-            root.elapsed = Math.floor((Date.now() - root.since) / 1000)
+            if (root.state === "") return
+            // Qt's timers may fire up to ~5% early to save power: a tick a little before the
+            // second still counts as it
+            root.elapsed = Math.floor((Date.now() - root.since + 100) / 1000)
             // A session that crashed or was killed never sends Stop: let it go quietly.
-            if (Date.now() - root.lastEvent > 15 * 60 * 1000) root.state = ""
+            if (Date.now() - root.lastEvent > 15 * 60 * 1000) { root.state = ""; return }
+            root.nextTick()
         }
     }
 
