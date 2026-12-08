@@ -79,6 +79,12 @@ Flickable {
             rows: Settings.software.concat(Settings.quickshellVersion ? [{ label: "Quickshell", value: Settings.quickshellVersion }] : [])
             Layout.topMargin: 22
         }
+        AboutCard {
+            title: "Time"
+            rows: Settings.times
+            visible: Settings.times.length > 0
+            Layout.topMargin: 22
+        }
     }
 
     component AboutCard: ColumnLayout {

@@ -870,6 +870,7 @@ Singleton {
     property string quickshellVersion: ""
     property var computer: []             // [{ label, value }]
     property var software: []
+    property var times: []
     Process {
         id: aboutInfo
         command: ["fastfetch", "--format", "json", "-s",
@@ -883,6 +884,7 @@ Singleton {
                 root.computer = root.computerRows(by)
                 root.lastFetch = by
                 root.software = root.softwareRows(by)
+                root.times = root.timeRows(by)
             }
         }
         onRunningChanged: if (running) { shellRev.running = true; qsVersion.running = true; dmInfo.running = true; installedInfo.running = true }
@@ -931,7 +933,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.installedAt = (parseInt(text) || 0) * 1000
-                if (root.software.length) root.software = root.softwareRows(root.lastFetch)
+                root.times = root.timeRows(root.lastFetch)
             }
         }
     }
@@ -971,6 +973,18 @@ Singleton {
         }).join(", "))
         return rows
     }
+    // Time: since you last started up, and since the system was installed
+    function timeRows(by) {
+        const rows = []
+        const add = (label, value) => { if (value) rows.push({ label, value }) }
+        if (by.Uptime) {
+            const mins = Math.floor(by.Uptime.uptime / 60000)
+            const d = Math.floor(mins / 1440), hh = Math.floor(mins % 1440 / 60), mm = mins % 60
+            add("Uptime", (d ? d + " d " : "") + (d || hh ? hh + " h " : "") + mm + " min")
+        }
+        if (installedAt > 0) add("System age", age(installedAt) + " · since " + new Date(installedAt).toLocaleDateString(Qt.locale(), "d MMM yyyy"))
+        return rows
+    }
     function softwareRows(by) {
         const rows = []
         const add = (label, value) => { if (value) rows.push({ label, value }) }
@@ -981,13 +995,7 @@ Singleton {
         const session = Quickshell.env("XDG_SESSION_TYPE") || (Quickshell.env("WAYLAND_DISPLAY") ? "wayland" : Quickshell.env("DISPLAY") ? "x11" : "")
         add("Session", session === "wayland" ? "Wayland" : session === "x11" ? "X11" : session)
         add("Display manager", displayManager)
-        if (installedAt > 0) add("System age", age(installedAt) + " · since " + new Date(installedAt).toLocaleDateString(Qt.locale(), "d MMM yyyy"))
         add("Packages", by.Packages && by.Packages.all ? String(by.Packages.all) : "")
-        if (by.Uptime) {
-            const mins = Math.floor(by.Uptime.uptime / 60000)
-            const d = Math.floor(mins / 1440), hh = Math.floor(mins % 1440 / 60), mm = mins % 60
-            add("Uptime", (d ? d + " d " : "") + (d || hh ? hh + " h " : "") + mm + " min")
-        }
         return rows
     }
 
