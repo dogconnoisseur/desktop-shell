@@ -6,13 +6,13 @@ import qs.config
 
 // Files and app shortcuts on the desktop, Windows-style: whatever is in ~/Desktop.
 // Drop files there (or on the desktop), or pin an app from the launcher (right-click it).
-// Icon positions are kept in ~/.local/share/deskshell/desktop.json as { name: [col, row] }.
+// Icon positions are kept in ~/.local/share/islet/desktop.json as { name: [col, row] }.
 Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME")
     property string dir: home + "/Desktop"
-    readonly property string dataDir: home + "/.local/share/deskshell"
+    readonly property string dataDir: home + "/.local/share/islet"
     readonly property string lister: Quickshell.shellDir + "/scripts/desktop-list"
 
     // [{ name, path, dir, exec, app?, icon? }], sorted: the Recycle Bin, folders, then A to Z

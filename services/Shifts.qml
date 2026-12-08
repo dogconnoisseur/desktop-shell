@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Your work shifts, typed in by hand from the launcher, saved to ~/.local/share/deskshell/shifts.json
+// Your work shifts, typed in by hand from the launcher, saved to ~/.local/share/islet/shifts.json
 // (outside the repository: it's yours, not the shell's).
 //   shift fri 2-10:30              one shift
 //   shift mon 6-2:30, tue 2-10:30  several at once (the week's schedule)
@@ -137,7 +137,7 @@ Singleton {
     }
 
     // ---- storage ----
-    readonly property string dir: Quickshell.env("HOME") + "/.local/share/deskshell"
+    readonly property string dir: Quickshell.env("HOME") + "/.local/share/islet"
     Process {
         running: true
         command: ["mkdir", "-p", root.dir]

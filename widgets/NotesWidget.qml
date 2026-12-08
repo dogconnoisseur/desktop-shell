@@ -5,14 +5,14 @@ import Quickshell.Io
 import qs.config
 import qs.components
 
-// A scratchpad saved to ~/.local/share/deskshell/notes.txt (half a second after you stop typing).
+// A scratchpad saved to ~/.local/share/islet/notes.txt (half a second after you stop typing).
 Card {
     signal leave()
     function edit() { area.forceActiveFocus(); area.cursorPosition = area.length }
     id: card
     title: "Notes"
 
-    readonly property string dir: Quickshell.env("HOME") + "/.local/share/deskshell"
+    readonly property string dir: Quickshell.env("HOME") + "/.local/share/islet"
     property bool loaded: false
 
     Process {

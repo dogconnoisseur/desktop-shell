@@ -1,6 +1,6 @@
--- Written by desktop_shell/scripts/theme from themes/templates/nvim-theme.lua (the Settings app's
+-- Written by islet/scripts/theme from themes/templates/nvim-theme.lua (the Settings app's
 -- Appearance page): change the template, not this file, or the next theme change undoes it.
--- AstroNvim's own astrodark, on the shell's colours (desktop_shell/config/Theme.qml) so it
+-- AstroNvim's own astrodark, on the shell's colours (islet/config/Theme.qml) so it
 -- matches Alacritty, Zellij and the rest: astrodark's hues and contrast, each colour nudged to
 -- the shell's palette, on the matte violet-grey background with darker bars, violet borders
 -- and selection, and the shell's lavender as the accent.

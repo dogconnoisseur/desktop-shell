@@ -1,6 +1,6 @@
-# Written by desktop_shell/scripts/theme from themes/templates/yazi.toml (the Settings app's
+# Written by islet/scripts/theme from themes/templates/yazi.toml (the Settings app's
 # Appearance page): change the template, not this file, or the next theme change undoes it.
-# Deskshell colours (desktop_shell/config/Theme.qml), like the terminal, Zellij, Neovim and eza:
+# Islet colours (islet/config/Theme.qml), like the terminal, Zellij, Neovim and eza:
 # lavender bars and folders, Neovim's code colours (astrodark tuned to the shell) for the rest;
 # red only when something's wrong. Only colours are set here: layout, separators and icons are
 # Yazi's own.

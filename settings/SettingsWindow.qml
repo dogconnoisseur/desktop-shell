@@ -6,10 +6,11 @@ import qs.services
 import qs.components
 
 // The Settings app: an ordinary window (Hyprland tiles it: hypr/shell.lua), a header bar on top, pages
-// down the left (you at the top: Profile; then Appearance, About). Picking a theme recolours this window too, as a live preview.
+// down the left (you at the top: Profile; then Appearance, Shortcuts, About). Picking a theme recolours this window too, as a live preview.
 //   h/j/k/l or arrows   move          Enter or Space   use it
 //   Tab                 themes / wallpapers             Esc or SUPER+W   close
-//   1 / 2 / 3           Profile / Appearance / About    (j/k scroll About)
+//   1 / 2 / 3 / 4       Profile / Appearance / Shortcuts / About    (j/k scroll Shortcuts and About)
+//   / or Ctrl+F         search: j/k or arrows pick, Enter opens, Esc clears
 // Only exists while open.
 LazyLoader {
     active: Settings.open
@@ -22,6 +23,8 @@ LazyLoader {
         minimumSize: Qt.size(320, 280)  // small enough for any tile
         // Narrow tile: the page list shrinks to icons
         readonly property bool compact: width < 720
+        // The page list's width, margins included: the gear above it and the line beside it line up
+        readonly property real sideWidth: compact ? 36 + 2 * 10 : 170 + 2 * 14
         color: Theme.ink                 // the terminal's background
         // Closed by the window manager (SUPER+W, the close button): close here too
         onVisibleChanged: if (!visible) Settings.close()
@@ -32,15 +35,30 @@ LazyLoader {
             focus: true
             Keys.onPressed: e => {
                 const k = e.key
-                const about = Settings.pageId === "about" && !Settings.inList
+                // About and Shortcuts are read-only: j/k scroll them
+                const scrolling = Settings.pageId === "about" ? aboutPage : Settings.pageId === "shortcuts" ? shortcutsPage : null
+                const about = !!scrolling && !Settings.inList
                 if (Settings.editingName) return              // the name field has the keys
+                if (k === Qt.Key_Slash || (k === Qt.Key_F && (e.modifiers & Qt.ControlModifier))) {
+                    search.forceActiveFocus(); e.accepted = true; return
+                }
+                if (Settings.query) {                         // results showing: j/k move, Enter opens
+                    if (k === Qt.Key_J || k === Qt.Key_Down) Settings.moveResult(1)
+                    else if (k === Qt.Key_K || k === Qt.Key_Up) Settings.moveResult(-1)
+                    else if (k === Qt.Key_Return || k === Qt.Key_Enter) Settings.openResult()
+                    else if (k === Qt.Key_Escape) Settings.query = ""
+                    else return
+                    e.accepted = true; return
+                }
                 if (k === Qt.Key_I && Settings.pageId === "profile" && !Settings.inList && Settings.profileSection === 0) {
                     Settings.editingName = true; e.accepted = true; return
                 }
                 if (k === Qt.Key_Escape) Settings.close()
                 else if (k >= Qt.Key_1 && k < Qt.Key_1 + Settings.pages.length) Settings.page = k - Qt.Key_1
-                else if (about && (k === Qt.Key_K || k === Qt.Key_Up)) aboutPage.scroll(-60)
-                else if (about && (k === Qt.Key_J || k === Qt.Key_Down)) aboutPage.scroll(60)
+                else if (about && (k === Qt.Key_K || k === Qt.Key_Up)) scrolling.scroll(-60)
+                else if (about && (k === Qt.Key_J || k === Qt.Key_Down)) scrolling.scroll(60)
+                else if (about && (k === Qt.Key_D && (e.modifiers & Qt.ControlModifier))) scrolling.scroll(scrolling.height / 2)
+                else if (about && (k === Qt.Key_U && (e.modifiers & Qt.ControlModifier))) scrolling.scroll(-scrolling.height / 2)
                 else if (about && (k === Qt.Key_Tab || k === Qt.Key_Backtab)) return
                 else if (k === Qt.Key_H || k === Qt.Key_Left) Settings.move(-1, 0)
                 else if (k === Qt.Key_L || k === Qt.Key_Right) Settings.move(1, 0)
@@ -53,6 +71,15 @@ LazyLoader {
                 e.accepted = true
             }
 
+            // The line between the page list and the page, from the top of the window to the bottom
+            Rectangle {
+                x: win.sideWidth
+                width: 1
+                height: parent.height
+                color: Qt.rgba(1, 1, 1, 0.07)
+                z: 1
+            }
+
             ColumnLayout {
                 id: panel
                 anchors.fill: parent
@@ -63,25 +90,119 @@ LazyLoader {
                     Layout.fillWidth: true
                     implicitHeight: 56
 
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: win.compact ? 18 : 24
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-                        Icon {
+                    // Over the page list: the gear, centred when the list is narrow; in a wider
+                    // window the gear and "Settings", lined up with the pages' icons
+                    Item {
+                        id: titleRow
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                        width: win.sideWidth
+                        Row {
+                            x: win.compact ? (parent.width - width) / 2 : 22
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Theme.icons.cog
-                            size: 16
-                            color: Theme.accentLight
+                            spacing: 9
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Theme.icons.cog
+                                size: 20
+                                color: Theme.accentLight
+                            }
+                            Label {
+                                visible: !win.compact
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Settings"
+                                font.pixelSize: Theme.fontSize + 1
+                                font.weight: Font.Bold
+                            }
                         }
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Settings"
-                            font.pixelSize: Theme.fontSize + 1
-                            font.weight: Font.Bold
+                    }
+                    // Search: / to get here, Esc to clear and leave
+                    Item {
+                        anchors { left: titleRow.right; leftMargin: 16; right: rightRow.left; rightMargin: 12; top: parent.top; bottom: parent.bottom }
+                        Rectangle {
+                            id: searchBox
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, 340)
+                            height: 30
+                            radius: 15
+                            color: search.activeFocus ? Qt.rgba(1, 1, 1, 0.09) : searchMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.05)
+                            border.width: search.activeFocus ? 2 : 0
+                            border.color: Theme.accentLight
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            Icon {
+                                id: searchIcon
+                                anchors { left: parent.left; leftMargin: 11; verticalCenter: parent.verticalCenter }
+                                text: Theme.icons.search
+                                size: 14
+                                color: search.activeFocus ? Theme.accentLight : Theme.fgDim
+                            }
+                            TextInput {
+                                id: search
+                                anchors { left: searchIcon.right; leftMargin: 8; right: clearSearch.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSize
+                                color: Theme.fg
+                                selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                                clip: true
+                                text: Settings.query
+                                onTextEdited: Settings.query = text
+                                Keys.onPressed: e => {
+                                    const k = e.key, ctrl = e.modifiers & Qt.ControlModifier
+                                    if (k === Qt.Key_Escape) {
+                                        if (Settings.query) Settings.query = ""
+                                        else content.forceActiveFocus()
+                                    }
+                                    else if (k === Qt.Key_Down || (ctrl && (k === Qt.Key_J || k === Qt.Key_N))) Settings.moveResult(1)
+                                    else if (k === Qt.Key_Up || (ctrl && (k === Qt.Key_K || k === Qt.Key_P))) Settings.moveResult(-1)
+                                    else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+                                        if (Settings.results.length) { Settings.openResult(); content.forceActiveFocus() }
+                                    }
+                                    else return
+                                    e.accepted = true
+                                }
+                                Text {
+                                    visible: !search.text
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: win.compact ? "Search" : "Search settings"
+                                    font: search.font
+                                    color: Theme.fgDim
+                                }
+                            }
+                            // The / hint, or a clear button once something's typed
+                            Item {
+                                id: clearSearch
+                                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                width: 18; height: 18
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: !search.text && !search.activeFocus
+                                    text: "/"
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    color: Theme.fgDim
+                                }
+                                Icon {
+                                    anchors.centerIn: parent
+                                    visible: !!search.text
+                                    text: Theme.icons.close
+                                    size: 11
+                                    color: Theme.fgDim
+                                }
+                            }
+                            MouseArea {
+                                id: searchMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.IBeamCursor
+                                onClicked: mouse => {
+                                    if (search.text && mouse.x > clearSearch.x - 4) Settings.query = ""
+                                    search.forceActiveFocus()
+                                }
+                            }
                         }
                     }
                     Row {
+                        id: rightRow
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
@@ -96,7 +217,7 @@ LazyLoader {
                         Rectangle {
                             width: 24; height: 24
                             radius: 12
-                            color: closeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                            color: "transparent"   // just the ×; it brightens on hover
                             Behavior on color { ColorAnimation { duration: 100 } }
                             Icon {
                                 anchors.centerIn: parent
@@ -216,7 +337,7 @@ LazyLoader {
                             visible: !win.compact && win.height > 420
                             text: Settings.inList ? "j/k  pages\nl/Enter  open\nEsc  close"
                                 : Settings.editingName ? "Enter  save\nEsc  cancel"
-                                : Settings.pageId === "about" ? "j/k  scroll\nh  pages\nEsc  close"
+                                : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? "j/k  scroll\nh  pages\nEsc  close"
                                 : Settings.pageId === "profile" ? "h/j/k/l  move\ni/Enter  edit name\nEnter  use picture\nh  pages\nEsc  close"
                                 : "h/j/k/l  move\nEnter  use it\nTab  next section\nh  pages\nEsc  close"
                             color: Theme.fgDim
@@ -227,22 +348,40 @@ LazyLoader {
                         }
                     }
 
-                    Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Qt.rgba(1, 1, 1, 0.07) }
+                    Item { Layout.fillHeight: true; implicitWidth: 1 }   // the line: drawn over the whole height, below
+
+                    // ---- Search results, in place of the page ----
+                    SearchResults {
+                        visible: !!Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        onOpened: content.forceActiveFocus()
+                    }
 
                     // ---- Profile ----
                     ProfilePage {
                         id: profilePage
-                        visible: Settings.pageId === "profile"
+                        visible: Settings.pageId === "profile" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         onDoneEditing: content.forceActiveFocus()
                     }
 
+                    // ---- Shortcuts ----
+                    ShortcutsPage {
+                        id: shortcutsPage
+                        visible: Settings.pageId === "shortcuts" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
                     // ---- About ----
                     AboutPage {
                         id: aboutPage
-                        visible: Settings.pageId === "about"
+                        visible: Settings.pageId === "about" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -251,7 +390,7 @@ LazyLoader {
                     // ---- Appearance ----
                     Flickable {
                         id: page
-                        visible: Settings.pageId === "appearance"
+                        visible: Settings.pageId === "appearance" && !Settings.query
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         contentHeight: body.implicitHeight + 48

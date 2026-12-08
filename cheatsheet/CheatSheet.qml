@@ -18,7 +18,7 @@ LazyLoader {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
 
-        WlrLayershell.namespace: "deskshell-shortcuts"
+        WlrLayershell.namespace: "islet-shortcuts"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 

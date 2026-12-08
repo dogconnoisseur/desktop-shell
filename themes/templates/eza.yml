@@ -1,6 +1,6 @@
-# Written by desktop_shell/scripts/theme from themes/templates/eza.yml (the Settings app's
+# Written by islet/scripts/theme from themes/templates/eza.yml (the Settings app's
 # Appearance page): change the template, not this file, or the next theme change undoes it.
-# Deskshell colours (desktop_shell/config/Theme.qml), like the terminal, Zellij, Neovim and Yazi.
+# Islet colours (islet/config/Theme.qml), like the terminal, Zellij, Neovim and Yazi.
 # Folders in the accent (as in the prompt), plus Neovim's code colours (astrodark tuned to the shell) so each column
 # reads on its own: rose, amber, butter, sage, sky blue, blue. Red only when something's wrong.
 colourful: true

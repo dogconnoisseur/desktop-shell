@@ -1,6 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma IconTheme Reversal
-// Entry point. Run with:  qs -p ~/Documents/Projects/desktop_shell
+// Entry point. Run with:  qs -p ~/Documents/Projects/islet
 import QtQuick
 import Quickshell
 import qs.island

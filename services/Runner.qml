@@ -59,7 +59,7 @@ Singleton {
         Quickshell.execDetached({
             command: [Quickshell.shellDir + "/scripts/run"].concat(argv),
             workingDirectory: dir,
-            environment: { DESKSHELL_KEEP_TARGET: "1" }
+            environment: { ISLET_KEEP_TARGET: "1" }
         })
     }
 

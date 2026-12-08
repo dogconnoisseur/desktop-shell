@@ -10,7 +10,7 @@ Singleton {
     property var themeColors: ({})
     function pal(name, fallback) { return themeColors[name] ?? fallback }
     FileView {
-        path: Quickshell.env("HOME") + "/.local/share/deskshell/appearance.json"
+        path: Quickshell.env("HOME") + "/.local/share/islet/appearance.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

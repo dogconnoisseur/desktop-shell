@@ -1,11 +1,11 @@
-// Written by desktop_shell/scripts/theme from themes/templates/zellij.kdl (the Settings app's
+// Written by islet/scripts/theme from themes/templates/zellij.kdl (the Settings app's
 // Appearance page): change the template, not this file, or the next theme change undoes it.
-// Deskshell: the shell's colours (desktop_shell/config/Theme.qml), to sit with the matching
+// Islet: the shell's colours (islet/config/Theme.qml), to sit with the matching
 // Alacritty palette. Bars are lavender and violet; the focused pane's frame is Hyprland's
 // focused-window border ({{accentPalest}}). Key hints and highlights use Neovim's code colours (astrodark
 // tuned to the shell): butter, amber, sky blue, sage, rose. Red and green only for exit codes.
 themes {
-    deskshell {
+    islet {
         // The bars: a shade darker than the terminal, like Neovim's status and tab lines
         text_unselected {
             base "{{text}}"

@@ -17,7 +17,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
-    WlrLayershell.namespace: "deskshell"
+    WlrLayershell.namespace: "islet"
     WlrLayershell.layer: WlrLayer.Top
     // Take the keyboard only while the launcher is open.
     WlrLayershell.keyboardFocus: Auth.open || Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

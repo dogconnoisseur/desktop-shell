@@ -11,8 +11,8 @@ approve anything.
 """
 import json, os, secrets, signal, subprocess, sys, time
 
-SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/desktop_shell")
-CACHE = os.path.join(os.path.expanduser("~"), ".cache/deskshell")
+SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/islet")
+CACHE = os.path.join(os.path.expanduser("~"), ".cache/islet")
 WAIT = 120  # seconds
 
 
@@ -34,7 +34,7 @@ ZELLIJ = os.environ.get("ZELLIJ_SESSION_NAME", "")
 
 def terminal_focused():
     """Is the focused window the terminal Claude runs in?"""
-    if os.environ.get("DESKSHELL_FORCE_APPROVAL"):   # for testing from inside that terminal
+    if os.environ.get("ISLET_FORCE_APPROVAL"):   # for testing from inside that terminal
         return False
     try:
         win = json.loads(subprocess.run(["hyprctl", "activewindow", "-j"], capture_output=True,

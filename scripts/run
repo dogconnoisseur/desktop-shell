@@ -16,13 +16,13 @@ What it runs, first match wins:
 - An error (a Lua/LÖVE error, Python traceback, Node exception, Rust/Go panic, a compiler
   error, or any non-zero exit) pops up in the island with file and line; "Go to line" opens it
   in the Neovim that started the run ($NVIM, which Neovim sets for jobs it starts). The last
-  error is also saved to ~/.cache/deskshell/run-error.json, with every step of the trace that
+  error is also saved to ~/.cache/islet/run-error.json, with every step of the trace that
   is in your code under "frames", for a Neovim mapping to jump to.
 """
 import hashlib, json, os, re, secrets, shlex, signal, subprocess, sys, threading, time
 
-SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/desktop_shell")
-CACHE = os.path.join(os.path.expanduser("~"), ".cache/deskshell")
+SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/islet")
+CACHE = os.path.join(os.path.expanduser("~"), ".cache/islet")
 ERROR_FILE = os.path.join(CACHE, "run-error.json")
 
 
@@ -236,7 +236,7 @@ def main():
 
     # Line-buffered, so output arrives as it happens rather than when a buffer fills
     env = dict(os.environ, PYTHONUNBUFFERED="1", FORCE_COLOR="0", NO_COLOR="1", CARGO_TERM_COLOR="never")
-    env.pop("DESKSHELL_KEEP_TARGET", None)
+    env.pop("ISLET_KEEP_TARGET", None)
     proc = subprocess.Popen(["stdbuf", "-oL", "-eL"] + cmd, cwd=root, text=True, bufsize=1, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                             start_new_session=True, errors="replace")
@@ -247,7 +247,7 @@ def main():
     ipc({"event": "start", "run": run, "name": name, "kind": kind, "dir": root, "pid": proc.pid,
          "argv": AGAIN, "nvim": os.environ.get("NVIM", ""),
          "zellij": os.environ.get("ZELLIJ_SESSION_NAME", ""),
-         "pids": ancestors(), "keep": bool(os.environ.get("DESKSHELL_KEEP_TARGET"))})
+         "pids": ancestors(), "keep": bool(os.environ.get("ISLET_KEEP_TARGET"))})
 
     lock = threading.Lock()
     pending = []                  # output lines not sent yet

@@ -1,10 +1,10 @@
 -- Tells the desktop island about this Neovim's diagnostics: error and warning counts, and the
 -- first few, so the island can show a badge and jump to them. Loaded by a lazy.nvim spec:
---   { dir = "~/Documents/Projects/desktop_shell/nvim", name = "deskshell", event = "VeryLazy",
---     config = function() require("deskshell").setup() end }
+--   { dir = "~/Documents/Projects/islet/nvim", name = "islet", event = "VeryLazy",
+--     config = function() require("islet").setup() end }
 local M = {}
 
-local SHELL = vim.fn.expand "~/Documents/Projects/desktop_shell"
+local SHELL = vim.fn.expand "~/Documents/Projects/islet"
 local MAX_ITEMS = 6
 local sev = vim.diagnostic.severity
 
@@ -86,7 +86,7 @@ end
 function M.setup()
   if vim.fn.executable "qs" == 0 or vim.v.servername == "" then return end
   timer = vim.uv.new_timer()
-  local group = vim.api.nvim_create_augroup("deskshell", { clear = true })
+  local group = vim.api.nvim_create_augroup("islet", { clear = true })
   vim.api.nvim_create_autocmd({ "DiagnosticChanged", "BufEnter" }, { group = group, callback = schedule })
   -- The island follows the Neovim you're in, and hides this one while its terminal shows
   -- another zellij tab or pane (it asks zellij which pane is focused)

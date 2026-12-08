@@ -2,7 +2,7 @@
 """favicon <page url>  ->  prints the path of the site's icon, or nothing
 
 Reads the icon from Firefox's own favicon store (read-only, nothing fetched), so it knows any
-site you've visited. Saved under ~/.cache/deskshell/favicons/<host>.<ext>, reused after that.
+site you've visited. Saved under ~/.cache/islet/favicons/<host>.<ext>, reused after that.
 """
 import configparser, os, shutil, sqlite3, sys, tempfile
 from pathlib import Path
@@ -14,7 +14,7 @@ host = parts.hostname or ""
 if parts.scheme not in ("http", "https") or not host:
     sys.exit(0)
 
-cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "deskshell" / "favicons"
+cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "islet" / "favicons"
 for old in cache.glob(host + ".*"):
     print(old)
     sys.exit(0)

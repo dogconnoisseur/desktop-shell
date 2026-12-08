@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The shortcut cheat sheet (SUPER + /). Hyprland's Lua config doesn't expose readable
+// The shortcut cheat sheet (SUPER + /), and Settings' Shortcuts page. Hyprland's Lua config doesn't expose readable
 // bind descriptions, so this list is written by hand: keep it in sync with
 // ~/.config/hypr/hyprland.lua and hypr/shell.lua.
 Singleton {
@@ -68,7 +68,7 @@ Singleton {
         ]},
         { title: "Shell", items: [
             { keys: ["SUPER", "/"], text: "This cheat sheet" },
-            { keys: ["SUPER", ","], text: "Settings: theme and wallpaper" },
+            { keys: ["SUPER", ","], text: "Settings" },
             { keys: ["SUPER", "SHIFT", "B"], text: "Restart the shell" },
             { keys: ["Hover island"], text: "Clock, battery, Wi-Fi, media" },
             { keys: ["Drag on desktop"], text: "Selection box" },

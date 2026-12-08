@@ -127,7 +127,7 @@ Singleton {
         if (!n || !password) return
         // WPA3-only networks need SAE; WPA2 (and WPA2/WPA3 mixed) take a PSK
         const keyMgmt = /WPA3/.test(n.security) && !/WPA[12]/.test(n.security) ? "sae" : "wpa-psk"
-        const file = Quickshell.env("XDG_RUNTIME_DIR") + "/deskshell-wifi-" + Date.now()
+        const file = Quickshell.env("XDG_RUNTIME_DIR") + "/islet-wifi-" + Date.now()
         passProc.password = password
         passProc.command = ["sh", "-c",
             'f="$1"; ssid="$2"; umask 077\n'

@@ -2,16 +2,18 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Three pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Four pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
+//   Shortcuts   every key binding (config/Shortcuts.qml, which the cheat sheet shows too).
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
 //   Tab                 themes / wallpapers             Esc     close
-//   1 / 2 / 3           Profile / Appearance / About    h at a page's left edge: the page list
+//   1 / 2 / 3 / 4       Profile / Appearance / Shortcuts / About    h at a page's left edge: the page list
 Singleton {
     id: root
 
@@ -25,6 +27,8 @@ Singleton {
         page = 1                      // Appearance
         inList = false
         editingName = false
+        query = ""
+        aboutInfo.running = true      // so About's details can be searched
         open = true
     }
     function close() { open = false }
@@ -42,10 +46,12 @@ Singleton {
     readonly property var pages: [
         { id: "profile", name: "Profile", icon: "account" },
         { id: "appearance", name: "Appearance", icon: "palette" },
+        { id: "shortcuts", name: "Shortcuts", icon: "keyboard" },
         { id: "about", name: "About", icon: "info" }
     ]
     property int page: 1
     readonly property string pageId: pages[page]?.id ?? ""
+    function goTo(id) { const i = pages.findIndex(p => p.id === id); if (i >= 0) page = i }
     onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; editingName = false }
 
     function refresh() {
@@ -179,7 +185,7 @@ Singleton {
     readonly property string userName: Quickshell.env("USER") ?? ""
     readonly property string home: Quickshell.env("HOME") ?? ""
     readonly property string loginShell: (Quickshell.env("SHELL") ?? "").split("/").pop()
-    readonly property string profileFile: home + "/.local/share/deskshell/profile.json"
+    readonly property string profileFile: home + "/.local/share/islet/profile.json"
     readonly property string avatarPath: home + "/.face"
     property string displayName: ""       // saved, else the account's full name, else the user name
     property string fullName: ""          // from the account (getent passwd)
@@ -277,6 +283,56 @@ Singleton {
         if (i >= 0 && i < avatarChoices.length) avatarIndex = i
     }
 
+    // ---- Search: every setting and detail, by name ----
+    // Each item: { title, detail, icon, page, go } where go() opens it (page, section, picked item)
+    property string query: ""
+    property string shortcutFocus: ""      // the shortcut a search opened: the page scrolls to it
+    property int resultIndex: 0
+    onQueryChanged: resultIndex = 0
+    readonly property var searchItems: {
+        const items = []
+        const add = (title, detail, icon, page, words, go) => items.push({ title, detail, icon, page, words: words || "", go })
+        // Profile
+        add("Name", shownName, "account", "profile", "profile display user rename", () => { profileSection = 0; editingName = true })
+        add("Picture", "Profile picture, ~/.face", "account", "profile", "avatar photo image face profile", () => { profileSection = 1 })
+        add("Account", userName + (hostName ? "@" + hostName : ""), "account", "profile", "user name full home shell computer host", () => { profileSection = 0 })
+        // Appearance
+        add("Theme", "Colours for the shell and every app", "palette", "appearance", "colour color accent appearance", () => { section = 0 })
+        themes.forEach((t, i) => add(t.name, "Theme", "palette", "appearance", "theme colour color accent", () => { section = 0; themeIndex = i }))
+        add("Wallpaper", "Pictures in ~/Pictures", "palette", "appearance", "background picture desktop image", () => { section = 1 })
+        wallpapers.forEach((w, i) => add(w.split("/").pop(), "Wallpaper", "image", "appearance", "wallpaper background picture", () => { section = 1; wallIndex = i }))
+        // Shortcuts: each one; opening it scrolls to it and lights it up
+        add("Shortcuts", "Every key binding", "keyboard", "shortcuts", "keys keyboard bindings hotkeys cheat sheet", () => {})
+        Shortcuts.groups.forEach(g => g.items.forEach(it => add(it.text, it.keys.join(" + ") + "  ·  " + g.title, "keyboard", "shortcuts",
+            "shortcut key keyboard binding", () => { shortcutFocus = ""; shortcutFocus = it.text })))
+        // About
+        add("About", "Version, hardware and software", "info", "about", "version system info computer", () => {})
+        computer.concat(software).forEach(row => add(row.label, row.value, "info", "about", "about", () => {}))
+        if (quickshellVersion) add("Quickshell", quickshellVersion, "info", "about", "about version", () => {})
+        return items
+    }
+    // Every word typed has to appear in the title, the detail or the item's other words
+    readonly property var results: {
+        const words = query.toLowerCase().split(/\s+/).filter(w => w)
+        if (!words.length) return []
+        return searchItems
+            .map(it => ({ it, hay: (it.title + " " + it.detail + " " + it.words).toLowerCase(), t: it.title.toLowerCase() }))
+            .filter(x => words.every(w => x.hay.includes(w)))
+            // Titles that start with what's typed first
+            .sort((a, b) => (b.t.startsWith(words[0]) - a.t.startsWith(words[0])))
+            .slice(0, 50)
+            .map(x => x.it)
+    }
+    function moveResult(d) { resultIndex = Math.max(0, Math.min(results.length - 1, resultIndex + d)) }
+    function openResult(i) {
+        const it = results[i ?? resultIndex]
+        if (!it) return
+        query = ""
+        inList = false
+        goTo(it.page)
+        it.go()
+    }
+
     // ---- About: the shell's version, and this computer (fastfetch's JSON) ----
     property string shellVersion: ""      // "f4b5190 · 6 Dec 2026"
     property string quickshellVersion: ""
@@ -357,7 +413,8 @@ Singleton {
         target: "settings"
         function toggle(): void { root.toggle() }
         // Open on the About page
-        function about(): void { root.show(); root.page = 2 }
+        function about(): void { root.show(); root.goTo("about") }
+        function shortcuts(): void { root.show(); root.goTo("shortcuts") }
         function profile(): void { root.show(); root.page = 0 }
         // Switch theme from a script: qs ipc -p … call settings setTheme rose
         function setTheme(id: string): void { root.refresh(); root.applyTheme(id) }

@@ -1,8 +1,8 @@
-# Written by desktop_shell/scripts/theme from themes/templates/starship.toml (the Settings app's
+# Written by islet/scripts/theme from themes/templates/starship.toml (the Settings app's
 # Appearance page): change the template, not this file, or the next theme change undoes it.
 "$schema" = 'https://starship.rs/config-schema.json'
 
-# Deskshell colours (desktop_shell/config/Theme.qml), as Neovim, eza and Yazi use them: your
+# Islet colours (islet/config/Theme.qml), as Neovim, eza and Yazi use them: your
 # name lavender, host a paler lavender, folder blue, dim lines; a sage prompt that turns red when the last
 # command failed.
 format = """

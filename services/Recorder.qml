@@ -79,7 +79,7 @@ Singleton {
     }
 
     // First frame of the saved video, for the island's "Recording saved" preview.
-    readonly property string thumbPath: Quickshell.env("HOME") + "/.cache/deskshell/recording-thumb.jpg"
+    readonly property string thumbPath: Quickshell.env("HOME") + "/.cache/islet/recording-thumb.jpg"
     Process {
         id: thumb
         property string path: ""

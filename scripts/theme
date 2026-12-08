@@ -10,7 +10,7 @@ A theme is themes/<id>.json: the shades that change between themes (the accent, 
 darker shades, and the accent-tinted greys). Reds, greens, ambers and the other code colours stay
 the same. themes/templates/ holds each app's colour config with {{name}} where a theme colour goes
 ({{name:bare}} for the hex without its #, {{name:rgb}} for "r;g;b" as terminal colour codes use). What's set is saved to
-~/.local/share/deskshell/appearance.json, which the shell itself reads (config/Theme.qml).
+~/.local/share/islet/appearance.json, which the shell itself reads (config/Theme.qml).
 """
 import glob
 import json
@@ -25,20 +25,20 @@ SHELL = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 THEMES = os.path.join(SHELL, "themes")
 HOME = os.path.expanduser("~")
 CONFIG = os.path.join(HOME, ".config")
-DATA = os.path.join(HOME, ".local/share/deskshell")
+DATA = os.path.join(HOME, ".local/share/islet")
 STATE = os.path.join(DATA, "appearance.json")
 
 # template -> where it's written
 TARGETS = {
-    "alacritty.toml": f"{CONFIG}/alacritty/deskshell-colors.toml",   # imported by alacritty.toml
+    "alacritty.toml": f"{CONFIG}/alacritty/islet-colors.toml",   # imported by alacritty.toml
     "nvim-theme.lua": f"{CONFIG}/nvim/lua/plugins/theme.lua",
-    "zellij.kdl": f"{CONFIG}/zellij/themes/deskshell.kdl",
+    "zellij.kdl": f"{CONFIG}/zellij/themes/islet.kdl",
     "starship.toml": f"{CONFIG}/starship.toml",
     "eza.yml": f"{CONFIG}/eza/theme.yml",
     "yazi.toml": f"{CONFIG}/yazi/theme.toml",
-    "hypr.lua": f"{CONFIG}/hypr/deskshell-colors.lua",               # read by hypr/shell.lua
+    "hypr.lua": f"{CONFIG}/hypr/islet-colors.lua",               # read by hypr/shell.lua
     "fastfetch.jsonc": f"{CONFIG}/fastfetch/config.jsonc",
-    "ls-colors.sh": f"{CONFIG}/deskshell/ls-colors.sh",               # sourced by ~/.bashrc at every prompt
+    "ls-colors.sh": f"{CONFIG}/islet/ls-colors.sh",               # sourced by ~/.bashrc at every prompt
 }
 HYPRPAPER = f"{CONFIG}/hypr/hyprpaper.conf"
 
@@ -54,7 +54,7 @@ def load(path, default=None):
 def write(path, text):
     """Replace a file in one step, so nothing ever reads half of it."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = f"{path}.deskshell-tmp"
+    tmp = f"{path}.islet-tmp"
     with open(tmp, "w") as f:
         f.write(text)
     os.replace(tmp, path)
@@ -123,14 +123,14 @@ NVIM_RELOAD = (
 
 
 def reload_apps():
-    # Window borders: Hyprland re-reads its config (and so deskshell-colors.lua)
+    # Window borders: Hyprland re-reads its config (and so islet-colors.lua)
     quiet(["hyprctl", "reload"])
     # Neovim: every running one, through its server socket
     run = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     for sock in glob.glob(f"{run}/nvim.*"):
         quiet(["nvim", "--server", sock, "--remote-expr", NVIM_RELOAD])
     # Touching a config makes the app reload it, the files it imports included:
-    #   Alacritty watches alacritty.toml in every window, but deskshell-colors.toml only in
+    #   Alacritty watches alacritty.toml in every window, but islet-colors.toml only in
     #   windows opened after the import was added; Zellij reloads its themes with config.kdl
     for cfg in (f"{CONFIG}/alacritty/alacritty.toml", f"{CONFIG}/zellij/config.kdl"):
         if os.path.exists(cfg):

@@ -1,8 +1,8 @@
 {
-  // Written by desktop_shell/scripts/theme from themes/templates/fastfetch.jsonc (the Settings app's
+  // Written by islet/scripts/theme from themes/templates/fastfetch.jsonc (the Settings app's
   // Appearance page): change the template, not this file, or the next theme change undoes it.
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
-  // Deskshell colours (desktop_shell/config/Theme.qml), as Neovim uses them: logo and keys in the
+  // Islet colours (islet/config/Theme.qml), as Neovim uses them: logo and keys in the
   // accent, butter title, text in Neovim's grey
   "logo": {
     "type": "small",

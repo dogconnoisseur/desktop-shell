@@ -25,7 +25,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
-    WlrLayershell.namespace: "deskshell-desktop"
+    WlrLayershell.namespace: "islet-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
     // Takes the keyboard only when you click the desktop (for F2, Delete, Ctrl+C, …)
     WlrLayershell.keyboardFocus: !hasIcons || lettingGo ? WlrKeyboardFocus.None

@@ -54,7 +54,7 @@ Flickable {
                     Layout.fillWidth: true
                     spacing: 4
                     Label {
-                        text: "Desktop Shell"
+                        text: "Islet"
                         font.pixelSize: Theme.fontSizeLarge
                         font.weight: Font.Bold
                         Layout.fillWidth: true

@@ -1,4 +1,4 @@
-# desktop_shell
+# Islet
 
 A Quickshell (QML) shell for Hyprland: an Apple-style "Dynamic Island" floating at the top center of the screen.
 
@@ -14,7 +14,7 @@ The island shows, in order of priority:
 ```sh
 sudo pacman -S quickshell
 pkill swaync; pkill dunst   # only one notification daemon at a time
-~/Documents/Projects/desktop_shell/scripts/start   # qs -p <dir>, minus huge pages; live-reloads on save
+~/Documents/Projects/islet/scripts/start   # qs -p <dir>, minus huge pages; live-reloads on save
 ```
 For autostart, see `hypr/shell.lua`.
 
@@ -24,14 +24,14 @@ For autostart, see `hypr/shell.lua`.
 - `services/`: data singletons (Audio, Brightness, Media, Notifs, Battery, Network, Hypr) plus `IslandState`, which decides what the island shows
 - `island/`: the island window, the pill, and its views
 - `desktop/`: the desktop, Windows-style: icons for what's in `~/Desktop` (files, folders, app shortcuts) that you can drag around, select, open, rename and trash; a right-click menu; click-and-drag selection
-- Work shifts: type `shift fri 2-10:30, sat 6-2:30` in the launcher (SUPER+Space) to add them, `shift` to see or remove them, or open the week's schedule ("Open schedule" in the launcher, a click on the shift line in the hover view, or `qs ipc -p . call shifts open`): h/l week, j/k shift, a add, x twice to remove. The island reminds you an hour and 15 minutes before; the hover view shows the next one and the calendar widget marks the days. Saved to `~/.local/share/deskshell/shifts.json`, not in this repo
+- Work shifts: type `shift fri 2-10:30, sat 6-2:30` in the launcher (SUPER+Space) to add them, `shift` to see or remove them, or open the week's schedule ("Open schedule" in the launcher, a click on the shift line in the hover view, or `qs ipc -p . call shifts open`): h/l week, j/k shift, a add, x twice to remove. The island reminds you an hour and 15 minutes before; the hover view shows the next one and the calendar widget marks the days. Saved to `~/.local/share/islet/shifts.json`, not in this repo
 - Bluetooth and sound: the Bluetooth and sound tiles in the dashboard (or "bluetooth" / "sound" in the launcher) open pickers in the island. Bluetooth: Enter connects, disconnects or pairs, x twice forgets, b turns it on/off (needs `bluez`, and `systemctl enable --now bluetooth`; devices that ask for a PIN still need `bluetoothctl`). Sound: Enter makes the speaker, headphones or microphone the default, m mutes it
 - Tray: apps that run in the background (Discord, Steam, …) show their icons in a row in the dashboard. Click one to open the app, right-click (or Enter from the keyboard) for its menu, which opens in the island: j/k, Enter, l into a submenu, h back
 - Updates: checked a minute after login, then hourly (`checkupdates`, plus the AUR with yay). When there are some, a chip beside the notification count in the dashboard says how many; click it (or "updates" in the launcher) to upgrade in a terminal
 - Copying: the island briefly shows what you copied (the text, a thumbnail of an image, or the files). Passwords marked as such by a password manager show as "hidden"
 - `widgets/`: clock, calendar, media, notes, notification and GitHub cards on the widget workspace (SUPER+0), with your work week across the bottom (each day's shifts and hours; click a day for the schedule, + to add one). With no windows open there, h/j/k/l picks a card and Shift+H/J/K/L moves it (saved); Enter uses it (the week: h/l day, k/j week, t today, Enter opens the day, a adds a shift; the notes: type; media: play/pause), Esc backs out
 - `overview/`: the workspace overview (SUPER+N, or the top-right hot corner): every workspace with its windows as app icons; drag windows between workspaces
-- `settings/`: the Settings app (SUPER+comma, or "settings" in the launcher). Profile (you, at the top of the page list): the name the shell shows (`~/.local/share/deskshell/profile.json`) and a picture from `~/Pictures`, cropped to `~/.face`. Appearance: pick a colour theme, which recolours the shell, Alacritty, Neovim (running ones too), Zellij, Starship, eza (and `LS_COLORS`), Yazi (from its next start), fastfetch and the window border together, and a wallpaper from `~/Pictures`. About: the shell's version and this computer's hardware and software, from fastfetch (`qs ipc -p … call settings about` opens it; 1/2/3 switch pages, h from a page's left edge reaches the page list). Themes are `themes/*.json`; `themes/templates/` holds each app's colour config, which `scripts/theme` fills in and writes out (so change colours in the template, not the written file). The originals from before the first switch are in `~/.local/share/deskshell/theme-backup/`
+- `settings/`: the Settings app (SUPER+comma, or "settings" in the launcher). Profile (you, at the top of the page list): the name the shell shows (`~/.local/share/islet/profile.json`) and a picture from `~/Pictures`, cropped to `~/.face`. Appearance: pick a colour theme, which recolours the shell, Alacritty, Neovim (running ones too), Zellij, Starship, eza (and `LS_COLORS`), Yazi (from its next start), fastfetch and the window border together, and a wallpaper from `~/Pictures`. Shortcuts: every key binding from `config/Shortcuts.qml` (the cheat sheet's list), as key caps. About: the shell's version and this computer's hardware and software, from fastfetch (`qs ipc -p … call settings about` opens it; / searches every setting and detail (j/k pick, Enter opens), 1–4 switch pages, h from a page's left edge reaches the page list). Themes are `themes/*.json`; `themes/templates/` holds each app's colour config, which `scripts/theme` fills in and writes out (so change colours in the template, not the written file). The originals from before the first switch are in `~/.local/share/islet/theme-backup/`
 - `cheatsheet/`: the shortcut overlay (SUPER+/); the list is in `config/Shortcuts.qml`
 - `components/`: small reusable widgets
 

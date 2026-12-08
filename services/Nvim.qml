@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Neovim's diagnostics, sent by nvim/lua/deskshell (loaded from your Neovim config). Only a
+// Neovim's diagnostics, sent by nvim/lua/islet (loaded from your Neovim config). Only a
 // Neovim that's on screen counts: its terminal window is on a workspace being shown, and
 // under zellij its pane is the focused one (another tab or pane hides it). With several on
 // screen, the one you were in last. The focused pane comes from `zellij action list-clients`,

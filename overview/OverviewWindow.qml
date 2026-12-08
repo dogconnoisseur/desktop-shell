@@ -26,7 +26,7 @@ LazyLoader {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
 
-        WlrLayershell.namespace: "deskshell-overview"
+        WlrLayershell.namespace: "islet-overview"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 

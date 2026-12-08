@@ -7,7 +7,7 @@ to the shell with `qs ipc`, and exits at once so Claude Code never waits on it.
 """
 import json, os, subprocess, sys
 
-SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/desktop_shell")
+SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/islet")
 
 
 def short(text, n=48):

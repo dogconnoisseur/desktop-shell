@@ -4,11 +4,11 @@
 Set as "statusLine" in ~/.claude/settings.json. Claude Code pipes session JSON on stdin;
 for Pro/Max subscribers it includes rate_limits (5-hour and weekly windows). This prints a
 short status line for the terminal and, when the numbers change, writes them to
-~/.cache/deskshell/claude-usage.json, which the island watches.
+~/.cache/islet/claude-usage.json, which the island watches.
 """
 import json, os, sys, time
 
-CACHE = os.path.join(os.path.expanduser("~"), ".cache/deskshell/claude-usage.json")
+CACHE = os.path.join(os.path.expanduser("~"), ".cache/islet/claude-usage.json")
 
 
 def window(limits, key):

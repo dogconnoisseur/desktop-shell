@@ -1,7 +1,7 @@
-# Written by desktop_shell/scripts/theme from themes/templates/alacritty.toml (the Settings app's
+# Written by islet/scripts/theme from themes/templates/alacritty.toml (the Settings app's
 # Appearance page): change the template, not this file, or the next theme change undoes it.
 
-# Deskshell: the shell's colours (desktop_shell/config/Theme.qml) on a matte violet-grey, with
+# Islet: the shell's colours (islet/config/Theme.qml) on a matte violet-grey, with
 # Neovim's code colours (astrodark tuned to the shell) as the 16 terminal colours, so every
 # program that uses them matches Neovim, eza, Yazi and the rest.
 [colors]

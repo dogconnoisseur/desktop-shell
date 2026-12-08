@@ -142,7 +142,7 @@ Singleton {
         const id = pending.id
         pending = null
         answerProc.command = ["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1"', "sh",
-                              Quickshell.env("HOME") + "/.cache/deskshell/claude-approval-" + id, decision]
+                              Quickshell.env("HOME") + "/.cache/islet/claude-approval-" + id, decision]
         answerProc.running = true
         if (decision === "terminal") jump()
     }
@@ -164,7 +164,7 @@ Singleton {
 
     FileView {
         id: usageFile
-        path: Quickshell.env("HOME") + "/.cache/deskshell/claude-usage.json"
+        path: Quickshell.env("HOME") + "/.cache/islet/claude-usage.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

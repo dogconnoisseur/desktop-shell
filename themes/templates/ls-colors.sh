@@ -1,4 +1,4 @@
-# Written by desktop_shell/scripts/theme from themes/templates/ls-colors.sh (the Settings app's
+# Written by islet/scripts/theme from themes/templates/ls-colors.sh (the Settings app's
 # Appearance page): change the template, not this file, or the next theme change undoes it.
 # File colours for eza and tab completion (anything that reads LS_COLORS); eza takes these over
 # its own theme.yml. Folders in the accent (as in the prompt), executables sage, links sky blue,

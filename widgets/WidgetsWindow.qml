@@ -10,7 +10,7 @@ import qs.services
 // workspace (Config.widgetWorkspace). Windows opened there cover them as usual.
 //
 // Three columns of cards and the work week across the top or bottom; where each card goes is
-// yours, saved to ~/.local/share/deskshell/widgets.json. Keys, with no windows open there:
+// yours, saved to ~/.local/share/islet/widgets.json. Keys, with no windows open there:
 //   h j k l        pick a card                Enter   use it (week: days, notes: type, media: play)
 //   H J K L        move the picked card       Esc     back out of a card
 PanelWindow {
@@ -27,7 +27,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
-    WlrLayershell.namespace: "deskshell-widgets"
+    WlrLayershell.namespace: "islet-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
     // On the widget workspace with no windows: the keyboard, for moving around the widgets.
     // Otherwise only when clicked (the notes). Never while the scratchpad is open over it.
@@ -114,7 +114,7 @@ PanelWindow {
         }
         FileView {
             id: store
-            path: Quickshell.env("HOME") + "/.local/share/deskshell/widgets.json"
+            path: Quickshell.env("HOME") + "/.local/share/islet/widgets.json"
             printErrors: false
             onLoaded: {
                 try { const l = JSON.parse(text()); if (content.valid(l)) content.layout = l } catch (e) {}

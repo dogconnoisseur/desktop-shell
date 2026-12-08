@@ -100,7 +100,7 @@ Singleton {
           action: () => Bt.show() },
         { id: "sound", name: "Sound", desc: "Pick the speaker, headphones or microphone", words: ["sound", "audio", "output", "speaker", "speakers", "headphones", "microphone", "mic", "input"], icon: "speaker",
           action: () => Sound.show() },
-        { id: "settings", name: "Settings", desc: "Profile, theme, wallpaper and About (SUPER+comma)", words: ["settings", "profile", "avatar", "picture", "name", "account", "about", "system", "info", "version", "appearance", "theme", "colours", "colors", "accent", "wallpaper", "background"], icon: "cog",
+        { id: "settings", name: "Settings", desc: "Profile, theme, wallpaper, shortcuts and About (SUPER+comma)", words: ["settings", "shortcuts", "keybindings", "keys", "profile", "avatar", "picture", "name", "account", "about", "system", "info", "version", "appearance", "theme", "colours", "colors", "accent", "wallpaper", "background"], icon: "cog",
           action: () => Settings.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },
@@ -222,7 +222,7 @@ Singleton {
     }
 
     // ---- launch counts, persisted ----
-    readonly property string dataDir: Quickshell.env("HOME") + "/.local/share/deskshell"
+    readonly property string dataDir: Quickshell.env("HOME") + "/.local/share/islet"
     property var counts: ({})
 
     Process {
