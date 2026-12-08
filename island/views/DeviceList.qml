@@ -37,7 +37,7 @@ ListView {
         visible: !!list.entries[list.currentIndex]?.dev
         radius: Theme.radiusLarge
         color: Theme.selected
-        Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
     }
 
     delegate: Item {

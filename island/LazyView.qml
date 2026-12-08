@@ -14,7 +14,7 @@ Loader {
     anchors.horizontalCenter: parent.horizontalCenter
 
     onShownChanged: if (!shown) { linger = true; lingerTimer.restart() }
-    Timer { id: lingerTimer; interval: Theme.fadeMs + 150; onTriggered: l.linger = false }
+    Timer { id: lingerTimer; interval: Theme.motionFast + 150; onTriggered: l.linger = false }
 
     // Created hidden, then shown a frame later, so it fades in like the others
     onLoaded: Qt.callLater(() => { if (l.item) l.item.shown = Qt.binding(() => l.shown) })

@@ -139,7 +139,7 @@ View {
                     color: day.isToday ? Qt.alpha(Theme.accent, 0.12) : day.picked ? Theme.hover : "transparent"
                     border.width: day.picked ? 1.5 : 0
                     border.color: Shifts.confirmRemove ? Qt.alpha(Theme.red, 0.8) : Qt.alpha(Theme.accentLight, 0.7)
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -195,7 +195,7 @@ View {
                                  : done ? Qt.alpha(Theme.accent, 0.35) : Theme.accent
                             border.width: chosen && Shifts.dayShifts.length > 1 ? 2 : 0   // which one, on a day with two
                             border.color: Shifts.confirmRemove ? Qt.lighter(Theme.red, 1.4) : Theme.accentLight
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 
                             // How far through the shift you are
                             Rectangle {
@@ -246,7 +246,7 @@ View {
             implicitHeight: 38
             radius: Theme.radiusLarge
             color: Shifts.confirmRemove ? Qt.alpha(Theme.red, 0.18) : Theme.surface
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
             readonly property var s: Shifts.selectedShift
 
             RowLayout {

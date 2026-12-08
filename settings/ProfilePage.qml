@@ -14,7 +14,7 @@ Flickable {
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
     property bool compact: false
     // Gives the keyboard back to the window when editing stops
@@ -74,7 +74,7 @@ Flickable {
                     color: Settings.editingName ? Theme.surface : nameMouse.containsMouse ? Theme.hover : "transparent"
                     border.width: 2
                     border.color: Settings.editingName ? Theme.accentLight : picked ? Theme.accentPalest : "transparent"
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
 
                     UiLabel {
                         visible: !Settings.editingName
@@ -107,7 +107,7 @@ Flickable {
                         size: Theme.iconMedium
                         color: Theme.fgDim
                         opacity: nameMouse.containsMouse || nameBox.picked ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
                     }
                     MouseArea {
                         id: nameMouse
@@ -159,7 +159,7 @@ Flickable {
                     readonly property bool current: Settings.hasAvatar ? modelData === Settings.avatarSource : modelData === ""
                     width: grid.cell; height: grid.cell
                     scale: picMouse.pressed ? 0.95 : 1
-                    Behavior on scale { NumberAnimation { duration: 100 } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }
 
                     Avatar {
                         anchors.centerIn: parent
@@ -173,7 +173,7 @@ Flickable {
                         color: "transparent"
                         border.width: 2
                         border.color: parent.picked ? Theme.accentPalest : "transparent"
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                     }
                     // In use
                     Rectangle {

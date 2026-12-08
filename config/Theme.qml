@@ -108,7 +108,18 @@ Singleton {
     // Island spring
     readonly property real spring: 3.2
     readonly property real damping: 0.34   // lower = bouncier
-    readonly property int fadeMs: 180
+    // Motion: every animation takes one of these speeds and curves, so things move alike
+    // (the split bubble's choreography and the island's bump keep their own)
+    readonly property int motionQuick: 100    // a colour on hover or press
+    readonly property int motionFast: 160     // fades, a selection sliding, small moves
+    readonly property int motionMedium: 240   // panels and cards resizing or moving
+    readonly property int motionSlow: 360     // the island's larger moves, a highlight fading out
+    readonly property int motionPulse: 650    // each half of a breathing loop (recording, Claude)
+    readonly property int ease: Easing.OutCubic       // coming in, or moving
+    readonly property int easeIn: Easing.InCubic      // going away
+    readonly property int easeBoth: Easing.InOutCubic // a move that runs both ways (the power bar)
+    readonly property int easePop: Easing.OutBack     // the island's playful pops
+    readonly property int easeLoop: Easing.InOutSine  // breathing loops
 
     // Nerd Font (Material Design) glyphs
     function g(cp) { return String.fromCodePoint(cp) }

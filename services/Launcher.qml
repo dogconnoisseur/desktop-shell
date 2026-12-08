@@ -26,7 +26,7 @@ Singleton {
     signal typed(string text)
 
     function toggle() { open ? close() : show() }
-    function show() { Settings.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); query = ""; selected = 0; pinning = false; open = true }
+    function show() { Settings.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); query = ""; selected = 0; pinning = false; openedWith = ""; open = true }
     function close() { open = false; confirming = ""; pinning = false }
     // "Add an app…" on the desktop: the app you pick is put on the desktop, not started
     property bool pinning: false
@@ -41,7 +41,16 @@ Singleton {
     function openWith(prefix) {
         if (open && query.startsWith(prefix)) { close(); return }   // same key again closes
         if (!open) show()
+        openedWith = prefix
         typed(prefix)
+    }
+    // Esc: undo one thing at a time, then close: a command waiting for its second Enter, then
+    // what you typed (back to how it opened: empty, or the text it was opened with)
+    property string openedWith: ""
+    function esc() {
+        if (confirming) confirming = ""
+        else if (query !== openedWith) typed(openedWith)
+        else close()
     }
 
     // "app" | "clip" | "emoji" | "window", picked by the first character typed

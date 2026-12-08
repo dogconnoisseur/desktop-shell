@@ -13,7 +13,7 @@ Rectangle {
     implicitHeight: iconSize + 14
     radius: width / 2
     color: mouse.containsMouse ? Theme.surface : "transparent"
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 
     Icon {
         id: glyph
@@ -29,5 +29,5 @@ Rectangle {
         onClicked: root.clicked()
     }
     scale: mouse.pressed ? 0.88 : 1
-    Behavior on scale { NumberAnimation { duration: 100 } }
+    Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }
 }

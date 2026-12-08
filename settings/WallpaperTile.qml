@@ -17,7 +17,7 @@ Item {
     signal clicked()
 
     scale: mouse.pressed ? 0.97 : 1
-    Behavior on scale { NumberAnimation { duration: 100 } }
+    Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }
 
     ClippingRectangle {
         anchors.fill: parent
@@ -34,7 +34,7 @@ Item {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             opacity: status === Image.Ready ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
         }
     }
     // Ring on top of the picture
@@ -44,7 +44,7 @@ Item {
         color: "transparent"
         border.width: 2
         border.color: tile.picked ? Theme.accentPalest : Theme.hairline
-        Behavior on border.color { ColorAnimation { duration: 120 } }
+        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
     }
     Rectangle {
         visible: tile.current || tile.busy

@@ -35,8 +35,8 @@ View {
                         id: pulse
                         running: false
                         loops: 3
-                        NumberAnimation { to: 0.35; duration: 600; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.35; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+                        NumberAnimation { to: 1; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
                     }
                     Component.onCompleted: if (v.shown) pulse.restart()
                     Connections {

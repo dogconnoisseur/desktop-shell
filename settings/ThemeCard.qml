@@ -35,9 +35,9 @@ Item {
         color: card.c("bg", "#26232e")
         border.width: 2
         border.color: card.picked ? Theme.accentPalest : Theme.hairline
-        Behavior on border.color { ColorAnimation { duration: 120 } }
+        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
         scale: mouse.pressed ? 0.97 : 1
-        Behavior on scale { NumberAnimation { duration: 100 } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }
 
         // Title bar, a darker shade like the terminal's tab bar, with the palette as tags
         Rectangle {

@@ -29,8 +29,8 @@ Item {
         y: bar.span > 0 ? (bar.height - height) * Math.max(0, Math.min(1, bar.flick.contentY / bar.span)) : 0
         color: Theme.fg
         opacity: area.pressed ? 0.55 : bar.active ? 0.4 : 0.18
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on width { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        Behavior on width { NumberAnimation { duration: Theme.motionQuick } }
     }
 
     MouseArea {

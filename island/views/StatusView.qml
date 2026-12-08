@@ -184,7 +184,7 @@ View {
         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
         visible: v.isShot && opacity > 0
         opacity: hover.hovered ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
         spacing: 0
         z: 2
         IconButton {

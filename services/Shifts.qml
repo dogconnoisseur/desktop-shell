@@ -106,7 +106,7 @@ Singleton {
         case "x": removeSelected(); break
         case "a": addInLauncher(); break
         case "t": thisWeek(); break
-        case "esc": close(); break
+        case "esc": if (confirmRemove) confirmRemove = false; else close(); break   // a removal waiting first
         default: return false
         }
         return true

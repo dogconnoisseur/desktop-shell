@@ -14,8 +14,8 @@ Item {
     implicitHeight: box.childrenRect.height
     clip: true
     opacity: shown ? 1 : 0
-    Behavior on implicitWidth { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-    Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+    Behavior on implicitWidth { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
+    Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
 
     Item {
         id: box

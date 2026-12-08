@@ -148,7 +148,7 @@ Card {
                     border.width: picked ? 2 : d.isToday ? 1.5 : 0
                     border.color: picked ? Theme.accentLight : Qt.alpha(Theme.accentLight, 0.8)
                     opacity: d.past && !d.isToday && !picked ? 0.5 : 1
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 
                     ColumnLayout {
                         anchors { fill: parent; margins: 10; topMargin: 8; bottomMargin: 8 }

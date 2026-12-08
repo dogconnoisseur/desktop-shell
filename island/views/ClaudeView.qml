@@ -39,8 +39,8 @@ View {
                     id: pulse
                     running: false
                     loops: 3
-                    NumberAnimation { to: 0.35; duration: 600; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.35; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+                    NumberAnimation { to: 1; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
                 }
                 Connections {
                     target: v
@@ -90,7 +90,7 @@ View {
             property int pos: letters + radius
             // 0..1: fades the highlight in and out with thinking
             property real strength: moving ? 1 : 0
-            Behavior on strength { NumberAnimation { duration: 400; easing.type: Easing.InOutSine } }
+            Behavior on strength { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easeLoop } }
             readonly property bool lit: strength > 0.01
             onMovingChanged: if (moving && !lit) pos = letters + radius   // a fresh sweep from the end
 

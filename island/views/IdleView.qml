@@ -33,7 +33,7 @@ View {
         Behavior on opacity {
             SequentialAnimation {
                 PauseAnimation { duration: restRow.opacity < 0.5 ? 140 : 0 }
-                NumberAnimation { duration: Theme.fadeMs }
+                NumberAnimation { duration: Theme.motionFast }
             }
         }
 
@@ -81,7 +81,7 @@ View {
         layer.enabled: opacity > 0
         layer.effect: MultiEffect { brightness: 0.15 }
         opacity: v.expanded ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
 
         Label {
             Layout.alignment: Qt.AlignHCenter
@@ -151,8 +151,8 @@ View {
                     radius: Theme.radiusMedium
                     opacity: powerBar.activeIndex >= 0 ? 1 : 0
                     color: v.powerConfirm ? Qt.alpha(Theme.red, 0.22) : Theme.selected
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                 }
 
                 Row {
@@ -173,7 +173,7 @@ View {
                             radius: Theme.radiusMedium
                             color: "transparent"
                             scale: barMouse.pressed && open ? 0.94 : 1
-                            Behavior on scale { NumberAnimation { duration: 100 } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }
 
                             Icon {
                                 anchors.centerIn: parent
@@ -246,7 +246,7 @@ View {
             implicitHeight: 24
             radius: 12
             color: notifMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 
             Row {
                 id: notifRow
@@ -376,9 +376,9 @@ View {
                         readonly property var trayItem: modelData
                         implicitWidth: 30; implicitHeight: 30; radius: Theme.radiusMedium
                         color: trayMouse.containsMouse ? Theme.hover : "transparent"
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                         scale: trayMouse.pressed ? 0.88 : 1
-                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }
                         IconImage { anchors.centerIn: parent; implicitSize: 18; source: trayBtn.modelData.icon }
                         // An app asking for attention gets a dot
                         Rectangle {
@@ -940,7 +940,7 @@ View {
     }
     property bool powerOpen: false
     property real powerShown: powerOpen ? 1 : 0     // 0 → 1 as the buttons come in
-    Behavior on powerShown { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+    Behavior on powerShown { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.easeBoth } }
     function togglePower() {
         powerOpen = !powerOpen
         powerConfirm = ""
@@ -1065,7 +1065,8 @@ View {
 
     function navKey(name) {
         if (!kbd) return false
-        if (name === "esc" && powerOpen) { powerOpen = false; navRow = 0; navCol = 0; hold() }   // shut the buttons first
+        if (name === "esc" && powerConfirm) powerConfirm = ""   // a command waiting for its second press first
+        else if (name === "esc" && powerOpen) { powerOpen = false; navRow = 0; navCol = 0; hold() }   // then the buttons
         else if (name === "esc") IslandState.collapse()   // closes it under the pointer too
         else if (name === "j") navMove(1, 0)
         else if (name === "k") navMove(-1, 0)
@@ -1105,9 +1106,9 @@ View {
         border.color: Theme.accentLight
         // While the power bar slides in or out, stick to the moving controls instead of trailing them
         readonly property bool sliding: v.powerShown > 0 && v.powerShown < 1
-        Behavior on x { enabled: !ring.sliding; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: !ring.sliding; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: !ring.sliding; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: !ring.sliding; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: !ring.sliding; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+        Behavior on y { enabled: !ring.sliding; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+        Behavior on width { enabled: !ring.sliding; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+        Behavior on height { enabled: !ring.sliding; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
     }
 }

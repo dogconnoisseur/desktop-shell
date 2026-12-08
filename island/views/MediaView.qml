@@ -59,10 +59,10 @@ View {
     property bool showTitle: false
     SequentialAnimation {
         id: swap
-        NumberAnimation { target: textSwap; property: "opacity"; to: 0; duration: 110 }
+        NumberAnimation { target: textSwap; property: "opacity"; to: 0; duration: Theme.motionQuick }
         ScriptAction { script: v.showTitle = v.peeking }
-        PauseAnimation { duration: 80 }
-        NumberAnimation { target: textSwap; property: "opacity"; to: 1; duration: 160 }
+        PauseAnimation { duration: Theme.motionQuick }
+        NumberAnimation { target: textSwap; property: "opacity"; to: 1; duration: Theme.motionFast }
     }
 
     wantH: Theme.restHeight
@@ -78,14 +78,14 @@ View {
             anchors.verticalCenter: parent.verticalCenter
             width: v.playingShown ? v.iconSlotW : 0
             height: 18
-            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.easeBoth } }
             Item {
                 width: 18; height: 18
                 // Pops out (shrinks and fades) on pause, pops back in on play
                 scale: v.playingShown ? 1 : 0
                 opacity: v.playingShown ? 1 : 0
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: v.playingShown ? Easing.OutBack : Easing.InBack } }
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: v.playingShown ? Theme.easePop : Theme.easeIn } }
+                Behavior on opacity { NumberAnimation { duration: Theme.motionMedium } }
                 Image {
                     id: siteIcon
                     anchors.centerIn: parent

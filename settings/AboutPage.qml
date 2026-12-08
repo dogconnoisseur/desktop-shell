@@ -12,7 +12,7 @@ Flickable {
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
     property bool compact: false
     function scroll(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy)) }

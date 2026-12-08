@@ -84,8 +84,8 @@ PanelWindow {
 
         opacity: win.shown ? 1 : 0
         scale: win.shown ? 1 : 0.97
-        Behavior on opacity { NumberAnimation { duration: 220 } }
-        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionMedium } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
 
         readonly property int gap: 14
         readonly property int colW: (width - 2 * gap) / 3
@@ -172,10 +172,10 @@ PanelWindow {
                 readonly property var r: content.rects[modelData]
                 sourceComponent: content.components[modelData]
                 x: r.x; y: r.y; width: r.w; height: r.h
-                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
+                Behavior on y { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
+                Behavior on width { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
+                Behavior on height { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
                 onLoaded: { const c = content.cards; c[modelData] = item; content.cards = c }
 
                 // Picked: lit up a little, with Hyprland's focused-window border round it
@@ -189,7 +189,7 @@ PanelWindow {
                     border.width: 2
                     border.color: Qt.alpha(Theme.accentPalest, 0.9)
                     opacity: slot.picked ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
                 }
             }
         }

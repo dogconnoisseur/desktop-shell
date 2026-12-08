@@ -34,7 +34,8 @@ Item {
         id: escKeys
         focus: root.escCloses
         Keys.onEscapePressed: {
-            if (root.view === "idle" && idleView.powerOpen) { idleView.powerOpen = false; return }   // the buttons first
+            if (root.view === "idle" && idleView.powerConfirm) { idleView.powerConfirm = ""; return }   // a command waiting first
+            if (root.view === "idle" && idleView.powerOpen) { idleView.powerOpen = false; return }   // then the buttons
             if (root.view === "notification") IslandState.dismissCurrent()
             else if (root.view === "status") statusView.done()
             // Close once nothing is left, so the dashboard doesn't open under the pointer
@@ -150,7 +151,7 @@ Item {
         id: privacy
         readonly property bool any: Privacy.mic || Privacy.camera
         x: (bubble.shown ? bubble.x + bubble.width : pill.visualRight) + 6
-        Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
         y: (Theme.restHeight - height) / 2
         width: dots.width + 12
         height: 17
@@ -158,9 +159,9 @@ Item {
         color: Theme.island
         opacity: any && !Screenshot.capturing ? 1 : 0
         scale: any ? 1 : 0.6
-        Behavior on opacity { NumberAnimation { duration: 250 } }
-        Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
-        Behavior on width { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionMedium } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.easePop } }
+        Behavior on width { NumberAnimation { duration: Theme.motionMedium } }
 
         Row {
             id: dots
@@ -205,12 +206,12 @@ Item {
         readonly property real dotH: 6
         property real minW: root.dot ? dotW : Theme.idleWidth * 0.85
         property real minH: root.dot ? dotH : Theme.restHeight * 0.9
-        Behavior on minW { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
-        Behavior on minH { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+        Behavior on minW { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
+        Behavior on minH { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
         width: Math.max(minW, animW)
         height: Math.max(minH, animH)
         y: root.dot ? 1 : 0
-        Behavior on y { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
         radius: root.current.cornerRadius >= 0
             ? Math.min(height / 2, root.current.cornerRadius)
             : Math.min(height / 2, Theme.islandMaxRadius)
@@ -242,8 +243,8 @@ Item {
         readonly property real sy: Math.max(-0.06, Math.min(0.06, vh * 0.02))
         property real stretchX: 1 + sx - sy * 0.5
         property real stretchY: 1 + sy - sx * 0.5
-        Behavior on stretchX { NumberAnimation { duration: 90 } }
-        Behavior on stretchY { NumberAnimation { duration: 90 } }
+        Behavior on stretchX { NumberAnimation { duration: Theme.motionQuick } }
+        Behavior on stretchY { NumberAnimation { duration: Theme.motionQuick } }
         // A bump when something new pops up (a notification, a status event, a Claude approval)
         property real bump: 1
         SequentialAnimation {
@@ -336,7 +337,7 @@ Item {
         Item {
             anchors.fill: parent
             opacity: root.dot ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
 
             IdleView { id: idleView; shown: root.view === "idle"; expanded: root.expanded }
             MediaView { id: mediaView; shown: root.view === "media"; expanded: root.expanded; restWidth: idleView.restWidth }

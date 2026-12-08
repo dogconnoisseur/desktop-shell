@@ -99,7 +99,7 @@ Rectangle {
         radius: parent.radius
         color: "white"
         opacity: hover.hovered && b.clickable ? 0.08 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
     }
 
     Item {
@@ -114,7 +114,7 @@ Rectangle {
             anchors.centerIn: parent
             width: 20; height: 20
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.radiusSmall
@@ -159,7 +159,7 @@ Rectangle {
             anchors.centerIn: parent
             spacing: 5
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
             Canvas {
                 id: ring
                 anchors.verticalCenter: parent.verticalCenter
@@ -192,7 +192,7 @@ Rectangle {
             anchors.centerIn: parent
             spacing: 6
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 8; height: 8; radius: 4
@@ -200,8 +200,8 @@ Rectangle {
                 SequentialAnimation on opacity {
                     running: rec.on && b.shown
                     loops: Animation.Infinite
-                    NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.35; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+                    NumberAnimation { to: 1; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
                 }
             }
             Label {
@@ -220,7 +220,7 @@ Rectangle {
             anchors.centerIn: parent
             width: 14; height: 16
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
             Text {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 1.5
@@ -237,7 +237,7 @@ Rectangle {
             anchors.centerIn: parent
             spacing: 8
             opacity: on ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
             Repeater {
                 model: [
                     { n: Nvim.errors, icon: Theme.icons.diagError, color: Theme.red },

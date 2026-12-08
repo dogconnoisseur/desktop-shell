@@ -16,7 +16,7 @@ Flickable {
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
     property bool compact: false
     property string pageId: ""
@@ -53,11 +53,11 @@ Flickable {
         color: Qt.rgba(1, 1, 1, 0.05)
         border.width: 2
         border.color: Theme.accentPalest
-        Behavior on opacity { NumberAnimation { duration: 120 } }
-        Behavior on x { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: ring.glide; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
+        Behavior on x { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+        Behavior on y { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+        Behavior on width { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+        Behavior on height { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
     }
     Connections {
         target: Settings
@@ -431,7 +431,7 @@ Flickable {
                                         visible: row.kind === "buttons"
                                         spacing: 4
                                         opacity: row.picked ? 1 : 0
-                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                        Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
                                         Repeater {
                                             model: row.kind === "buttons" ? row.spec.buttons() : []
                                             Rectangle {
@@ -445,7 +445,7 @@ Flickable {
                                                 radius: Theme.radiusMedium
                                                 color: armed ? Theme.red : on || btnMouse.containsMouse ? (modelData.danger ? Qt.alpha(Theme.red, 0.3) : Theme.accent)
                                                      : Theme.fill
-                                                Behavior on color { ColorAnimation { duration: 120 } }
+                                                Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                                                 UiLabel {
                                                     id: btnLabel
                                                     anchors.centerIn: parent
@@ -479,12 +479,12 @@ Flickable {
                                         anchors.fill: parent
                                         radius: height / 2
                                         color: row.value === true ? Theme.accent : Theme.track
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                                         Rectangle {
                                             width: 16; height: 16; radius: 8
                                             anchors.verticalCenter: parent.verticalCenter
                                             x: row.value === true ? parent.width - width - 3 : 3
-                                            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                            Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
                                             color: "white"
                                         }
                                     }
@@ -502,7 +502,7 @@ Flickable {
                                                 height: 26
                                                 radius: Theme.radiusMedium
                                                 color: on ? Theme.accent : optMouse.containsMouse && !row.off ? Theme.hover : Theme.fill
-                                                Behavior on color { ColorAnimation { duration: 120 } }
+                                                Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                                                 UiLabel {
                                                     id: optLabel
                                                     anchors.centerIn: parent

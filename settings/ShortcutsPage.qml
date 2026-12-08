@@ -13,7 +13,7 @@ Flickable {
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    Behavior on contentY { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on contentY { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
 
     property bool compact: false
     function scroll(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy)) }
@@ -99,7 +99,7 @@ Flickable {
                                     radius: Theme.radiusLarge - 3
                                     color: Qt.alpha(Theme.accent, 0.22)
                                     opacity: row.lit ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 400 } }
+                                    Behavior on opacity { NumberAnimation { duration: Theme.motionSlow } }
                                 }
                                 Rectangle {
                                     visible: row.index > 0

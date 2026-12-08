@@ -96,8 +96,8 @@ LazyLoader {
             opacity: 0
             scale: 0.9
             Component.onCompleted: { opacity = 1; scale = 1 }
-            Behavior on opacity { NumberAnimation { duration: 150 } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.easePop; easing.overshoot: 1.2 } }
 
             MouseArea { anchors.fill: parent }   // clicks on the panel don't close it
 
@@ -162,7 +162,7 @@ LazyLoader {
                             radius: 0   // square tiles
                             color: Qt.rgba(0, 0, 0, 0.35)
                             scale: tileMouse.containsMouse && !win.dragging ? 1.025 : 1
-                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
                             // The wallpaper, small
                             Image {
@@ -177,7 +177,7 @@ LazyLoader {
                                 // Dim unless selected: the light wallpaper in the gaps round a window
                                 // would otherwise read as an outline
                                 opacity: tile.picked || tile.dropHere ? 0.9 : 0.3
-                                Behavior on opacity { NumberAnimation { duration: 140 } }
+                                Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
                             }
 
                             // An empty workspace at the end: a "+" to go to a fresh one
@@ -305,7 +305,7 @@ LazyLoader {
                                 // Only the selected workspace (or the one a window is dropped on) gets an outline
                                 border.width: 3
                                 border.color: tile.dropHere || (tile.picked && !win.dragging) ? Theme.accentLight : "transparent"
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                             }
                             Rectangle {
                                 anchors.fill: parent

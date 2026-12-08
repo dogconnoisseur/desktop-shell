@@ -35,7 +35,7 @@ View {
             const ctrl = event.modifiers & Qt.ControlModifier
             const k = event.key
             const e = v.entries[Tray.selected]
-            if (k === Qt.Key_Escape) Tray.close()
+            if (k === Qt.Key_Escape) { if (Tray.stack.length > 1) Tray.back(); else Tray.close() }   // out of a submenu first
             else if (k === Qt.Key_J || k === Qt.Key_Down || k === Qt.Key_Tab || (ctrl && k === Qt.Key_N)) v.move(1)
             else if (k === Qt.Key_K || k === Qt.Key_Up || k === Qt.Key_Backtab || (ctrl && k === Qt.Key_P)) v.move(-1)
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) Tray.trigger(e)
@@ -106,7 +106,7 @@ View {
             visible: v.usable(list.currentIndex)
             radius: Theme.radiusMedium
             color: Theme.selected
-            Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
         }
 
         delegate: Item {

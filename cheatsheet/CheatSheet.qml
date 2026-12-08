@@ -40,8 +40,8 @@ LazyLoader {
             opacity: 0
             scale: 0.96
             Component.onCompleted: { opacity = 1; scale = 1 }
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+            Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
 
             Rectangle {
                 id: panel

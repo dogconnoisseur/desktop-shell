@@ -28,14 +28,14 @@ Item {
     onShownChanged: fade.restart()
     SequentialAnimation {
         id: fade
-        PauseAnimation { duration: base.shown ? Theme.fadeMs * 0.5 : 0 }
+        PauseAnimation { duration: base.shown ? Theme.motionFast * 0.5 : 0 }
         NumberAnimation {
             target: base
             property: "opacity"
             to: base.shown ? 1 : 0
-            duration: base.shown ? Theme.fadeMs : Theme.fadeMs * 0.5
-            easing.type: Easing.OutQuad
+            duration: base.shown ? Theme.motionFast : Theme.motionFast * 0.5
+            easing.type: Theme.ease
         }
     }
-    Behavior on scale { NumberAnimation { duration: Theme.fadeMs; easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 }

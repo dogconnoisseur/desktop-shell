@@ -34,7 +34,7 @@ View {
         Keys.onPressed: event => {
             const ctrl = event.modifiers & Qt.ControlModifier
             const k = event.key
-            if (k === Qt.Key_Escape) Bt.close()
+            if (k === Qt.Key_Escape) { if (v.confirmForget) v.confirmForget = null; else Bt.close() }   // a forget waiting first
             else if (k === Qt.Key_J || k === Qt.Key_Down || k === Qt.Key_Tab || (ctrl && k === Qt.Key_N)) Bt.move(1)
             else if (k === Qt.Key_K || k === Qt.Key_Up || k === Qt.Key_Backtab || (ctrl && k === Qt.Key_P)) Bt.move(-1)
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) Bt.activate()

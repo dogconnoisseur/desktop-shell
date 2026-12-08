@@ -23,8 +23,8 @@ View {
         SequentialAnimation on opacity {
             running: v.shown
             loops: Animation.Infinite
-            NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 0.35; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+            NumberAnimation { to: 1; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
         }
     }
 

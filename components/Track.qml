@@ -18,14 +18,14 @@ Item {
         height: root.active ? root.height + 2 : root.height
         radius: height / 2
         color: Theme.fgFaint
-        Behavior on height { NumberAnimation { duration: 120 } }
+        Behavior on height { NumberAnimation { duration: Theme.motionQuick } }
 
         Rectangle {
             height: parent.height
             radius: parent.radius
             width: Math.max(height, parent.width * Math.max(0, Math.min(1, root.value)))
             color: root.fill
-            Behavior on width { enabled: !mouse.pressed; NumberAnimation { duration: 90 } }
+            Behavior on width { enabled: !mouse.pressed; NumberAnimation { duration: Theme.motionQuick } }
         }
     }
 

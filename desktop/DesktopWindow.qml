@@ -292,7 +292,11 @@ PanelWindow {
             const dir = ctrl ? null : ({ [Qt.Key_H]: [-1, 0], [Qt.Key_Left]: [-1, 0], [Qt.Key_L]: [1, 0], [Qt.Key_Right]: [1, 0],
                                          [Qt.Key_K]: [0, -1], [Qt.Key_Up]: [0, -1], [Qt.Key_J]: [0, 1], [Qt.Key_Down]: [0, 1] })[e.key]
             if (dir) win.moveSelection(dir[0], dir[1], shift)
-            else if (e.key === Qt.Key_Escape) { menu.close(); if (win.grabbed) win.release(); else win.selection = [] }
+            else if (e.key === Qt.Key_Escape) {   // one thing per press: the menu, a grabbed icon, the selection
+                if (menu.opacity > 0) menu.close()
+                else if (win.grabbed) win.release()
+                else win.selection = []
+            }
             else if (e.key === Qt.Key_Delete) win.trashSelected()
             else if (e.key === Qt.Key_F2) win.startRename()
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.openSelected()
@@ -319,7 +323,7 @@ PanelWindow {
         anchors.fill: parent
         visible: opacity > 0
         opacity: win.iconsShown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionMedium } }
 
         Repeater {
             model: win.hasIcons ? Desktop.items : []
@@ -341,8 +345,8 @@ PanelWindow {
                 z: moving ? 2 : selected ? 1 : 0
                 opacity: moving ? 0.75 : 1
                 // Glide into place after a drop or a new layout (not while following the pointer)
-                Behavior on x { enabled: !win.dragging; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                Behavior on y { enabled: !win.dragging; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: !win.dragging; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+                Behavior on y { enabled: !win.dragging; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
                 Rectangle {
                     anchors.fill: parent
@@ -352,7 +356,7 @@ PanelWindow {
                          : iconMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
                     border.width: icon.selected || icon.dropTarget ? 1 : 0
                     border.color: Qt.alpha(Theme.accentLight, 0.7)
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                 }
 
                 // Picture: a thumbnail for images, else the theme's icon
@@ -525,7 +529,7 @@ PanelWindow {
         visible: opacity > 0
         Behavior on opacity {
             enabled: box.opacity > 0
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease }
         }
     }
 
@@ -540,7 +544,7 @@ PanelWindow {
         opacity: 0
         scale: opacity > 0 ? 1 : 0.96
         transformOrigin: Item.TopLeft
-        Behavior on opacity { NumberAnimation { duration: 110 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
         z: 10
         width: 210
         height: list.implicitHeight + 10

@@ -49,15 +49,15 @@ View {
             border.width: 1
             border.color: v.flow?.supplementaryIsError ? Qt.alpha(Theme.red, 0.6)
                         : pass.activeFocus ? Qt.alpha(Theme.accentLight, 0.45) : "transparent"
-            Behavior on border.color { ColorAnimation { duration: Theme.fadeMs } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
             transform: Translate { id: shake }
             SequentialAnimation {
                 id: shakeAnim
-                NumberAnimation { target: shake; property: "x"; to: -10; duration: 50 }
-                NumberAnimation { target: shake; property: "x"; to: 8; duration: 70 }
-                NumberAnimation { target: shake; property: "x"; to: -5; duration: 70 }
-                NumberAnimation { target: shake; property: "x"; to: 0; duration: 60 }
+                NumberAnimation { target: shake; property: "x"; to: -10; duration: Theme.motionQuick }
+                NumberAnimation { target: shake; property: "x"; to: 8; duration: Theme.motionQuick }
+                NumberAnimation { target: shake; property: "x"; to: -5; duration: Theme.motionQuick }
+                NumberAnimation { target: shake; property: "x"; to: 0; duration: Theme.motionQuick }
             }
             Connections {
                 target: Auth

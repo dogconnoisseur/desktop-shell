@@ -58,7 +58,7 @@ View {
                 font.pixelSize: Theme.fontTitle
             }
 
-            Keys.onEscapePressed: Launcher.close()
+            Keys.onEscapePressed: Launcher.esc()
             // Vim-style, as in Telescope/fzf: Ctrl+j/k (or n/p) down/up, Ctrl+h/l left/right in the grid
             Keys.onPressed: event => {
                 if (!(event.modifiers & Qt.ControlModifier)) return
@@ -103,7 +103,7 @@ View {
             radius: Theme.radiusLarge
             y: Launcher.selected * v.rowH
             color: Theme.selected
-            Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
         }
     }
     Column {
@@ -177,7 +177,7 @@ View {
                             visible: row.isCmd
                             radius: Theme.radiusMedium
                             color: row.confirming ? Theme.red : Theme.accentLight
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                             Icon {
                                 anchors.centerIn: parent
                                 size: Theme.iconLarge
@@ -264,8 +264,8 @@ View {
             x: grid.currentItem?.x ?? 0
             y: grid.currentItem?.y ?? 0
             color: Theme.selected
-            Behavior on x { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+            Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
         }
         boundsBehavior: Flickable.StopAtBounds
         onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain)

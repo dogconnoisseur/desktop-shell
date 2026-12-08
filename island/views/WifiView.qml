@@ -38,7 +38,7 @@ View {
         Keys.onPressed: event => {
             const ctrl = event.modifiers & Qt.ControlModifier
             const k = event.key
-            if (k === Qt.Key_Escape) Wifi.close()
+            if (k === Qt.Key_Escape) { if (v.confirmForget) v.confirmForget = ""; else Wifi.close() }   // a forget waiting first
             else if (k === Qt.Key_J || k === Qt.Key_Down || k === Qt.Key_Tab || (ctrl && k === Qt.Key_N)) Wifi.move(1)
             else if (k === Qt.Key_K || k === Qt.Key_Up || k === Qt.Key_Backtab || (ctrl && k === Qt.Key_P)) Wifi.move(-1)
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) Wifi.activate()
@@ -111,8 +111,8 @@ View {
             y: list.currentItem?.y ?? 0
             radius: Theme.radiusLarge
             color: Theme.selected
-            Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+            Behavior on height { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
         }
 
         delegate: Item {

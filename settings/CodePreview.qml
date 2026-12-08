@@ -49,7 +49,7 @@ Rectangle {
     border.width: 1
     border.color: Theme.hairline
     clip: true
-    Behavior on color { ColorAnimation { duration: 180 } }
+    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
     // Tab line: one open buffer
     Rectangle {
@@ -58,7 +58,7 @@ Rectangle {
         width: parent.width - 2; height: 24
         topLeftRadius: 11; topRightRadius: 11
         color: box.c("bgDarkest", "#201d27")
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Rectangle {
             x: 12; height: parent.height
             width: tabName.implicitWidth + 20
@@ -126,7 +126,7 @@ Rectangle {
         height: 24
         bottomLeftRadius: 11; bottomRightRadius: 11
         color: box.c("bgDarkest", "#201d27")
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Rectangle {
             x: 8; anchors.verticalCenter: parent.verticalCenter
             width: mode.implicitWidth + 16; height: 16; radius: 8

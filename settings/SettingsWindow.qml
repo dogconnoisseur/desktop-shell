@@ -150,7 +150,7 @@ LazyLoader {
                             color: search.activeFocus ? Theme.surface : searchMouse.containsMouse ? Theme.hover : Theme.fill
                             border.width: search.activeFocus ? 2 : 0
                             border.color: Theme.accentLight
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
 
                             Icon {
                                 id: searchIcon
@@ -242,7 +242,7 @@ LazyLoader {
                             width: 24; height: 24
                             radius: 12
                             color: "transparent"   // just the ×; it brightens on hover
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                             Icon {
                                 anchors.centerIn: parent
                                 text: Theme.icons.close
@@ -311,9 +311,9 @@ LazyLoader {
                         color: Theme.selected
                         border.width: 2
                         border.color: Settings.inList ? Theme.accentPalest : "transparent"
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-                        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
+                        Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+                        Behavior on height { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
                     }
                     ColumnLayout {
                         id: side
@@ -362,7 +362,7 @@ LazyLoader {
                                 radius: Theme.radiusMedium
                                 // The picked page's highlight glides under it (above); this is just the hover
                                 color: !active && pageMouse.containsMouse ? Theme.hover : "transparent"
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: win.compact ? 0 : 10
@@ -606,7 +606,7 @@ LazyLoader {
                             if (y < contentY + 10) contentY = Math.max(0, y - 40)
                             else if (y + item.height > contentY + height - 10) contentY = Math.min(contentHeight - height, y + item.height - height + 40)
                         }
-                        Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
                         ColumnLayout {
                             id: body
