@@ -54,9 +54,11 @@ Singleton {
     onPlayerChanged: {
         if (player?.isPlaying) lastActive = player
         position = player?.position ?? 0      // read once even if paused (the timer only runs while playing)
+        aim()
     }
     onPlayingChanged: {
         position = player?.position ?? 0
+        aim()
         if (playing) {
             lastActive = player
             lingering = false
@@ -79,8 +81,22 @@ Singleton {
         interval: 1000
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.position = root.player?.position ?? 0
+        onTriggered: { root.position = root.player?.position ?? 0; root.aim() }
     }
+
+    // Where the progress bars are: from each sample it runs on, evenly, to where the next one
+    // should land, so a bar glides instead of stepping once a second. A seek, a pause or a
+    // sample that lands elsewhere puts it right back on the real position.
+    property real shownPosition: 0
+    function aim() {
+        glide.stop()
+        shownPosition = position
+        if (!playing) return
+        glide.from = position
+        glide.to = length > 0 ? Math.min(length, position + 1) : position + 1
+        glide.start()
+    }
+    NumberAnimation { id: glide; target: root; property: "shownPosition"; duration: 1000 }
 
     function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
     function next() { if (player?.canGoNext) player.next() }
@@ -89,6 +105,7 @@ Singleton {
         if (player?.canSeek && length > 0) {
             player.position = fraction * length
             position = fraction * length
+            aim()
         }
     }
 }

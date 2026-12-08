@@ -80,7 +80,7 @@ Card {
             Track {
                 Layout.fillWidth: true
                 implicitHeight: 4
-                value: Media.length > 0 ? Media.position / Media.length : 0
+                value: Media.length > 0 ? Media.shownPosition / Media.length : 0
                 interactive: Media.player?.canSeek ?? false
                 onMoved: val => Media.seek(val)
             }
