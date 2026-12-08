@@ -115,7 +115,7 @@ Singleton {
         }
         // What the island knows: each Neovim, and the one it shows
         function state(): string {
-            return JSON.stringify({ title: Hypr.activeToplevel?.title ?? "", showing: root.current?.server ?? null, watched: root.watchedZellij, focusedPanes: root.focusedPanes, watched: root.watchedZellij, focusedPanes: root.focusedPanes,
+            return JSON.stringify({ title: Hypr.activeToplevel?.title ?? "", showing: root.current?.server ?? null, watched: root.watchedZellij, focusedPanes: root.focusedPanes,
                 sessions: Object.values(root.sessions).map(s => ({ server: s.server, file: s.file, zellij: s.zellij,
                     errors: s.errors, warnings: s.warnings, pane: s.pane })) }, null, 1)
         }
