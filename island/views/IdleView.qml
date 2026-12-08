@@ -680,10 +680,22 @@ View {
                                 size: 12
                                 color: Theme.icon
                             }
+                            // Where: bright when it's another file than the one you're in, with
+                            // its folder when another problem is in a different file of that name
+                            Text {
+                                readonly property var parts: diagRow.modelData.rel.split("/")
+                                readonly property bool clash: Nvim.items.some(o => o.file !== diagRow.modelData.file
+                                    && o.rel.split("/").pop() === parts[parts.length - 1])
+                                text: parts.slice(clash && parts.length > 1 ? -2 : -1).join("/") + ":" + diagRow.modelData.line
+                                color: diagRow.modelData.cur ? Theme.fgDim : Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSizeSmall
+                                Layout.maximumWidth: diagText.width / 2
+                                elide: Text.ElideMiddle
+                            }
                             Text {
                                 Layout.fillWidth: true
-                                text: diagRow.modelData.rel.split("/").pop() + ":" + diagRow.modelData.line
-                                      + "  " + diagRow.modelData.msg
+                                text: diagRow.modelData.msg
                                 color: Theme.fgDim
                                 font.family: Theme.font
                                 font.pixelSize: Theme.fontSizeSmall
