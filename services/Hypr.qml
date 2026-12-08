@@ -10,10 +10,15 @@ Singleton {
     id: root
 
     readonly property var workspaces: Hyprland.workspaces.values
-    // Guarded: during a reload this can briefly report undefined.
+    // Guarded: during a reload this can briefly report undefined, or fail outright while the old
+    // copy of the shell is being taken down (then -1, not "unable to assign undefined to int").
     readonly property int focusedId: {
-        const id = Hyprland.focusedWorkspace?.id
-        return typeof id === "number" ? id : -1
+        try {
+            const id = Hyprland.focusedWorkspace?.id
+            return typeof id === "number" ? id : -1
+        } catch (e) {
+            return -1
+        }
     }
 
     // Focused program. Debounced so the title and app id are filled in before we report it.

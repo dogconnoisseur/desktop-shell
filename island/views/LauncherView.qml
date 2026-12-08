@@ -145,6 +145,7 @@ View {
                             : row.isWindow ? Quickshell.iconPath(row.modelData.win.icon ?? "", true) : ""
                         IconImage {
                             anchors.fill: parent
+                            implicitSize: 30      // its size from the start, so the icon is never drawn at a stray size
                             visible: parent.iconSrc !== ""
                             source: parent.iconSrc
                         }
@@ -288,7 +289,7 @@ View {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 44; height: 44
                     readonly property string iconSrc: Quickshell.iconPath(cell.modelData.app.icon ?? "", true)
-                    IconImage { anchors.fill: parent; visible: parent.iconSrc !== ""; source: parent.iconSrc }
+                    IconImage { anchors.fill: parent; implicitSize: 44; visible: parent.iconSrc !== ""; source: parent.iconSrc }
                     Icon { anchors.centerIn: parent; visible: parent.iconSrc === ""; text: Theme.icons.app; size: 34; color: Theme.fgDim }
                 }
                 Label {
