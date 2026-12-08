@@ -91,13 +91,13 @@ LazyLoader {
             border.width: 1
             border.color: Theme.hairline
 
-            // Springs out of the corner
+            // Comes out of the corner, as every panel opens (Theme.enterScale)
             transformOrigin: Item.TopRight
             opacity: 0
-            scale: 0.9
+            scale: Theme.enterScale
             Component.onCompleted: { opacity = 1; scale = 1 }
             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
-            Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.easePop; easing.overshoot: 1.2 } }
+            Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
 
             MouseArea { anchors.fill: parent }   // clicks on the panel don't close it
 
@@ -342,6 +342,7 @@ LazyLoader {
                             anchors.fill: parent
                             z: -1
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onEntered: if (!win.dragging) win.selected = tile.index
                             onClicked: Overview.go(tile.modelData.id)
                         }

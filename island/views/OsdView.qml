@@ -25,6 +25,7 @@ View {
             MouseArea {
                 anchors.fill: parent
                 enabled: v.isVolume
+                cursorShape: Qt.PointingHandCursor
                 onClicked: { Audio.toggleMute(); IslandState.holdOsd() }
             }
         }

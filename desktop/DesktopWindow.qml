@@ -542,9 +542,10 @@ PanelWindow {
 
         visible: opacity > 0
         opacity: 0
-        scale: opacity > 0 ? 1 : 0.96
+        scale: opacity > 0 ? 1 : Theme.enterScale
         transformOrigin: Item.TopLeft
-        Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
         z: 10
         width: 210
         height: list.implicitHeight + 10
@@ -641,6 +642,7 @@ PanelWindow {
                             id: entryMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor   // as in the tray's menus
                             enabled: !entry.modelData.sep && entry.modelData.enabled !== false
                             // An action that returns false keeps the menu open (a second click confirms)
                             onClicked: { if (entry.modelData.act() !== false) menu.close() }

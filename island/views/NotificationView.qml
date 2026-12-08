@@ -126,6 +126,6 @@ View {
         radius: 13
         color: ma.containsMouse ? Theme.surfaceHover : Theme.surface
         Label { id: lbl; anchors.centerIn: parent; font.pixelSize: Theme.fontLabel }
-        MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: pill.clicked() }
+        MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.clicked() }
     }
 }

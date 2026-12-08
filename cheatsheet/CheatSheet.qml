@@ -38,7 +38,7 @@ LazyLoader {
             Keys.onPressed: e => { if (e.key === Qt.Key_Slash || e.key === Qt.Key_Question) Shortcuts.open = false }
 
             opacity: 0
-            scale: 0.96
+            scale: Theme.enterScale
             Component.onCompleted: { opacity = 1; scale = 1 }
             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
             Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }

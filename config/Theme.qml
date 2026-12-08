@@ -128,6 +128,9 @@ Singleton {
     readonly property int easeBoth: Easing.InOutCubic // a move that runs both ways (the power bar)
     readonly property int easePop: Easing.OutBack     // the island's playful pops
     readonly property int easeLoop: Easing.InOutSine  // breathing loops
+    // A panel or menu opening (the overview, the cheat sheet, the widgets, a menu): it fades in
+    // over motionFast while growing from this scale (motionMedium; a menu, motionFast)
+    readonly property real enterScale: 0.96
 
     // Nerd Font (Material Design) glyphs
     function g(cp) { return String.fromCodePoint(cp) }

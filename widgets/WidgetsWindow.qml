@@ -83,8 +83,8 @@ PanelWindow {
         height: 650
 
         opacity: win.shown ? 1 : 0
-        scale: win.shown ? 1 : 0.97
-        Behavior on opacity { NumberAnimation { duration: Theme.motionMedium } }
+        scale: win.shown ? 1 : Theme.enterScale
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
         Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
 
         readonly property int gap: 14
