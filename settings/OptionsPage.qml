@@ -4,11 +4,12 @@ import qs.config
 import qs.services
 import qs.components
 
-// A Settings page of rows, grouped in cards: the Island page and the Display & Power page.
-// Settings.rowsOf(pageId) gives the rows; each is a switch, a choice, a slider or plain info
-// (services/Settings.qml says how). Changes apply at once.
-//   j/k   move        Enter or Space   flip a switch, or step a choice on
-//   h/l   pick a choice, move a slider (h at the left: the page list)
+// A Settings page of rows, grouped in cards: the Island, Display & Power, Sound and Apps pages.
+// Settings.rowsOf(pageId) gives the rows; each is a switch, a choice (chips, or ‹ one › when
+// spec.cycle), a slider, a pick (a tick on the one in use), buttons, or plain info; any can have
+// an icon (services/Settings.qml says how). Changes apply at once.
+//   j/k   move        Enter or Space   flip a switch, step a choice on, press a button
+//   h/l   pick a choice or a button, move a slider (h at the left: the page list)
 Flickable {
     id: page
     contentHeight: body.implicitHeight + 48
@@ -35,6 +36,7 @@ Flickable {
         function onIslandIndexChanged() { if (page.pageId === "island") page.reveal(page.rowItems[page.current]) }
         function onPowerIndexChanged() { if (page.pageId === "power") page.reveal(page.rowItems[page.current]) }
         function onSoundIndexChanged() { if (page.pageId === "sound") page.reveal(page.rowItems[page.current]) }
+        function onAppsIndexChanged() { if (page.pageId === "apps") page.reveal(page.rowItems[page.current]) }
     }
 
     // The rows by group, keeping each row's place in the whole list (the keyboard's index)
@@ -104,7 +106,7 @@ Flickable {
                                 readonly property int at: modelData.index
                                 readonly property bool picked: !Settings.inList && page.current === at
                                 readonly property var value: Settings.rowGet(spec)
-                                readonly property string kind: spec.kind ?? (spec.options ? "choice" : "switch")
+                                readonly property string kind: spec.kind ?? (spec.options ? (spec.cycle ? "cycle" : "choice") : "switch")
                                 readonly property bool off: !!spec.disabled
                                 width: list.width
                                 height: Math.max(48, texts.implicitHeight + 22, control.height + 16)
@@ -132,9 +134,21 @@ Flickable {
                                     onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.setRowIndex(page.pageId, row.at) }
                                     onClicked: if (row.kind === "switch" || row.kind === "pick") Settings.stepRow(row.spec, 1)
                                 }
+                                // The app's icon, on rows that have one
+                                Image {
+                                    id: rowIcon
+                                    visible: !!row.spec.icon
+                                    anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+                                    width: visible ? 28 : 0
+                                    height: 28
+                                    source: row.spec.icon ?? ""
+                                    sourceSize: Qt.size(56, 56)
+                                    asynchronous: true
+                                    cache: true
+                                }
                                 ColumnLayout {
                                     id: texts
-                                    anchors { left: parent.left; leftMargin: 14; right: control.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                    anchors { left: rowIcon.visible ? rowIcon.right : parent.left; leftMargin: rowIcon.visible ? 12 : 14; right: control.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                                     spacing: 2
                                     Label {
                                         text: row.spec.title
@@ -159,8 +173,84 @@ Flickable {
                                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                                     opacity: row.off ? 0.4 : 1
                                     width: row.kind === "choice" ? choices.width : row.kind === "slider" ? Math.min(220, row.width * 0.45)
-                                         : row.kind === "info" ? info.implicitWidth : row.kind === "pick" ? 22 : 40
-                                    height: row.kind === "choice" ? choices.height : row.kind === "info" ? info.implicitHeight : 22
+                                         : row.kind === "info" ? info.implicitWidth : row.kind === "pick" ? 22
+                                         : row.kind === "cycle" ? cycler.width : row.kind === "buttons" ? buttons.width : 40
+                                    height: row.kind === "choice" ? choices.height : row.kind === "info" ? info.implicitHeight
+                                          : row.kind === "cycle" || row.kind === "buttons" ? 28 : 22
+
+                                    // Cycle: ‹ the one picked ›, stepping through the options
+                                    Rectangle {
+                                        id: cycler
+                                        visible: row.kind === "cycle"
+                                        readonly property var opt: row.kind === "cycle" ? (row.spec.options.find(o => o.value === row.value) ?? null) : null
+                                        width: cycleRow.width + 16
+                                        height: 28
+                                        radius: 8
+                                        color: Qt.rgba(1, 1, 1, 0.05)
+                                        Row {
+                                            id: cycleRow
+                                            anchors.centerIn: parent
+                                            spacing: 7
+                                            Label { text: "‹"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
+                                                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Settings.stepRow(row.spec, -1, false) } }
+                                            Image {
+                                                visible: !!cycler.opt?.icon
+                                                source: cycler.opt?.icon ?? ""
+                                                sourceSize: Qt.size(36, 36)
+                                                width: 18; height: 18
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                asynchronous: true
+                                            }
+                                            Label {
+                                                text: cycler.opt?.label ?? "None"
+                                                color: cycler.opt ? Theme.fg : Theme.fgDim
+                                                elide: Text.ElideRight
+                                                width: Math.min(implicitWidth, row.width * 0.4)
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                            Label { text: "›"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
+                                                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Settings.stepRow(row.spec, 1, true) } }
+                                        }
+                                    }
+                                    // Buttons: shown on the picked row; h/l pick one, Enter presses it
+                                    Row {
+                                        id: buttons
+                                        visible: row.kind === "buttons"
+                                        spacing: 4
+                                        opacity: row.picked ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                        Repeater {
+                                            model: row.kind === "buttons" ? row.spec.buttons() : []
+                                            Rectangle {
+                                                id: btn
+                                                required property var modelData
+                                                required property int index
+                                                readonly property bool on: row.picked && Settings.keyboardNav && Settings.rowButton === index
+                                                readonly property bool armed: Settings.armed === row.spec.id + ":" + modelData.label
+                                                width: btnLabel.implicitWidth + 18
+                                                height: 28
+                                                radius: 8
+                                                color: armed ? Theme.red : on || btnMouse.containsMouse ? (modelData.danger ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.3) : Theme.accent)
+                                                     : Qt.rgba(1, 1, 1, 0.07)
+                                                Behavior on color { ColorAnimation { duration: 120 } }
+                                                Label {
+                                                    id: btnLabel
+                                                    anchors.centerIn: parent
+                                                    text: btn.armed ? "Sure?" : btn.modelData.label
+                                                    font.pixelSize: Theme.fontSizeSmall + 1
+                                                    font.weight: btn.on || btn.armed ? Font.DemiBold : Font.Normal
+                                                    color: btn.on || btn.armed || btnMouse.containsMouse ? "white" : Theme.fgDim
+                                                }
+                                                MouseArea {
+                                                    id: btnMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: Settings.pressButton(row.spec, btn.index)
+                                                }
+                                            }
+                                        }
+                                    }
 
                                     // Pick: a tick on the one in use
                                     Icon {

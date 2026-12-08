@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Installed apps for Settings' Apps page.
+
+  apps list                   JSON: each .desktop file's package, size and MIME types, and the
+                              default app for each kind of file
+  apps default <kind> <id>    make <id> (a desktop entry id, like firefox) the default for <kind>
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+KINDS = {   # kind: its MIME types; the first says who's default now
+    "browser": ["x-scheme-handler/https", "x-scheme-handler/http", "text/html"],
+    "files": ["inode/directory"],
+    "images": ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"],
+    "videos": ["video/mp4", "video/x-matroska", "video/webm", "video/quicktime"],
+    "music": ["audio/mpeg", "audio/flac", "audio/ogg", "audio/x-wav"],
+    "pdf": ["application/pdf"],
+    "text": ["text/plain"],
+}
+DIRS = [os.path.join(HOME, ".local/share/applications"),
+        os.path.join(HOME, ".local/share/flatpak/exports/share/applications"),
+        "/var/lib/flatpak/exports/share/applications",
+        "/usr/local/share/applications", "/usr/share/applications"]
+
+
+def packages():
+    """Which pacman package owns each .desktop file, and how big each package is: read from
+    pacman's database directly (one pacman -Qo per app would take seconds)."""
+    owner, size = {}, {}
+    for d in glob.glob("/var/lib/pacman/local/*/"):
+        try:
+            desc = open(d + "desc").read().split("\n\n")
+            fields = {b.split("\n", 1)[0].strip("%"): b.split("\n", 1)[1].strip() for b in desc if "\n" in b}
+            name = fields.get("NAME")
+            size[name] = int(fields.get("SIZE", 0))
+            for line in open(d + "files"):
+                if line.endswith(".desktop\n") and "/applications/" in line:
+                    owner["/" + line.strip()] = name
+        except (OSError, ValueError, IndexError):
+            pass
+    return owner, size
+
+
+def mimes(path):
+    try:
+        for line in open(path, errors="replace"):
+            if line.startswith("MimeType="):
+                return [m for m in line[9:].strip().split(";") if m]
+    except OSError:
+        pass
+    return []
+
+
+def listing():
+    owner, size = packages()
+    apps = {}
+    for d in DIRS:
+        for path in sorted(glob.glob(d + "/*.desktop")):
+            id_ = os.path.basename(path)[:-8]
+            if id_ in apps:         # the first one found wins, as in the launcher
+                continue
+            # A copy in ~/.local overrides the system's: the package is the system one's
+            pkg = owner.get(os.path.realpath(path)) or owner.get(path) \
+                or owner.get("/usr/share/applications/" + id_ + ".desktop") or ""
+            apps[id_] = {"pkg": pkg, "size": size.get(pkg, 0), "file": path,
+                         "flatpak": "/flatpak/" in path, "user": path.startswith(HOME + "/.local/share/applications"),
+                         "mimes": mimes(path)}
+    defaults = {}
+    for kind, types in KINDS.items():
+        r = subprocess.run(["xdg-mime", "query", "default", types[0]], capture_output=True, text=True)
+        defaults[kind] = r.stdout.strip().removesuffix(".desktop")
+    print(json.dumps({"apps": apps, "defaults": defaults, "kinds": KINDS}))
+
+
+def main():
+    a = sys.argv[1:]
+    if a == ["list"]:
+        listing()
+    elif len(a) == 3 and a[0] == "default" and a[1] in KINDS:
+        subprocess.run(["xdg-mime", "default", a[2] + ".desktop"] + KINDS[a[1]], check=True)
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

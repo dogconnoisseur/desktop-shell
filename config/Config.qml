@@ -30,6 +30,8 @@ Singleton {
     property alias shotTimeout: island.shotTimeout      // screenshot preview
     property alias osdTimeout: island.osdTimeout
     property alias lowBattery: island.lowBattery
+    // Apps left out of the launcher (desktop entry ids; Settings, the Apps page)
+    property alias hiddenApps: island.hiddenApps
 
     // ---- set in Settings: display and power (services/Power.qml applies them) ----
     property alias scale: system.scale                  // the screen's scale; 0 for Hyprland's own pick
@@ -74,6 +76,7 @@ Singleton {
             property int shotTimeout: 4000
             property int osdTimeout: 1500
             property int lowBattery: 15
+            property list<string> hiddenApps: []
         }
     }
 

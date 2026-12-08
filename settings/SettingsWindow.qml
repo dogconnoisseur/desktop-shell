@@ -9,7 +9,7 @@ import qs.components
 // down the left (you at the top: Profile; then Appearance, Island, Shortcuts, About). Picking a theme recolours this window too, as a live preview.
 //   h/j/k/l or arrows   move          Enter or Space   use it
 //   Tab                 themes / wallpapers             Esc or SUPER+W   close
-//   1 – 7               Profile / Appearance / Island / Display & Power / Sound / Shortcuts / About    (j/k scroll Shortcuts and About)
+//   1 – 8               Profile / Appearance / Island / Display & Power / Sound / Apps / Shortcuts / About    (j/k scroll Shortcuts and About)
 //   / or Ctrl+F         search: j/k or arrows pick, Enter opens, Esc clears
 // Built once, in the background when the shell starts, then only shown and hidden: building
 // it on every open made opening it lag.
@@ -414,6 +414,17 @@ LazyLoader {
                         title: "Sound"
                         description: "How loud, which speaker plays and which microphone records, and each app playing"
                         visible: Settings.pageId === "sound" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
+                    // ---- Apps ----
+                    OptionsPage {
+                        pageId: "apps"
+                        title: "Apps"
+                        description: "Which app opens what, and everything installed: open it, hide it from the launcher, or uninstall it"
+                        visible: Settings.pageId === "apps" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
                         Layout.fillHeight: true

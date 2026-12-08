@@ -5,11 +5,12 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Seven pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Eight pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
+//   Apps        default apps (browser, files, images…), and each app: open, hide, uninstall.
 //   Sound       volume, mute, which speaker plays and which mic records, each app's volume.
 //   Display & Power  brightness, scale, night light, battery, when to dim, lock and sleep.
 //   Island      what it pops up for, how long, and how it behaves (kept by config/Config.qml).
@@ -17,7 +18,7 @@ import qs.config
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
 //   Tab                 themes / wallpapers             Esc     close
-//   1 – 7               Profile / Appearance / Island / Display & Power / Sound / Shortcuts / About    h at a page's left edge: the page list
+//   1 – 8               Profile / Appearance / Island / Display & Power / Sound / Apps / Shortcuts / About    h at a page's left edge: the page list
 Singleton {
     id: root
 
@@ -53,13 +54,14 @@ Singleton {
         { id: "island", name: "Island", icon: "island" },
         { id: "power", name: "Display & Power", icon: "laptop" },
         { id: "sound", name: "Sound", icon: "speaker" },
+        { id: "apps", name: "Apps", icon: "app" },
         { id: "shortcuts", name: "Shortcuts", icon: "keyboard" },
         { id: "about", name: "About", icon: "info" }
     ]
     property int page: 1
     readonly property string pageId: pages[page]?.id ?? ""
     function goTo(id) { const i = pages.findIndex(p => p.id === id); if (i >= 0) page = i }
-    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; editingName = false }
+    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); editingName = false; armed = "" }
 
     function refresh() {
         loadProfile()
@@ -350,6 +352,10 @@ Singleton {
         // Sound
         add("Sound", "Volume, speakers, headphones, microphone", "speaker", "sound", "sound audio volume speaker headphones microphone mic output input", () => { soundIndex = 0 })
         soundRows.forEach((row, i) => add(row.title, row.detail || row.group, "speaker", "sound", "sound audio " + row.group, () => { soundIndex = i }))
+        // Apps: the defaults and each app
+        add("Apps", "Default apps, and every installed app", "app", "apps", "apps applications programs installed default uninstall remove hide", () => { appsIndex = 0 })
+        appsRows.forEach((row, i) => add(row.group === "Default apps" ? "Default: " + row.title : row.title,
+            row.group === "Default apps" ? "Which app opens them" : row.detail, "app", "apps", "apps " + row.group, () => { appsIndex = i }))
         // Shortcuts: each one; opening it scrolls to it and lights it up
         add("Shortcuts", "Every key binding", "keyboard", "shortcuts", "keys keyboard bindings hotkeys cheat sheet", () => {})
         Shortcuts.groups.forEach(g => g.items.forEach(it => add(it.text, it.keys.join(" + ") + "  ·  " + g.title, "keyboard", "shortcuts",
@@ -481,20 +487,104 @@ Singleton {
         return rows
     }
 
-    // ---- rows pages (Island, Display & Power, Sound): which row is picked, and the keys ----
+    // ---- Apps: the default app for each kind of file, and every installed app ----
+    // scripts/apps reads the packages and the defaults (xdg-mime); the apps are the launcher's own
+    // list (DesktopEntries), hidden ones included so they can be shown again.
+    property var appInfo: ({ apps: {}, defaults: {}, kinds: {} })
+    Process {
+        id: appList
+        command: [Quickshell.shellDir + "/scripts/apps", "list"]
+        stdout: StdioCollector { onStreamFinished: { try { root.appInfo = JSON.parse(text) } catch (e) {} } }
+    }
+    function loadApps() { appList.running = true }
+    // An app (a .desktop file) appeared or went: read again, while the page shows
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { if (root.open && root.pageId === "apps") root.loadApps() }
+    }
+    readonly property var allApps: DesktopEntries.applications.values.filter(a => !a.noDisplay)
+        .sort((x, y) => x.name.localeCompare(y.name))
+    function appIcon(a) { return a?.icon ? Quickshell.iconPath(a.icon, true) : "" }
+    function bytes(n) { return n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? Math.round(n / 1e6) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB" }
+    // "Sure?" on a button that needs a second press: "<row id>:<label>"
+    property string armed: ""
+    property int rowButton: 0
+    onAppsIndexChanged: { rowButton = 0; armed = "" }
+    function uninstall(a, info) {
+        const cmd = info.flatpak ? "flatpak uninstall " + a.id : "sudo pacman -Rns " + info.pkg
+        // In a terminal: it asks for the password, and shows what else goes with it
+        Quickshell.execDetached(["alacritty", "--title", "Uninstall " + a.name, "-e", "bash", "-c",
+            cmd + "; echo; read -n1 -s -p 'Press any key to close'"])
+    }
+    readonly property var appsRows: {
+        const info = appInfo.apps, defaults = appInfo.defaults, kinds = appInfo.kinds
+        const names = { browser: "Web browser", files: "Files", images: "Images", videos: "Videos",
+                        music: "Music", pdf: "PDFs", text: "Text files" }
+        const rows = []
+        for (const kind of Object.keys(names)) {
+            const types = kinds[kind] ?? []
+            // Who can open it: apps that say they open any of its types
+            const can = allApps.filter(a => (info[a.id]?.mimes ?? []).some(m => types.includes(m)))
+            if (!can.length && !defaults[kind]) continue
+            const opts = can.map(a => ({ value: a.id, label: a.name, icon: appIcon(a) }))
+            const cur = defaults[kind]
+            if (cur && !opts.some(o => o.value === cur)) {
+                const a = DesktopEntries.byId(cur)
+                opts.unshift({ value: cur, label: a?.name ?? cur, icon: appIcon(a) })
+            }
+            rows.push({ group: "Default apps", title: names[kind], cycle: true, options: opts,
+                get: () => root.appInfo.defaults[kind] ?? "",
+                set: v => {
+                    Quickshell.execDetached([Quickshell.shellDir + "/scripts/apps", "default", kind, v])
+                    const d = Object.assign({}, root.appInfo.defaults); d[kind] = v
+                    root.appInfo = Object.assign({}, root.appInfo, { defaults: d })
+                } })
+        }
+        for (const a of allApps) {
+            const i = info[a.id] ?? {}
+            const hidden = Config.hiddenApps.includes(a.id)
+            const where = i.flatpak ? "Flatpak" : i.pkg ? i.pkg + (i.size ? "  ·  " + bytes(i.size) : "") : "Added by hand"
+            rows.push({ group: "Installed", kind: "buttons", id: a.id, title: a.name, icon: appIcon(a),
+                detail: (hidden ? "Hidden from the launcher  ·  " : "") + where,
+                buttons: () => {
+                    const b = [{ label: "Open", run: () => { a.execute(); root.close() } },
+                               { label: hidden ? "Show" : "Hide",
+                                 run: () => Config.set("hiddenApps", hidden ? Config.hiddenApps.filter(x => x !== a.id) : Config.hiddenApps.concat([a.id])) }]
+                    if (i.pkg || i.flatpak) b.push({ label: "Uninstall", danger: true, confirm: true, run: () => root.uninstall(a, i) })
+                    return b
+                } })
+        }
+        return rows
+    }
+    // A button: confirm-first ones say "Sure?" and run on the second press
+    function pressButton(row, i) {
+        const b = row.buttons()[i]
+        if (!b) return
+        const key = row.id + ":" + b.label
+        if (b.confirm && armed !== key) { armed = key; return }
+        armed = ""
+        b.run()
+    }
+
+    // ---- rows pages (Island, Display & Power, Sound, Apps): which row is picked, and the keys ----
     property int islandIndex: 0
     property int powerIndex: 0
     property int soundIndex: 0
+    property int appsIndex: 0
     onSoundRowsChanged: if (soundIndex >= soundRows.length) soundIndex = Math.max(0, soundRows.length - 1)
-    function rowsPage(id) { return id === "island" || id === "power" || id === "sound" }
-    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : id === "sound" ? soundRows : [] }
-    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "sound" ? soundIndex : 0 }
-    function setRowIndex(id, i) { if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i; else if (id === "sound") soundIndex = i }
+    function rowsPage(id) { return ["island", "power", "sound", "apps"].includes(id) }
+    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : id === "sound" ? soundRows : id === "apps" ? appsRows : [] }
+    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "sound" ? soundIndex : id === "apps" ? appsIndex : 0 }
+    function setRowIndex(id, i) {
+        if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i
+        else if (id === "sound") soundIndex = i; else if (id === "apps") appsIndex = i
+    }
     function rowGet(row) { return row.get ? row.get() : Config[row.key] }
     function rowSet(row, v) { if (row.disabled) return; if (row.set) row.set(v); else Config.set(row.key, v) }
     // A switch flips; a choice steps by d (wrapping when Enter steps past the end); a slider moves 5%
     function stepRow(row, d, wrap) {
         if (!row || row.disabled || row.kind === "info") return
+        if (row.kind === "buttons") { pressButton(row, rowButton); return }
         if (row.kind === "pick") { rowSet(row, true); return }
         if (row.kind === "slider") { rowSet(row, Math.max(0, Math.min(1, rowGet(row) + d * 0.05))); return }
         if (!row.options) { rowSet(row, !rowGet(row)); return }
@@ -507,6 +597,13 @@ Singleton {
     function moveRows(id, dx, dy) {
         const rows = rowsOf(id), at = rowIndex(id), row = rows[at]
         if (dy) { setRowIndex(id, Math.max(0, Math.min(rows.length - 1, at + dy))); return }
+        if (row?.kind === "buttons") {
+            armed = ""
+            const n = row.buttons().length
+            if (dx < 0 && rowButton <= 0) inList = true
+            else rowButton = Math.max(0, Math.min(n - 1, rowButton + dx))
+            return
+        }
         // h: the page list, unless there's further left to go (a choice's option, a slider above 0)
         const leftmost = !row || row.disabled || row.kind === "info" ? true
             : row.kind === "slider" ? rowGet(row) <= 0.011
