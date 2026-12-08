@@ -91,14 +91,19 @@ Singleton {
         dashboard = false
         errorFocus = false
         if (p === Shifts) pinned = false
+        collapsed()   // a hover counted before (the dashboard) doesn't outlive the pop-up
     }
-    Connections { target: Launcher; function onOpenChanged() { if (Launcher.open) root.opened(Launcher) } }
-    Connections { target: Mirror; function onOpenChanged() { if (Mirror.open) root.opened(Mirror) } }
-    Connections { target: Wifi; function onOpenChanged() { if (Wifi.open) root.opened(Wifi) } }
-    Connections { target: Bt; function onOpenChanged() { if (Bt.open) root.opened(Bt) } }
-    Connections { target: Sound; function onOpenChanged() { if (Sound.open) root.opened(Sound) } }
-    Connections { target: Tray; function onOpenChanged() { if (Tray.open) root.opened(Tray) } }
-    Connections { target: Shifts; function onOpenChanged() { if (Shifts.open) root.opened(Shifts) } }
+    // The last pop-up closed (Esc, Enter, a click elsewhere): the pointer often rests where it
+    // was, over the island, and that hover would open the dashboard. Collapse instead, as after
+    // jumping somewhere: hover counts again once the pointer leaves and comes back.
+    function closed() { if (!popups.some(o => o.open)) collapse() }
+    Connections { target: Launcher; function onOpenChanged() { if (Launcher.open) root.opened(Launcher); else root.closed() } }
+    Connections { target: Mirror; function onOpenChanged() { if (Mirror.open) root.opened(Mirror); else root.closed() } }
+    Connections { target: Wifi; function onOpenChanged() { if (Wifi.open) root.opened(Wifi); else root.closed() } }
+    Connections { target: Bt; function onOpenChanged() { if (Bt.open) root.opened(Bt); else root.closed() } }
+    Connections { target: Sound; function onOpenChanged() { if (Sound.open) root.opened(Sound); else root.closed() } }
+    Connections { target: Tray; function onOpenChanged() { if (Tray.open) root.opened(Tray); else root.closed() } }
+    Connections { target: Shifts; function onOpenChanged() { if (Shifts.open) root.opened(Shifts); else root.closed() } }
     onModeChanged: if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
 
     // ---------- OSD ----------

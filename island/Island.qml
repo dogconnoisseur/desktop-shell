@@ -301,7 +301,9 @@ Item {
             id: hoverDelay
             interval: Config.hoverDelay
             onTriggered: {
-                if (hover.hovered && !hover.counted && !hover.blocked) {
+                // Not under a pop-up: resting on the launcher isn't hovering the island, or its
+                // closing would show the dashboard for a frame
+                if (hover.hovered && !hover.counted && !hover.blocked && !IslandState.popups.some(p => p.open)) {
                     hover.counted = true
                     IslandState.hoverCount += 1
                 }
