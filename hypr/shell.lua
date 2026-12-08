@@ -99,6 +99,12 @@ hl.bind("SUPER + comma", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call sett
 -- Shortcut cheat sheet.
 hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shortcuts toggle"))
 
+-- Lock the screen with islet's lock screen (lock/, services/Lock.qml); hyprlock if the shell
+-- isn't running. If the shell dies while locked, the screen stays locked: restarting it (or
+-- running hyprlock from a TTY) takes the lock back, which this allows.
+hl.bind("SUPER + L", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call lock lock || pidof hyprlock || hyprlock"))
+hl.config({ misc = { allow_session_lock_restore = true } })
+
 -- Restart the shell.
 hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd("pkill -x qs; " .. launch))
 

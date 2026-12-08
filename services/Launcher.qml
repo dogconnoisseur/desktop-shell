@@ -119,7 +119,7 @@ Singleton {
           },
           action: () => Shifts.show() },
         { id: "lock", name: "Lock", desc: "Lock the screen", words: ["lock"], icon: "lock",
-          run: ["sh", "-c", "pidof hyprlock || hyprlock"] },
+          action: () => Lock.lock() },
         { id: "sleep", name: "Sleep", desc: "Suspend (locks first)", words: ["sleep", "suspend"], icon: "sleep",
           run: ["systemctl", "suspend"] },
         { id: "logout", name: "Log out", desc: "Quit Hyprland", words: ["log out", "logout", "exit", "sign out"], icon: "logout",

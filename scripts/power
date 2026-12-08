@@ -20,6 +20,9 @@ DATA = os.path.join(HOME, ".local/share/islet")
 SYSTEM = os.path.join(DATA, "system.json")
 HYPRIDLE = os.path.join(HOME, ".config/hypr/hypridle.conf")
 DISPLAY = os.path.join(HOME, ".config/hypr/islet-display.lua")
+# islet's lock screen; hyprlock when the shell isn't running, so the screen still locks
+LOCK = ("qs ipc -p " + os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+        + " call lock lock || pidof hyprlock || hyprlock")
 DPMS = "hyprctl dispatch 'hl.dsp.dpms({action = \"%s\"})'"
 
 
@@ -58,7 +61,7 @@ def idle():
         "# Written by islet/scripts/power from ~/.local/share/islet/system.json (Settings, Display &",
         "# Power page): change it there, or the next change undoes this file.",
         "general {",
-        "    lock_cmd = pidof hyprlock || hyprlock               # one lock screen at a time",
+        f"    lock_cmd = {LOCK}",
         "    before_sleep_cmd = loginctl lock-session              # lock before suspend",
         f"    after_sleep_cmd = {DPMS % 'on'}   # screen on without a key press",
         "    inhibit_sleep = 3                                     # wait until the screen is locked",
