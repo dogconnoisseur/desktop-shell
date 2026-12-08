@@ -149,7 +149,7 @@ View {
             }
         }
         Label {
-            visible: !v.waiting && Claude.elapsed > 0
+            visible: !v.waiting         // from "(0s)", so the pill doesn't grow a second in
             anchors.verticalCenter: parent.verticalCenter
             text: "(" + Claude.fmt(Claude.elapsed) + ")"
             color: Theme.fgDim

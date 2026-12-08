@@ -48,7 +48,7 @@ Singleton {
     signal needsYou(string project, string what)
 
     function set(s, text) {
-        if (state === "") since = Date.now()
+        if (state === "") { since = Date.now(); elapsed = 0 }
         state = s
         label = text
     }
@@ -142,6 +142,7 @@ Singleton {
         case "UserPromptSubmit":
             pending = null
             since = Date.now()
+            elapsed = 0          // not the last turn's time, till the first tick
             recent = []
             newPhrase()
             set("thinking", thinkingText)
