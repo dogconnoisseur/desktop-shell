@@ -187,7 +187,7 @@ PanelWindow {
                     radius: 24
                     color: Qt.rgba(1, 1, 1, 0.06)
                     border.width: 2
-                    border.color: Qt.rgba(0xde / 255, 0xd5 / 255, 1, 0.9)
+                    border.color: Qt.alpha(Theme.accentPalest, 0.9)
                     opacity: slot.picked ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
                 }

@@ -1,0 +1,28 @@
+{
+  "name": "Blue",
+  "colors": {
+    "accent": "#3d8ae6",
+    "accentLight": "#84b1f6",
+    "accentPale": "#9bbafb",
+    "accentPalest": "#caddfb",
+    "accentDeep": "#374863",
+    "accentShade": "#1b2c5b",
+    "bgDarkest": "#1b1f27",
+    "bgDarker": "#1e222a",
+    "bg": "#20252e",
+    "bgFloat": "#252a34",
+    "bgRaised": "#272d38",
+    "bgHigh": "#2d333e",
+    "grey1": "#323945",
+    "grey2": "#424956",
+    "grey3": "#505a6b",
+    "grey4": "#616d80",
+    "grey5": "#707c90",
+    "grey6": "#858d9c",
+    "grey7": "#8490a5",
+    "grey8": "#a0a8b6",
+    "text": "#b8bfcc",
+    "textActive": "#bcc3d0",
+    "textBright": "#e3e8f2"
+  }
+}

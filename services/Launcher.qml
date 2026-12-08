@@ -26,7 +26,7 @@ Singleton {
     signal typed(string text)
 
     function toggle() { open ? close() : show() }
-    function show() { Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); query = ""; selected = 0; pinning = false; open = true }
+    function show() { Settings.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); query = ""; selected = 0; pinning = false; open = true }
     function close() { open = false; confirming = ""; pinning = false }
     // "Add an app…" on the desktop: the app you pick is put on the desktop, not started
     property bool pinning: false
@@ -71,9 +71,9 @@ Singleton {
                         // Most recent first, but the window you're in goes last: Enter flips back like Alt+Tab
                         .sort((a, b) => (a.focusHistoryID === 0) - (b.focusHistoryID === 0) || a.focusHistoryID - b.focusHistoryID)
                         .map(c => {
-                            const entry = DesktopEntries.heuristicLookup(c.class)
-                            return { address: c.address, title: c.title || entry?.name || c.class,
-                                     app: entry?.name ?? c.class, icon: entry?.icon ?? c.class,
+                            const entry = WindowApp.find(c.class, c.title)
+                            return { address: c.address, title: c.title || entry.name || c.class,
+                                     app: entry.name || c.class, icon: entry.icon || c.class,
                                      workspace: c.workspace?.name ?? "" }
                         })
                 } catch (e) { root.windows = [] }
@@ -100,6 +100,8 @@ Singleton {
           action: () => Bt.show() },
         { id: "sound", name: "Sound", desc: "Pick the speaker, headphones or microphone", words: ["sound", "audio", "output", "speaker", "speakers", "headphones", "microphone", "mic", "input"], icon: "speaker",
           action: () => Sound.show() },
+        { id: "settings", name: "Settings", desc: "Profile, theme, wallpaper and About (SUPER+comma)", words: ["settings", "profile", "avatar", "picture", "name", "account", "about", "system", "info", "version", "appearance", "theme", "colours", "colors", "accent", "wallpaper", "background"], icon: "cog",
+          action: () => Settings.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },
         { id: "schedule", name: "Schedule", words: ["schedule", "roster", "rota"], icon: "work",

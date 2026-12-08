@@ -202,9 +202,9 @@ LazyLoader {
                                     readonly property real oy: tile.wsMon?.y ?? 0
                                     readonly property bool beingDragged: win.dragging === modelData
                                     readonly property string cls: ipc.class ?? modelData.wayland?.appId ?? ""
-                                    readonly property var entry: DesktopEntries.heuristicLookup(cls)
-                                    readonly property string iconSrc: Quickshell.iconPath(entry?.icon ?? cls, true)
-                                    readonly property string appName: entry?.name ?? cls
+                                    readonly property var entry: WindowApp.find(cls, ipc.title ?? modelData.title ?? "")
+                                    readonly property string iconSrc: Quickshell.iconPath(entry.icon || cls, true)
+                                    readonly property string appName: entry.name || cls
 
                                     visible: size[0] > 0 && !(ipc.hidden ?? false)
                                     x: (at[0] - ox) * tile.sx

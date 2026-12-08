@@ -1,0 +1,252 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.config
+import qs.services
+import qs.components
+
+// Settings' Profile page: your picture and the name the shell shows, then a picture to pick
+// (from ~/Pictures, or none for your initials), then the account's details.
+//   Enter or i on the name   edit it (Enter saves, Esc cancels)
+//   h/j/k/l                  move            Enter   use the picture
+Flickable {
+    id: page
+    contentHeight: body.implicitHeight + 48
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+    property bool compact: false
+    // Gives the keyboard back to the window when editing stops
+    signal doneEditing()
+
+    function reveal(item) {
+        if (!item) return
+        const y = item.mapToItem(body, 0, 0).y + 16
+        if (y < contentY + 10) contentY = Math.max(0, y - 40)
+        else if (y + item.height > contentY + height - 10) contentY = Math.min(contentHeight - height, y + item.height - height + 40)
+    }
+
+    Connections {
+        target: Settings
+        function onEditingNameChanged() {
+            if (Settings.editingName) {
+                nameInput.text = Settings.shownName
+                nameInput.forceActiveFocus()
+                nameInput.selectAll()
+            } else page.doneEditing()
+        }
+        function onAvatarIndexChanged() { if (Settings.profileSection === 1) page.reveal(pics.itemAt(Settings.avatarIndex)) }
+        function onProfileSectionChanged() { if (Settings.profileSection === 0) page.contentY = 0; else page.reveal(pics.itemAt(Settings.avatarIndex)) }
+    }
+
+    ColumnLayout {
+        id: body
+        readonly property int pad: page.compact ? 16 : 26
+        x: pad; y: 16
+        width: page.width - pad * 2
+        spacing: 6
+
+        Label {
+            text: "Profile"
+            font.pixelSize: Theme.fontSizeLarge + 2
+            font.weight: Font.DemiBold
+            Layout.bottomMargin: 14
+        }
+
+        // ---- you ----
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 18
+            Avatar { size: 84 }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                // The name: click it, or Enter / i, to edit
+                Rectangle {
+                    id: nameBox
+                    readonly property bool picked: !Settings.inList && Settings.profileSection === 0
+                    Layout.fillWidth: true
+                    implicitHeight: 40
+                    radius: 10
+                    color: Settings.editingName ? Qt.rgba(1, 1, 1, 0.08) : nameMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                    border.width: 2
+                    border.color: Settings.editingName ? Theme.accentLight : picked ? Theme.accentPalest : "transparent"
+                    Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                    Label {
+                        visible: !Settings.editingName
+                        anchors { left: parent.left; leftMargin: 10; right: pencil.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        text: Settings.shownName
+                        font.pixelSize: Theme.fontSizeLarge + 2
+                        font.weight: Font.Bold
+                    }
+                    TextInput {
+                        id: nameInput
+                        visible: Settings.editingName
+                        anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSizeLarge + 2
+                        font.weight: Font.Bold
+                        color: Theme.fg
+                        selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                        selectedTextColor: Theme.fg
+                        clip: true
+                        maximumLength: 60
+                        onAccepted: { Settings.setName(text); Settings.editingName = false }
+                        Keys.onEscapePressed: Settings.editingName = false
+                        onActiveFocusChanged: if (!activeFocus && Settings.editingName) { Settings.setName(text); Settings.editingName = false }
+                    }
+                    Icon {
+                        id: pencil
+                        visible: !Settings.editingName
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        text: Theme.icons.pencil
+                        size: 15
+                        color: Theme.fgDim
+                        opacity: nameMouse.containsMouse || nameBox.picked ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    }
+                    MouseArea {
+                        id: nameMouse
+                        anchors.fill: parent
+                        visible: !Settings.editingName
+                        hoverEnabled: true
+                        cursorShape: Qt.IBeamCursor
+                        onClicked: { Settings.inList = false; Settings.profileSection = 0; Settings.editingName = true }
+                    }
+                }
+                Label {
+                    text: Settings.userName + (Settings.hostName ? "@" + Settings.hostName : "")
+                    color: Theme.fgDim
+                    Layout.leftMargin: 12
+                }
+            }
+        }
+
+        // ---- picture ----
+        Label {
+            text: "Picture"
+            color: Theme.accentLight
+            font.weight: Font.Bold
+            Layout.topMargin: 26
+        }
+        Label {
+            text: "Saved as ~/.face, which login screens use too. The first is just your initials"
+            color: Theme.fgDim
+            font.pixelSize: Theme.fontSizeSmall + 1
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+            Layout.bottomMargin: 8
+        }
+        Grid {
+            id: grid
+            readonly property int cell: 76
+            columns: Math.max(1, Math.floor((body.width + spacing) / (cell + spacing)))
+            spacing: 14
+            onColumnsChanged: Settings.avatarColumns = columns
+            Component.onCompleted: Settings.avatarColumns = columns
+            Repeater {
+                id: pics
+                model: Settings.avatarChoices
+                Item {
+                    required property string modelData
+                    required property int index
+                    readonly property bool picked: !Settings.inList && Settings.profileSection === 1 && Settings.avatarIndex === index
+                    readonly property bool current: Settings.hasAvatar ? modelData === Settings.avatarSource : modelData === ""
+                    width: grid.cell; height: grid.cell
+                    scale: picMouse.pressed ? 0.95 : 1
+                    Behavior on scale { NumberAnimation { duration: 100 } }
+
+                    Avatar {
+                        anchors.centerIn: parent
+                        size: grid.cell - 8
+                        source: modelData ? "file://" + modelData.split("/").map(encodeURIComponent).join("/") : ""
+                    }
+                    // Ring: picked with the keyboard or the pointer
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 2
+                        border.color: parent.picked ? Theme.accentPalest : "transparent"
+                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                    }
+                    // In use
+                    Rectangle {
+                        visible: parent.current
+                        anchors { right: parent.right; bottom: parent.bottom; margins: 4 }
+                        width: 22; height: 22; radius: 11
+                        color: Theme.accent
+                        border.width: 2
+                        border.color: Theme.ink
+                        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: 12; color: "white" }
+                    }
+                    MouseArea {
+                        id: picMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: { Settings.inList = false; Settings.profileSection = 1; Settings.avatarIndex = index }
+                        onClicked: Settings.setAvatar(modelData)
+                    }
+                }
+            }
+        }
+
+        // ---- account ----
+        Label {
+            text: "Account"
+            color: Theme.accentLight
+            font.weight: Font.Bold
+            Layout.topMargin: 26
+            Layout.bottomMargin: 2
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: rows.implicitHeight
+            radius: 14
+            color: Qt.rgba(1, 1, 1, 0.04)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.06)
+            Column {
+                id: rows
+                width: parent.width
+                Repeater {
+                    model: [
+                        { label: "User name", value: Settings.userName },
+                        { label: "Full name", value: Settings.fullName || "Not set" },
+                        { label: "Computer", value: Settings.hostName },
+                        { label: "Home", value: Settings.home },
+                        { label: "Shell", value: Settings.loginShell }
+                    ].filter(r => r.value)
+                    Item {
+                        required property var modelData
+                        required property int index
+                        width: rows.width
+                        height: 40
+                        Rectangle {
+                            visible: index > 0
+                            anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
+                            height: 1
+                            color: Qt.rgba(1, 1, 1, 0.06)
+                        }
+                        Label {
+                            id: label
+                            x: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(110, parent.width * 0.35)
+                            text: modelData.label
+                            color: Theme.fgDim
+                        }
+                        Label {
+                            anchors { left: label.right; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                            horizontalAlignment: Text.AlignRight
+                            text: modelData.value
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

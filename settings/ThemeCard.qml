@@ -1,0 +1,104 @@
+import QtQuick
+import qs.config
+import qs.components
+
+// A theme in Settings: a tiny terminal drawn in the theme's own colours, its palette as tags in
+// the title bar, its name underneath.
+// A check marks the one in use; a ring marks the one picked with the keyboard or the pointer.
+Item {
+    id: card
+
+    property var colors: ({})
+    property string name: ""
+    property bool current: false
+    property bool picked: false
+    property bool busy: false
+    signal hovered()
+    signal clicked()
+
+    function c(key, fallback) { return colors?.[key] ?? fallback }
+
+    implicitWidth: 112
+    implicitHeight: 112
+
+    // The palette, shown as tags in the title bar
+    readonly property var swatches: [
+        c("accent", "#8b6cf6"), c("accentLight", "#b49dff"), c("accentPalest", "#ded5ff"), c("grey4", "#6e6880")
+    ]
+
+    Rectangle {
+        id: preview
+        width: parent.width
+        height: 80
+        radius: 12
+        color: card.c("bg", "#26232e")
+        border.width: 2
+        border.color: card.picked ? Theme.accentPalest : Qt.rgba(1, 1, 1, 0.08)
+        Behavior on border.color { ColorAnimation { duration: 120 } }
+        scale: mouse.pressed ? 0.97 : 1
+        Behavior on scale { NumberAnimation { duration: 100 } }
+
+        // Title bar, a darker shade like the terminal's tab bar, with the palette as tags
+        Rectangle {
+            x: 2; y: 2
+            width: parent.width - 4; height: 16
+            topLeftRadius: 10; topRightRadius: 10
+            color: card.c("bgDarkest", "#201d27")
+            Row {
+                x: 8; anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Repeater {
+                    model: card.swatches
+                    Rectangle {
+                        required property string modelData
+                        width: 16; height: 8; radius: 4
+                        color: modelData
+                    }
+                }
+            }
+        }
+        // A prompt and a few lines of "code"
+        Column {
+            x: 10; y: 26
+            spacing: 6
+            Row {
+                spacing: 4
+                Rectangle { width: 22; height: 5; radius: 2.5; color: card.c("accentLight", "#b49dff") }
+                Rectangle { width: 30; height: 5; radius: 2.5; color: card.c("grey4", "#6e6880") }
+            }
+            Rectangle { width: 64; height: 5; radius: 2.5; color: card.c("text", "#c0bccc") }
+            Rectangle { width: 44; height: 5; radius: 2.5; color: card.c("accentPale", "#c6a8ff") }
+            Rectangle { width: 54; height: 5; radius: 2.5; color: card.c("grey5", "#7d7790") }
+        }
+        // The accent itself
+        Rectangle {
+            anchors { right: parent.right; bottom: parent.bottom; margins: 9 }
+            width: 20; height: 20; radius: 10
+            color: card.c("accent", "#8b6cf6")
+            Icon {
+                anchors.centerIn: parent
+                visible: card.current || card.busy
+                text: Theme.icons.check
+                size: 13
+                color: "white"
+                opacity: card.busy ? 0.5 : 1
+            }
+        }
+    }
+
+    Label {
+        anchors { top: preview.bottom; topMargin: 8; horizontalCenter: parent.horizontalCenter }
+        text: card.name
+        font.weight: card.current ? Font.DemiBold : Font.Normal
+        color: card.current ? Theme.fg : Qt.rgba(1, 1, 1, 0.7)
+    }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onEntered: card.hovered()
+        onClicked: card.clicked()
+    }
+}

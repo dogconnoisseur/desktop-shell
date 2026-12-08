@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Appearance: the colour theme every app shares, and the wallpaper. Used by the Settings window.
+
+  theme list              the themes, as JSON: [{"id", "name", "colors"}]
+  theme current           what's set now, as JSON: {"theme", "wallpaper", "colors"}
+  theme apply <id>        write themes/<id>.json's colours into every app's config and reload them
+  theme wallpaper <path>  set the wallpaper on every monitor, now and after a restart
+
+A theme is themes/<id>.json: the shades that change between themes (the accent, its lighter and
+darker shades, and the accent-tinted greys). Reds, greens, ambers and the other code colours stay
+the same. themes/templates/ holds each app's colour config with {{name}} where a theme colour goes
+({{name:bare}} for the hex without its #, {{name:rgb}} for "r;g;b" as terminal colour codes use). What's set is saved to
+~/.local/share/deskshell/appearance.json, which the shell itself reads (config/Theme.qml).
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+SHELL = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+THEMES = os.path.join(SHELL, "themes")
+HOME = os.path.expanduser("~")
+CONFIG = os.path.join(HOME, ".config")
+DATA = os.path.join(HOME, ".local/share/deskshell")
+STATE = os.path.join(DATA, "appearance.json")
+
+# template -> where it's written
+TARGETS = {
+    "alacritty.toml": f"{CONFIG}/alacritty/deskshell-colors.toml",   # imported by alacritty.toml
+    "nvim-theme.lua": f"{CONFIG}/nvim/lua/plugins/theme.lua",
+    "zellij.kdl": f"{CONFIG}/zellij/themes/deskshell.kdl",
+    "starship.toml": f"{CONFIG}/starship.toml",
+    "eza.yml": f"{CONFIG}/eza/theme.yml",
+    "yazi.toml": f"{CONFIG}/yazi/theme.toml",
+    "hypr.lua": f"{CONFIG}/hypr/deskshell-colors.lua",               # read by hypr/shell.lua
+    "fastfetch.jsonc": f"{CONFIG}/fastfetch/config.jsonc",
+    "ls-colors.sh": f"{CONFIG}/deskshell/ls-colors.sh",               # sourced by ~/.bashrc at every prompt
+}
+HYPRPAPER = f"{CONFIG}/hypr/hyprpaper.conf"
+
+
+def load(path, default=None):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def write(path, text):
+    """Replace a file in one step, so nothing ever reads half of it."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.deskshell-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def themes():
+    out = []
+    for path in sorted(glob.glob(f"{THEMES}/*.json")):
+        t = load(path)
+        if t and "colors" in t:
+            out.append({"id": os.path.basename(path)[:-5], "name": t.get("name", ""), "colors": t["colors"]})
+    # Violet (the original) first, the rest A to Z
+    return sorted(out, key=lambda t: (t["id"] != "violet", t["name"]))
+
+
+def state():
+    return load(STATE, {}) or {}
+
+
+def save_state(**changes):
+    s = state()
+    s.update(changes)
+    write(STATE, json.dumps(s, indent=2) + "\n")
+
+
+def render(template, colors):
+    def sub(m):
+        name, form = m.group(1), m.group(2)
+        if name not in colors:
+            raise KeyError(f"{template}: no colour named {name!r} in the theme")
+        hexa = colors[name]
+        if form == ":bare":
+            return hexa[1:]
+        if form == ":rgb":
+            return ";".join(str(int(hexa[i:i + 2], 16)) for i in (1, 3, 5))
+        return hexa
+    with open(f"{THEMES}/templates/{template}") as f:
+        return re.sub(r"\{\{(\w+)(:bare|:rgb)?\}\}", sub, f.read())
+
+
+def backup():
+    """Before a theme first replaces a file, keep a copy of it (once per file, so apps added
+    later get theirs too)."""
+    dest = os.path.join(DATA, "theme-backup")
+    for target in TARGETS.values():
+        to = os.path.join(dest, os.path.relpath(target, HOME))
+        if os.path.exists(target) and not os.path.exists(to):
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            shutil.copy2(target, to)
+    os.makedirs(dest, exist_ok=True)
+
+
+def quiet(cmd, timeout=3):
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+# Re-runs the theme spec in a running Neovim and redraws with it
+NVIM_RELOAD = (
+    "luaeval('(function() local ok, spec = pcall(dofile, vim.fn.stdpath(\"config\") .. \"/lua/plugins/theme.lua\"); "
+    "if ok and spec.opts then require(\"astrotheme\").setup(spec.opts); vim.cmd.colorscheme(vim.g.colors_name or \"astrodark\") end "
+    "return 0 end)()')"
+)
+
+
+def reload_apps():
+    # Window borders: Hyprland re-reads its config (and so deskshell-colors.lua)
+    quiet(["hyprctl", "reload"])
+    # Neovim: every running one, through its server socket
+    run = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    for sock in glob.glob(f"{run}/nvim.*"):
+        quiet(["nvim", "--server", sock, "--remote-expr", NVIM_RELOAD])
+    # Touching a config makes the app reload it, the files it imports included:
+    #   Alacritty watches alacritty.toml in every window, but deskshell-colors.toml only in
+    #   windows opened after the import was added; Zellij reloads its themes with config.kdl
+    for cfg in (f"{CONFIG}/alacritty/alacritty.toml", f"{CONFIG}/zellij/config.kdl"):
+        if os.path.exists(cfg):
+            os.utime(cfg)
+    # Starship, eza and fastfetch read theirs on every run; bash re-reads LS_COLORS at every
+    # prompt (~/.bashrc); Yazi on its next start.
+
+
+def apply(theme_id):
+    t = next((t for t in themes() if t["id"] == theme_id), None)
+    if not t:
+        sys.exit(f"theme: no theme {theme_id!r} (see: theme list)")
+    rendered = {target: render(tmpl, t["colors"]) for tmpl, target in TARGETS.items()}   # all or nothing
+    backup()
+    for target, text in rendered.items():
+        write(target, text)
+    save_state(theme=theme_id, colors=t["colors"])
+    reload_apps()
+
+
+def monitors():
+    try:
+        out = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=3).stdout
+        return [m["name"] for m in json.loads(out)]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+def wallpaper(path):
+    path = os.path.abspath(os.path.expanduser(path))
+    if not os.path.isfile(path):
+        sys.exit(f"theme: no such file: {path}")
+    mons = monitors()
+    for mon in mons or [""]:
+        subprocess.run(["hyprctl", "hyprpaper", "wallpaper", f"{mon},{path}"], stdout=subprocess.DEVNULL, timeout=10)
+    # And after a restart: every `path = …` in hyprpaper.conf, or a new block per monitor
+    shown = path.replace(HOME, "~", 1) if path.startswith(HOME + "/") else path
+    try:
+        with open(HYPRPAPER) as f:
+            conf = f.read()
+    except OSError:
+        conf = "splash = false\n"
+    if re.search(r"^\s*path\s*=", conf, re.M):
+        conf = re.sub(r"^(\s*path\s*=\s*).*$", lambda m: m.group(1) + shown, conf, flags=re.M)
+    else:
+        conf += "".join(f"\nwallpaper {{\n    monitor = {m}\n    path = {shown}\n}}\n" for m in mons or [""])
+    write(HYPRPAPER, conf)
+    save_state(wallpaper=path)
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["list"]:
+        print(json.dumps(themes()))
+    elif args == ["current"]:
+        s = state()
+        s.setdefault("theme", "violet")
+        print(json.dumps(s))
+    elif len(args) == 2 and args[0] == "apply":
+        apply(args[1])
+    elif len(args) == 2 and args[0] == "wallpaper":
+        wallpaper(args[1])
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

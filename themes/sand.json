@@ -1,0 +1,28 @@
+{
+  "name": "Sand",
+  "colors": {
+    "accent": "#b67c0b",
+    "accentLight": "#d1a865",
+    "accentPale": "#d5b678",
+    "accentPalest": "#eadabe",
+    "accentDeep": "#54452b",
+    "accentShade": "#3d2d02",
+    "bgDarkest": "#211f1a",
+    "bgDarker": "#24221d",
+    "bg": "#27251f",
+    "bgFloat": "#2d2a24",
+    "bgRaised": "#2f2c26",
+    "bgHigh": "#36322b",
+    "grey1": "#3c3831",
+    "grey2": "#4d4841",
+    "grey3": "#5f594f",
+    "grey4": "#726b60",
+    "grey5": "#817a6f",
+    "grey6": "#918c84",
+    "grey7": "#968e82",
+    "grey8": "#aca79f",
+    "text": "#c2beb7",
+    "textActive": "#c6c2bb",
+    "textBright": "#ebe8e2"
+  }
+}

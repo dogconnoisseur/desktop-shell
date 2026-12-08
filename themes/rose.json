@@ -1,0 +1,28 @@
+{
+  "name": "Rose",
+  "colors": {
+    "accent": "#dc507b",
+    "accentLight": "#f38c9f",
+    "accentPale": "#fa9ca4",
+    "accentPalest": "#fcced4",
+    "accentDeep": "#623a40",
+    "accentShade": "#56131d",
+    "bgDarkest": "#241d1d",
+    "bgDarker": "#272020",
+    "bg": "#2a2323",
+    "bgFloat": "#302829",
+    "bgRaised": "#332a2a",
+    "bgHigh": "#393031",
+    "grey1": "#403637",
+    "grey2": "#514647",
+    "grey3": "#645657",
+    "grey4": "#786869",
+    "grey5": "#877678",
+    "grey6": "#96898b",
+    "grey7": "#9c8a8c",
+    "grey8": "#b0a5a6",
+    "text": "#c7bcbc",
+    "textActive": "#cbc0c0",
+    "textBright": "#eee6e6"
+  }
+}

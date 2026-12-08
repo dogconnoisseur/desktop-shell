@@ -1,0 +1,29 @@
+# Written by desktop_shell/scripts/theme from themes/templates/starship.toml (the Settings app's
+# Appearance page): change the template, not this file, or the next theme change undoes it.
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Deskshell colours (desktop_shell/config/Theme.qml), as Neovim, eza and Yazi use them: your
+# name lavender, host a paler lavender, folder blue, dim lines; a sage prompt that turns red when the last
+# command failed.
+format = """
+[╭──]({{grey4}}) $username[@]({{grey4}})$hostname[ in ]({{grey4}})$directory
+[╰──]({{grey4}}) $character
+"""
+
+[character]
+success_symbol = '[](bold #9cc5a1)'
+error_symbol = '[✗](bold #ff6b80)'
+
+[username]
+show_always = true
+style_user = "bold {{accentLight}}"
+style_root = "bold #ff6b80"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = false
+style = "{{accentPale}}"
+format = "[$hostname]($style)"
+
+[directory]
+style = "bold {{accentLight}}"

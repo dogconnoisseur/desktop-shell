@@ -8,6 +8,7 @@ import qs.desktop
 import qs.cheatsheet
 import qs.widgets
 import qs.overview
+import qs.settings
 
 ShellRoot {
     // One island window per monitor.
@@ -30,6 +31,9 @@ ShellRoot {
 
     // Shortcut cheat sheet (SUPER + /).
     CheatSheet {}
+
+    // Settings: theme and wallpaper (SUPER+comma, or "settings" in the launcher).
+    SettingsWindow {}
 
     // Workspace overview (SUPER+N, or the top-right hot corner).
     OverviewWindow {}

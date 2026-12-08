@@ -1,0 +1,28 @@
+{
+  "name": "Teal",
+  "colors": {
+    "accent": "#079d9d",
+    "accentLight": "#31c6cb",
+    "accentPale": "#59ceda",
+    "accentPalest": "#b7e6e9",
+    "accentDeep": "#1c5053",
+    "accentShade": "#02373c",
+    "bgDarkest": "#162122",
+    "bgDarker": "#192425",
+    "bg": "#1c2829",
+    "bgFloat": "#202d2e",
+    "bgRaised": "#212f31",
+    "bgHigh": "#273637",
+    "grey1": "#2c3c3d",
+    "grey2": "#3b4c4e",
+    "grey3": "#485e60",
+    "grey4": "#587274",
+    "grey5": "#668183",
+    "grey6": "#7e9192",
+    "grey7": "#7a9597",
+    "grey8": "#9aacad",
+    "text": "#b2c2c4",
+    "textActive": "#b6c6c8",
+    "textBright": "#dfebec"
+  }
+}

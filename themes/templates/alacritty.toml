@@ -1,0 +1,62 @@
+# Written by desktop_shell/scripts/theme from themes/templates/alacritty.toml (the Settings app's
+# Appearance page): change the template, not this file, or the next theme change undoes it.
+
+# Deskshell: the shell's colours (desktop_shell/config/Theme.qml) on a matte violet-grey, with
+# Neovim's code colours (astrodark tuned to the shell) as the 16 terminal colours, so every
+# program that uses them matches Neovim, eza, Yazi and the rest.
+[colors]
+[colors.primary]
+background = "{{bg}}"
+foreground = "{{text}}"
+dim_foreground = "{{grey5}}"
+bright_foreground = "{{textBright}}"
+
+[colors.cursor]
+text = "{{bg}}"
+cursor = "{{accentLight}}"
+
+[colors.vi_mode_cursor]
+text = "{{bg}}"
+cursor = "{{accentPalest}}"
+
+[colors.selection]
+text = "CellForeground"
+background = "{{accentDeep}}"
+
+[colors.search.matches]
+foreground = "{{bg}}"
+background = "#f0a45a"
+
+[colors.search.focused_match]
+foreground = "{{bg}}"
+background = "{{accentLight}}"
+
+[colors.normal]
+black = "{{grey1}}"
+red = "#ff6b80"
+green = "#9cc5a1"
+yellow = "#f2c46b"
+blue = "#73a0ff"
+magenta = "{{accentLight}}"
+cyan = "#6cb6e6"
+white = "{{text}}"
+
+[colors.bright]
+black = "{{grey4}}"
+red = "#ff7f9a"
+green = "#b4d6b8"
+yellow = "#f7d38a"
+blue = "#93b6ff"
+magenta = "{{accentPale}}"
+cyan = "#93cbf0"
+white = "{{textBright}}"
+
+[colors.dim]
+black = "{{bgRaised}}"
+red = "#c4566a"
+green = "#6f9474"
+yellow = "#bb9850"
+blue = "#5a7fcc"
+magenta = "{{accent}}"
+cyan = "#4f8fb8"
+white = "{{grey7}}"

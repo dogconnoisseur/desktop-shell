@@ -6,6 +6,11 @@ local shellDir = os.getenv("HOME") .. "/Documents/Projects/desktop_shell"
 -- scripts/start turns off transparent huge pages for the shell (~40% less memory), then runs qs
 local launch = shellDir .. "/scripts/start"
 
+-- The colour theme's Hyprland colours (written by scripts/theme, the Settings app), for
+-- ~/.config/hypr/hyprland.lua: DESKSHELL_COLORS.border is the focused window's border.
+local okColors, colors = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/deskshell-colors.lua")
+DESKSHELL_COLORS = okColors and type(colors) == "table" and colors or {}
+
 -- Start once per session (not on every config reload).
 hl.on("hyprland.start", function()
 	hl.exec_cmd(launch)
@@ -26,6 +31,18 @@ local ok, err = pcall(function()
 end)
 if not ok then
 	print("deskshell: layer rule failed: " .. tostring(err))
+end
+
+-- The shell's Settings app: tiled like any other window.
+local okRule, errRule = pcall(function()
+	hl.window_rule({
+		name = "deskshell-settings",
+		match = { class = "^org\\.quickshell$", title = "^Settings$" },
+		tile = true,
+	})
+end)
+if not okRule then
+	print("deskshell: settings window rule failed: " .. tostring(errRule))
 end
 
 -- Screenshots (handled by the shell: saved to ~/Pictures/Screenshots and copied).
@@ -61,6 +78,9 @@ hl.bind("SUPER + Y", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shifts t
 
 -- Shrink the resting island to a dot, or bring it back.
 hl.bind("SUPER + I", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dot"))
+
+-- Settings: the colour theme and the wallpaper.
+hl.bind("SUPER + comma", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call settings toggle"))
 
 -- Shortcut cheat sheet.
 hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shortcuts toggle"))

@@ -1,0 +1,135 @@
+// Written by desktop_shell/scripts/theme from themes/templates/zellij.kdl (the Settings app's
+// Appearance page): change the template, not this file, or the next theme change undoes it.
+// Deskshell: the shell's colours (desktop_shell/config/Theme.qml), to sit with the matching
+// Alacritty palette. Bars are lavender and violet; the focused pane's frame is Hyprland's
+// focused-window border ({{accentPalest}}). Key hints and highlights use Neovim's code colours (astrodark
+// tuned to the shell): butter, amber, sky blue, sage, rose. Red and green only for exit codes.
+themes {
+    deskshell {
+        // The bars: a shade darker than the terminal, like Neovim's status and tab lines
+        text_unselected {
+            base "{{text}}"
+            background "{{bgDarkest}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "#9cc5a1"
+            emphasis_3 "{{accentLight}}"
+        }
+        text_selected {
+            base "#f2f2f7"
+            background "{{accentDeep}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "#9cc5a1"
+            emphasis_3 "{{accentLight}}"
+        }
+        ribbon_selected {
+            base "{{bg}}"
+            background "{{accentLight}}"
+            emphasis_0 "{{accentShade}}"
+            emphasis_1 "#5c3a1d"
+            emphasis_2 "#1d3a5c"
+            emphasis_3 "#5c1d3a"
+        }
+        ribbon_unselected {
+            base "{{text}}"
+            background "{{accentDeep}}"
+            emphasis_0 "#f2c46b"
+            emphasis_1 "{{text}}"
+            emphasis_2 "#6cb6e6"
+            emphasis_3 "#ff7f9a"
+        }
+        table_title {
+            base "{{accentLight}}"
+            background "{{bg}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "#9cc5a1"
+            emphasis_3 "{{accentLight}}"
+        }
+        table_cell_selected {
+            base "#f2f2f7"
+            background "{{accentDeep}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "#9cc5a1"
+            emphasis_3 "{{accentLight}}"
+        }
+        table_cell_unselected {
+            base "{{text}}"
+            background "{{bg}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "#9cc5a1"
+            emphasis_3 "{{accentLight}}"
+        }
+        list_selected {
+            base "#f2f2f7"
+            background "{{accentDeep}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "#9cc5a1"
+            emphasis_3 "{{accentLight}}"
+        }
+        list_unselected {
+            base "{{text}}"
+            background "{{bg}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "#9cc5a1"
+            emphasis_3 "{{accentLight}}"
+        }
+        frame_selected {
+            base "{{accentPalest}}"
+            background "{{bg}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "{{accentLight}}"
+            emphasis_3 "{{accentDeep}}"
+        }
+        frame_unselected {
+            base "{{grey4}}"
+            background "{{bg}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#6cb6e6"
+            emphasis_2 "{{accentLight}}"
+            emphasis_3 "{{accentDeep}}"
+        }
+        frame_highlight {
+            base "#f0a45a"
+            background "{{bg}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "#f0a45a"
+            emphasis_2 "#f0a45a"
+            emphasis_3 "#f0a45a"
+        }
+        exit_code_success {
+            base "#9cc5a1"
+            background "{{bg}}"
+            emphasis_0 "#6cb6e6"
+            emphasis_1 "{{bg}}"
+            emphasis_2 "{{accentLight}}"
+            emphasis_3 "#73a0ff"
+        }
+        exit_code_error {
+            base "#ff6b80"
+            background "{{bg}}"
+            emphasis_0 "#f0a45a"
+            emphasis_1 "{{bg}}"
+            emphasis_2 "{{bg}}"
+            emphasis_3 "{{bg}}"
+        }
+        multiplayer_user_colors {
+            player_1 "{{accentLight}}"
+            player_2 "#6cb6e6"
+            player_3 "#9cc5a1"
+            player_4 "#f0a45a"
+            player_5 "#73a0ff"
+            player_6 "#ff7f9a"
+            player_7 "#e27bf0"
+            player_8 "#f2c46b"
+            player_9 "{{accentPale}}"
+            player_10 "#6cb6e6"
+        }
+    }
+}

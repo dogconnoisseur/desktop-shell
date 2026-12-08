@@ -1,0 +1,88 @@
+# Written by desktop_shell/scripts/theme from themes/templates/eza.yml (the Settings app's
+# Appearance page): change the template, not this file, or the next theme change undoes it.
+# Deskshell colours (desktop_shell/config/Theme.qml), like the terminal, Zellij, Neovim and Yazi.
+# Folders in the accent (as in the prompt), plus Neovim's code colours (astrodark tuned to the shell) so each column
+# reads on its own: rose, amber, butter, sage, sky blue, blue. Red only when something's wrong.
+colourful: true
+
+filekinds:
+  normal: { foreground: "{{textBright}}" }
+  directory: { foreground: "{{accentLight}}", is_bold: true }
+  symlink: { foreground: "#6cb6e6" }
+  pipe: { foreground: "#f0a45a" }
+  block_device: { foreground: "#f0a45a" }
+  char_device: { foreground: "#f0a45a" }
+  socket: { foreground: "#e27bf0" }
+  special: { foreground: "#e27bf0" }
+  executable: { foreground: "#9cc5a1", is_bold: true }
+  mount_point: { foreground: "{{accentLight}}", is_bold: true }
+
+# r butter, w rose, x sage: yours bright and bold, group and others softer
+perms:
+  user_read: { foreground: "#f2c46b", is_bold: true }
+  user_write: { foreground: "#ff7f9a", is_bold: true }
+  user_execute_file: { foreground: "#9cc5a1", is_bold: true }
+  user_execute_other: { foreground: "#9cc5a1", is_bold: true }
+  group_read: { foreground: "#c9a65a" }
+  group_write: { foreground: "#d16e85" }
+  group_execute: { foreground: "#7f9f84" }
+  other_read: { foreground: "#c9a65a" }
+  other_write: { foreground: "#d16e85" }
+  other_execute: { foreground: "#7f9f84" }
+  special_user_file: { foreground: "#e27bf0" }
+  special_other: { foreground: "#e27bf0" }
+  attribute: { foreground: "#73a0ff" }
+
+# Bigger files, warmer: bytes sky blue, KB sage, MB butter, GB amber, beyond rose
+size:
+  major: { foreground: "#73a0ff" }
+  minor: { foreground: "#73a0ff" }
+  number_byte: { foreground: "#6cb6e6" }
+  number_kilo: { foreground: "#9cc5a1" }
+  number_mega: { foreground: "#f2c46b" }
+  number_giga: { foreground: "#f0a45a", is_bold: true }
+  number_huge: { foreground: "#ff7f9a", is_bold: true }
+  unit_byte: { foreground: "#6cb6e6" }
+  unit_kilo: { foreground: "#9cc5a1" }
+  unit_mega: { foreground: "#f2c46b" }
+  unit_giga: { foreground: "#f0a45a" }
+  unit_huge: { foreground: "#ff7f9a" }
+
+users:
+  user_you: { foreground: "#f0a45a", is_bold: true }
+  user_root: { foreground: "#ff6b80", is_bold: true }
+  user_other: { foreground: "#e27bf0" }
+  group_yours: { foreground: "#c9a65a" }
+  group_other: { foreground: "#e27bf0" }
+  group_root: { foreground: "#ff7f9a" }
+
+links:
+  normal: { foreground: "#6cb6e6" }
+  multi_link_file: { foreground: "#f0a45a", is_bold: true }
+
+git:
+  new: { foreground: "#9cc5a1", is_bold: true }
+  modified: { foreground: "#f0a45a", is_bold: true }
+  deleted: { foreground: "#ff7f9a", is_bold: true }
+  renamed: { foreground: "#73a0ff", is_bold: true }
+  typechange: { foreground: "#e27bf0", is_bold: true }
+  ignored: { foreground: "{{grey5}}" }
+  conflicted: { foreground: "#ff6b80", is_bold: true }
+
+git_repo:
+  branch_main: { foreground: "{{accentLight}}", is_bold: true }
+  branch_other: { foreground: "#e27bf0" }
+  git_clean: { foreground: "#9cc5a1" }
+  git_dirty: { foreground: "#f0a45a" }
+
+punctuation: { foreground: "{{grey5}}" }
+date: { foreground: "#73a0ff" }
+inode: { foreground: "#6cb6e6" }
+blocks: { foreground: "#6cb6e6" }
+header: { foreground: "{{accentPale}}", is_bold: true, is_underline: true }
+octal: { foreground: "#f2c46b" }
+flags: { foreground: "#e27bf0" }
+symlink_path: { foreground: "#6cb6e6" }
+control_char: { foreground: "#f0a45a" }
+broken_symlink: { foreground: "#ff6b80", is_bold: true }
+broken_path_overlay: { foreground: "#ff6b80", is_underline: true }

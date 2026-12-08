@@ -68,6 +68,7 @@ Singleton {
         ]},
         { title: "Shell", items: [
             { keys: ["SUPER", "/"], text: "This cheat sheet" },
+            { keys: ["SUPER", ","], text: "Settings: theme and wallpaper" },
             { keys: ["SUPER", "SHIFT", "B"], text: "Restart the shell" },
             { keys: ["Hover island"], text: "Clock, battery, Wi-Fi, media" },
             { keys: ["Drag on desktop"], text: "Selection box" },

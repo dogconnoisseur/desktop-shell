@@ -1,0 +1,104 @@
+# Written by desktop_shell/scripts/theme from themes/templates/yazi.toml (the Settings app's
+# Appearance page): change the template, not this file, or the next theme change undoes it.
+# Deskshell colours (desktop_shell/config/Theme.qml), like the terminal, Zellij, Neovim and eza:
+# lavender bars and folders, Neovim's code colours (astrodark tuned to the shell) for the rest;
+# red only when something's wrong. Only colours are set here: layout, separators and icons are
+# Yazi's own.
+
+[mgr]
+cwd = { fg = "{{accentLight}}", bold = true }
+find_keyword  = { fg = "#f2c46b", bold = true, italic = true, underline = true }
+find_position = { fg = "#ff7f9a", bg = "reset", bold = true, italic = true }
+marker_copied   = { fg = "#9cc5a1", bg = "#9cc5a1" }
+marker_cut      = { fg = "#ff7f9a", bg = "#ff7f9a" }
+marker_marked   = { fg = "#6cb6e6", bg = "#6cb6e6" }
+marker_selected = { fg = "#f2c46b", bg = "#f2c46b" }
+count_copied   = { fg = "{{bg}}", bg = "#9cc5a1" }
+count_cut      = { fg = "{{bg}}", bg = "#ff7f9a" }
+count_selected = { fg = "{{bg}}", bg = "#f2c46b" }
+border_style  = { fg = "{{accentDeep}}" }
+
+[tabs]
+active   = { fg = "{{bg}}", bg = "{{accentLight}}", bold = true }
+inactive = { fg = "{{accentLight}}", bg = "{{accentDeep}}" }
+
+[mode]
+normal_main = { fg = "{{bg}}", bg = "{{accentLight}}", bold = true }
+normal_alt  = { fg = "{{accentLight}}", bg = "{{accentDeep}}" }
+select_main = { fg = "{{bg}}", bg = "#f2c46b", bold = true }
+select_alt  = { fg = "#f2c46b", bg = "{{accentDeep}}" }
+unset_main  = { fg = "{{bg}}", bg = "#ff7f9a", bold = true }
+unset_alt   = { fg = "#ff7f9a", bg = "{{accentDeep}}" }
+
+[status]
+perm_sep   = { fg = "{{grey4}}" }
+perm_type  = { fg = "{{accentLight}}" }
+perm_read  = { fg = "#f2c46b" }
+perm_write = { fg = "#ff7f9a" }
+perm_exec  = { fg = "#9cc5a1" }
+progress_label  = { fg = "{{text}}", bold = true }
+progress_normal = { fg = "{{accentLight}}", bg = "{{accentDeep}}" }
+progress_error  = { fg = "#ff6b80", bg = "{{accentDeep}}" }
+
+[which]
+border          = { fg = "{{accentLight}}" }
+cand            = { fg = "#6cb6e6" }
+rest            = { fg = "{{grey4}}" }
+desc            = { fg = "{{accentPale}}" }
+separator_style = { fg = "{{grey4}}" }
+
+[confirm]
+border  = { fg = "{{accentLight}}" }
+title   = { fg = "{{accentLight}}", bold = true }
+btn_yes = { fg = "{{bg}}", bg = "{{accentLight}}", bold = true }
+
+[spot]
+border   = { fg = "{{accentLight}}" }
+title    = { fg = "{{accentLight}}" }
+tbl_col  = { fg = "#73a0ff" }
+tbl_cell = { fg = "{{bg}}", bg = "#f2c46b" }
+
+[notify]
+title_info  = { fg = "{{accentLight}}" }
+title_warn  = { fg = "#f0a45a" }
+title_error = { fg = "#ff6b80" }
+
+[pick]
+border = { fg = "{{accentLight}}" }
+active = { fg = "#f2c46b", bold = true }
+
+[input]
+border   = { fg = "{{accentLight}}" }
+title    = { fg = "{{accentPale}}" }
+selected = { fg = "{{bg}}", bg = "{{accentLight}}" }
+
+[cmp]
+border = { fg = "{{accentLight}}" }
+active = { fg = "{{bg}}", bg = "{{accentLight}}" }
+
+[tasks]
+border  = { fg = "{{accentLight}}" }
+title   = { fg = "{{accentPale}}" }
+hovered = { fg = "#f2c46b", bold = true }
+
+[help]
+border  = { fg = "{{accentLight}}" }
+chord   = { fg = "#6cb6e6" }
+hovered = { fg = "{{bg}}", bg = "{{accentLight}}", bold = true }
+
+# Files: folders in the accent (as in the prompt), images butter, media rose, archives amber, documents sky blue,
+# executables sage, everything else near-white
+[filetype]
+rules = [
+	{ mime = "**/image/*", fg = "#f2c46b" },
+	{ mime = "**/{audio,video}/*", fg = "#ff7f9a" },
+	{ mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#f0a45a" },
+	{ mime = "**/application/{pdf,doc,rtf}", fg = "#6cb6e6" },
+	{ mime = "vfs/{absent,stale}", fg = "{{grey4}}" },
+	{ url = "*", is = "orphan", fg = "#ff6b80", underline = true },
+	{ url = "*", is = "exec", fg = "#9cc5a1" },
+	{ url = "*", is = "dummy", fg = "#ff6b80", underline = true },
+	{ url = "*/", is = "dummy", fg = "#ff6b80", underline = true },
+	{ url = "*/", fg = "{{accentLight}}", bold = true },
+	{ url = "*", fg = "{{textBright}}" },
+]

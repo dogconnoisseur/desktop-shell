@@ -1,9 +1,27 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // Visual constants: colors, fonts, sizes, icons.
 Singleton {
+    // The colour theme picked in Settings (scripts/theme writes it): the shades that change
+    // between themes. Each colour below falls back to the original violet.
+    property var themeColors: ({})
+    function pal(name, fallback) { return themeColors[name] ?? fallback }
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/share/deskshell/appearance.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { themeColors = JSON.parse(text()).colors ?? {} } catch (e) {}
+            // scripts/theme replaces the file (writes a copy, renames it over): watch the new one
+            watchChanges = false
+            watchChanges = true
+        }
+    }
+
     // Layout
     readonly property int windowHeight: 640   // room for the island to expand downward (the dashboard with every card is tallest)
     readonly property int islandTop: 2
@@ -16,18 +34,20 @@ Singleton {
     // Colors (dark, Apple-ish)
     readonly property color island: Qt.rgba(0, 0, 0, 0.5)   // translucent; blurred via hypr/shell.lua
     readonly property color fg: "#f2f2f7"
-    readonly property color fgDim: "#8e8a9c"   // grey with the violet tint of the terminal's
+    readonly property color fgDim: pal("grey6", "#8e8a9c")   // grey with the theme's tint, like the terminal's
     readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
     readonly property color surface: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color accent: "#8b6cf6"   // violet, matches the wallpaper
+    readonly property color accent: pal("accent", "#8b6cf6")   // violet by default
+    readonly property color accentPalest: pal("accentPalest", "#ded5ff")   // focus rings; Hyprland's window border
+    readonly property color ink: pal("bg", "#26232e")   // the terminal's background: dark text on light chips
     // The accent for text and icons, light enough to read on the dark island; fills keep `accent`
     readonly property color accentLight: Qt.lighter(accent, 1.45)
     // Every icon's colour. Only warnings keep their own (red, amber), and things that are off
     // or disconnected are dimmed (fgDim); see tint().
-    readonly property color icon: "#b49dff"
+    readonly property color icon: pal("accentLight", "#b49dff")
     function tint(c) { return [red, orange, warning, yellow, fgDim].some(w => Qt.colorEqual(c, w)) ? c : icon }
-    // Privacy indicators, in the violet family rather than the usual orange/green
-    readonly property color micColor: accent                 // violet
+    // Privacy indicators, in the accent family rather than the usual orange/green
+    readonly property color micColor: accent
     readonly property color cameraColor: "#ff7f9a"           // rose
     // The rest match the terminal's colours (and Neovim's, eza's, …: ~/.config/alacritty)
     readonly property color green: "#9cc5a1"       // sage
@@ -68,7 +88,7 @@ Singleton {
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
         bell: g(0xF009A), bellOff: g(0xF009B),
         play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
-        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), mic: g(0xF036C), micOff: g(0xF036D), camera: g(0xF05A0), lock: g(0xF033E), sleep: g(0xF0594), logout: g(0xF0343), reboot: g(0xF0709), power: g(0xF0425), record: g(0xF044A), open: g(0xF03CC), resets: g(0xF0450), timer: g(0xF051B), game: g(0xF0297), code: g(0xF0169), console: g(0xF018D), diagError: g(0xF0159), diagWarn: g(0xF0026), restart: g(0xF0450), pause: g(0xF03E4), play: g(0xF040A), plus: g(0xF0415), stop: g(0xF04DB), image: g(0xF02E9), work: g(0xF00D6)
+        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), mic: g(0xF036C), micOff: g(0xF036D), camera: g(0xF05A0), lock: g(0xF033E), sleep: g(0xF0594), logout: g(0xF0343), reboot: g(0xF0709), power: g(0xF0425), record: g(0xF044A), open: g(0xF03CC), resets: g(0xF0450), timer: g(0xF051B), game: g(0xF0297), code: g(0xF0169), console: g(0xF018D), diagError: g(0xF0159), diagWarn: g(0xF0026), restart: g(0xF0450), pause: g(0xF03E4), play: g(0xF040A), plus: g(0xF0415), stop: g(0xF04DB), image: g(0xF02E9), work: g(0xF00D6), palette: g(0xF03D8), cog: g(0xF0493), info: g(0xF02FD), account: g(0xF0004)
     })
 
     function volumeIcon(v, muted) {

@@ -1,0 +1,147 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.config
+import qs.services
+import qs.components
+
+// Settings' About page: the shell's name, version and theme, then this computer's hardware and
+// software (Settings reads them from fastfetch when the page opens). j/k scroll.
+Flickable {
+    id: page
+    contentHeight: body.implicitHeight + 48
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+    property bool compact: false
+    function scroll(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy)) }
+
+    readonly property string themeName: (Settings.themes.find(t => t.id === Settings.theme) || {}).name || ""
+
+    ColumnLayout {
+        id: body
+        readonly property int pad: page.compact ? 16 : 26
+        x: pad; y: 16
+        width: page.width - pad * 2
+        spacing: 6
+
+        Label {
+            text: "About"
+            font.pixelSize: Theme.fontSizeLarge + 2
+            font.weight: Font.DemiBold
+            Layout.bottomMargin: 14
+        }
+
+        // ---- the shell ----
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 76
+            radius: 14
+            color: Qt.rgba(1, 1, 1, 0.04)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.06)
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 14
+                Rectangle {
+                    implicitWidth: 48; implicitHeight: 48
+                    radius: 14
+                    color: Theme.accent
+                    Icon { anchors.centerIn: parent; text: Theme.icons.cog; size: 26; color: "white" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Label {
+                        text: "Desktop Shell"
+                        font.pixelSize: Theme.fontSizeLarge
+                        font.weight: Font.Bold
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        text: [Settings.shellVersion, page.themeName ? page.themeName + " theme" : ""].filter(v => v).join("  ·  ")
+                        color: Theme.fgDim
+                        font.pixelSize: Theme.fontSizeSmall + 1
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+        }
+
+        AboutCard {
+            title: "This computer"
+            rows: Settings.computer
+            Layout.topMargin: 22
+        }
+        AboutCard {
+            title: "Software"
+            rows: Settings.software.concat(Settings.quickshellVersion ? [{ label: "Quickshell", value: Settings.quickshellVersion }] : [])
+            Layout.topMargin: 22
+        }
+    }
+
+    component AboutCard: ColumnLayout {
+        id: card
+        property string title
+        property var rows: []
+        Layout.fillWidth: true
+        spacing: 8
+
+        Label {
+            text: card.title
+            color: Theme.accentLight
+            font.weight: Font.Bold
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: Math.max(44, list.implicitHeight)
+            radius: 14
+            color: Qt.rgba(1, 1, 1, 0.04)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.06)
+
+            Label {
+                visible: !card.rows.length
+                anchors.centerIn: parent
+                text: "Reading…"
+                color: Theme.fgDim
+            }
+            Column {
+                id: list
+                width: parent.width
+                Repeater {
+                    model: card.rows
+                    Item {
+                        required property var modelData
+                        required property int index
+                        width: list.width
+                        height: Math.max(40, value.implicitHeight + 20)
+                        Rectangle {
+                            visible: index > 0
+                            anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
+                            height: 1
+                            color: Qt.rgba(1, 1, 1, 0.06)
+                        }
+                        Label {
+                            id: label
+                            x: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(110, parent.width * 0.35)
+                            text: modelData.label
+                            color: Theme.fgDim
+                        }
+                        Label {
+                            id: value
+                            anchors { left: label.right; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                            horizontalAlignment: Text.AlignRight
+                            text: modelData.value
+                            wrapMode: Text.Wrap
+                            elide: Text.ElideNone
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

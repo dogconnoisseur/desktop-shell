@@ -219,10 +219,10 @@ Singleton {
     }
 
     function showFocus(appId, title, workspace) {
-        const entry = appId ? DesktopEntries.heuristicLookup(appId) : null
-        const name = entry?.name || appId || title
+        const entry = WindowApp.find(appId, title)
+        const name = entry.name || appId || title
         pushStatus({ key: "focus", icon: Theme.icons.grid, color: Theme.fg,
-                     image: entry?.icon ? Quickshell.iconPath(entry.icon, true) : "",
+                     image: entry.icon ? Quickshell.iconPath(entry.icon, true) : "",
                      title: name, subtitle: title !== name ? title : "", workspace: workspace ?? -1 })
     }
 

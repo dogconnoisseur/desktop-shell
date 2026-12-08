@@ -1,0 +1,365 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// The Settings window (SUPER+comma, or "settings" in the launcher). Three pages:
+//   Profile     the name the shell shows for you, your picture (~/.face) and the account.
+//   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
+//               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
+//               does the work; the shell's own colours follow through config/Theme.qml.
+//   About       the shell's version, and this computer's hardware and software (from fastfetch).
+//   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
+//   Tab                 themes / wallpapers             Esc     close
+//   1 / 2 / 3           Profile / Appearance / About    h at a page's left edge: the page list
+Singleton {
+    id: root
+
+    property bool open: false
+    function toggle() { open ? close() : show() }
+    function show() {
+        if (open) return
+        refresh()
+        section = 0
+        profileSection = 0
+        page = 1                      // Appearance
+        inList = false
+        editingName = false
+        open = true
+    }
+    function close() { open = false }
+
+    readonly property string script: Quickshell.shellDir + "/scripts/theme"
+    readonly property string pictures: Quickshell.env("HOME") + "/Pictures"
+
+    // ---- what's there, and what's set ----
+    property var themes: []           // [{ id, name, colors }]
+    property string theme: "violet"
+    property string wallpaper: ""
+    property var wallpapers: []       // image paths in ~/Pictures
+
+    // ---- pages ----
+    readonly property var pages: [
+        { id: "profile", name: "Profile", icon: "account" },
+        { id: "appearance", name: "Appearance", icon: "palette" },
+        { id: "about", name: "About", icon: "info" }
+    ]
+    property int page: 1
+    readonly property string pageId: pages[page]?.id ?? ""
+    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; editingName = false }
+
+    function refresh() {
+        loadProfile()
+        themeList.running = true
+        current.running = true
+        pictureList.running = true
+    }
+    Process {
+        id: themeList
+        command: [root.script, "list"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.themes = JSON.parse(text) } catch (e) {} }
+        }
+    }
+    Process {
+        id: current
+        command: [root.script, "current"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const s = JSON.parse(text)
+                    root.theme = s.theme ?? "violet"
+                    if (s.wallpaper) root.wallpaper = s.wallpaper
+                } catch (e) {}
+                if (!root.wallpaper) paper.running = true
+            }
+        }
+    }
+    // Never set from here yet: ask hyprpaper what's showing
+    Process {
+        id: paper
+        command: ["hyprctl", "hyprpaper", "listactive"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = /:\s*(\/.+?)\s*$/m.exec(text)
+                if (m) root.wallpaper = m[1]
+            }
+        }
+    }
+    Process {
+        id: pictureList
+        command: ["find", root.pictures, "-maxdepth", "1", "-type", "f",
+                  "-iregex", ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)"]
+        stdout: StdioCollector {
+            onStreamFinished: root.wallpapers = text.split("\n").filter(p => p).sort((a, b) => a.localeCompare(b))
+        }
+    }
+
+    // ---- changing them ----
+    property string busy: ""          // the theme id or wallpaper path being applied
+    function applyTheme(id) {
+        if (busy || id === theme) return
+        busy = id
+        theme = id                    // show it picked straight away
+        applier.command = [script, "apply", id]
+        applier.running = true
+    }
+    function setWallpaper(path) {
+        if (busy || path === wallpaper) return
+        busy = path
+        wallpaper = path
+        applier.command = [script, "wallpaper", path]
+        applier.running = true
+    }
+    Process {
+        id: applier
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim()) console.warn("settings:", text.trim())
+        }
+        onExited: {
+            root.busy = ""
+            current.running = true
+            Overview.refreshWallpapers()
+        }
+    }
+
+    // ---- keyboard: which section, and which item in it ----
+    property int section: 0           // 0 themes, 1 wallpapers
+    property int themeIndex: 0
+    property int wallIndex: 0
+    onOpenChanged: if (open) Qt.callLater(syncIndexes)
+    onThemesChanged: syncIndexes()
+    onWallpapersChanged: syncIndexes()
+    function syncIndexes() {
+        themeIndex = Math.max(0, themes.findIndex(t => t.id === theme))
+        wallIndex = Math.max(0, wallpapers.indexOf(wallpaper))
+        avatarIndex = Math.max(0, avatarChoices.indexOf(hasAvatar ? avatarSource : ""))
+    }
+    property int themeColumns: 3      // both set by the window from its width
+    property int wallColumns: 3
+    // In the page list on the left: h from a page's left edge gets there, j/k switch pages,
+    // l or Enter go back into the page
+    property bool inList: false
+    function move(dx, dy) {
+        if (inList) {
+            if (dx > 0) inList = false
+            else if (dy) page = Math.max(0, Math.min(pages.length - 1, page + dy))
+            return
+        }
+        if (pageId === "profile") { moveProfile(dx, dy); return }
+        if (pageId !== "appearance") { if (dx < 0) inList = true; return }   // About: j/k scroll (the window)
+        if (section === 0) {
+            const cols = Math.max(1, themeColumns)
+            const row = Math.floor(themeIndex / cols), lastRow = Math.floor((themes.length - 1) / cols)
+            if (dx < 0 && themeIndex % cols === 0) inList = true
+            else if (dx) themeIndex = Math.max(0, Math.min(themes.length - 1, themeIndex + dx))
+            else if (dy > 0 && row < lastRow) themeIndex = Math.min(themes.length - 1, themeIndex + cols)
+            else if (dy > 0 && wallpapers.length) section = 1
+            else if (dy < 0 && row > 0) themeIndex -= cols
+        } else {
+            if (dx < 0 && wallIndex % wallColumns === 0) { inList = true; return }
+            const i = wallIndex + dx + dy * wallColumns
+            if (dy < 0 && i < 0) { section = 0; return }
+            if (i >= 0 && i < wallpapers.length) wallIndex = i
+        }
+    }
+    function activate() {
+        if (inList) { inList = false; return }
+        if (pageId === "profile") {
+            if (profileSection === 0) editingName = true
+            else setAvatar(avatarChoices[avatarIndex] ?? "")
+            return
+        }
+        if (pageId !== "appearance") return
+        if (section === 0) { if (themes[themeIndex]) applyTheme(themes[themeIndex].id) }
+        else if (wallpapers[wallIndex]) setWallpaper(wallpapers[wallIndex])
+    }
+
+    // ---- Profile: the name to show, and a picture (~/.face, which login screens read too) ----
+    readonly property string userName: Quickshell.env("USER") ?? ""
+    readonly property string home: Quickshell.env("HOME") ?? ""
+    readonly property string loginShell: (Quickshell.env("SHELL") ?? "").split("/").pop()
+    readonly property string profileFile: home + "/.local/share/deskshell/profile.json"
+    readonly property string avatarPath: home + "/.face"
+    property string displayName: ""       // saved, else the account's full name, else the user name
+    property string fullName: ""          // from the account (getent passwd)
+    property string hostName: ""
+    property bool hasAvatar: false
+    property int avatarVersion: 0          // bumped on change, so images reload
+    readonly property string avatarUrl: hasAvatar ? "file://" + avatarPath + "?v=" + avatarVersion : ""
+    readonly property string shownName: displayName || fullName || userName
+    readonly property string initials: shownName.split(/\s+/).filter(w => w).slice(0, 2).map(w => w[0].toUpperCase()).join("")
+    Component.onCompleted: loadProfile()
+
+    function loadProfile() {
+        profileRead.running = true
+        account.running = true
+        host.running = true
+        avatarCheck.running = true
+    }
+    Process {
+        id: profileRead
+        command: ["cat", root.profileFile]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const p = JSON.parse(text)
+                    root.displayName = p.name ?? ""
+                    root.avatarSource = p.picture ?? ""
+                } catch (e) {}
+                root.avatarIndex = Math.max(0, root.avatarChoices.indexOf(root.hasAvatar ? root.avatarSource : ""))
+            }
+        }
+    }
+    Process {
+        id: account
+        command: ["getent", "passwd", root.userName]
+        stdout: StdioCollector {
+            onStreamFinished: root.fullName = (text.split(":")[4] ?? "").split(",")[0].trim()
+        }
+    }
+    Process {
+        id: host
+        command: ["cat", "/etc/hostname"]
+        stdout: StdioCollector { onStreamFinished: root.hostName = text.trim() }
+    }
+    Process {
+        id: avatarCheck
+        command: ["test", "-f", root.avatarPath]
+        onExited: code => { root.hasAvatar = code === 0; root.avatarVersion++ }
+    }
+
+    function setName(name) {
+        displayName = name.trim()
+        saveProfile()
+    }
+    // profile.json: { name, picture (the file ~/.face was copied from, to mark it in use) }
+    function saveProfile() {
+        profileWriter.command = ["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"',
+                                 "sh", profileFile, JSON.stringify({ name: displayName, picture: avatarSource })]
+        profileWriter.running = true
+    }
+    Process { id: profileWriter }
+
+    // The pictures to choose from: none (initials), then ~/Pictures
+    readonly property var avatarChoices: [""].concat(wallpapers)
+    property int avatarIndex: 0
+    property int avatarColumns: 4          // set by the window from its width
+    property string avatarSource: ""       // the picture ~/.face came from
+    // A 512px square crop when ImageMagick is there (a wallpaper is megabytes), else a plain copy
+    function setAvatar(path) {
+        avatarSource = path
+        saveProfile()
+        avatarWriter.command = path
+            ? ["sh", "-c", 'if command -v magick >/dev/null; then magick "$1[0]" -auto-orient -resize 512x512^ -gravity center -extent 512x512 "png:$2.tmp" && mv -f "$2.tmp" "$2"; else cp -f "$1" "$2"; fi',
+               "sh", path, avatarPath]
+            : ["rm", "-f", avatarPath]
+        avatarWriter.running = true
+    }
+    Process {
+        id: avatarWriter
+        onExited: avatarCheck.running = true
+    }
+
+    // Keyboard on the Profile page: the name (Enter or i to edit), then the pictures
+    property int profileSection: 0         // 0 name, 1 pictures
+    property bool editingName: false
+    function moveProfile(dx, dy) {
+        if (profileSection === 0) {
+            if (dx < 0) inList = true
+            else if (dy > 0) profileSection = 1
+            return
+        }
+        const cols = Math.max(1, avatarColumns)
+        if (dx < 0 && avatarIndex % cols === 0) { inList = true; return }
+        const i = avatarIndex + dx + dy * cols
+        if (dy < 0 && i < 0) { profileSection = 0; return }
+        if (i >= 0 && i < avatarChoices.length) avatarIndex = i
+    }
+
+    // ---- About: the shell's version, and this computer (fastfetch's JSON) ----
+    property string shellVersion: ""      // "f4b5190 · 6 Dec 2026"
+    property string quickshellVersion: ""
+    property var computer: []             // [{ label, value }]
+    property var software: []
+    Process {
+        id: aboutInfo
+        command: ["fastfetch", "--format", "json", "-s",
+                  "os:host:kernel:uptime:packages:cpu:gpu:memory:disk:display:wm"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let d = []
+                try { d = JSON.parse(text) } catch (e) { return }
+                const by = {}
+                for (const m of d) if (m.result) by[m.type] = m.result
+                root.computer = root.computerRows(by)
+                root.software = root.softwareRows(by)
+            }
+        }
+        onRunningChanged: if (running) { shellRev.running = true; qsVersion.running = true }
+    }
+    Process {
+        id: shellRev
+        command: ["git", "-C", Quickshell.shellDir, "log", "-1", "--format=%h %cs"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const [hash, date] = text.trim().split(" ")
+                root.shellVersion = hash ? hash + " · " + new Date(date + "T12:00").toLocaleDateString(Qt.locale(), "d MMM yyyy") : ""
+            }
+        }
+    }
+    Process {
+        id: qsVersion
+        command: ["qs", "--version"]
+        stdout: StdioCollector {
+            onStreamFinished: { const m = /Quickshell\s+(\S+)/.exec(text); root.quickshellVersion = m ? m[1] : "" }
+        }
+    }
+    function gb(bytes) { return (bytes / 1073741824).toFixed(bytes < 10737418240 ? 1 : 0) + " GB" }
+    function computerRows(by) {
+        const rows = []
+        const add = (label, value) => { if (value) rows.push({ label, value }) }
+        const h = by.Host
+        add("Device", h && (h.family || h.name))
+        const c = by.CPU
+        if (c) add("Processor", c.cpu.replace(/\((R|TM)\)/g, "").replace(/\s+/g, " ").trim()
+                   + (c.cores?.logical ? " · " + c.cores.logical + " threads" : ""))
+        const g = Array.isArray(by.GPU) ? by.GPU : []
+        add("Graphics", g.map(x => [x.vendor, x.name].filter(v => v).join(" ")).join(", "))
+        const m = by.Memory
+        if (m) add("Memory", gb(m.total) + " · " + gb(m.used) + " in use")
+        const root_ = (by.Disk || []).find(x => x.mountpoint === "/")
+        if (root_) add("Storage", gb(root_.bytes.total) + " · " + gb(root_.bytes.free) + " free")
+        const ds = Array.isArray(by.Display) ? by.Display : []
+        add("Display", ds.map(x => {
+            const o = x.output || {}
+            const scale = x.scaled && x.scaled.width ? Math.round(o.width / x.scaled.width * 100) / 100 : 1
+            return o.width + "×" + o.height + " · " + Math.round(o.refreshRate) + " Hz" + (scale !== 1 ? " · " + scale + "×" : "")
+        }).join(", "))
+        return rows
+    }
+    function softwareRows(by) {
+        const rows = []
+        const add = (label, value) => { if (value) rows.push({ label, value }) }
+        add("System", by.OS && (by.OS.prettyName || by.OS.name))
+        add("Kernel", by.Kernel && by.Kernel.release)
+        add("Compositor", by.WM && [by.WM.prettyName, by.WM.version].filter(v => v).join(" "))
+        add("Packages", by.Packages && by.Packages.all ? String(by.Packages.all) : "")
+        if (by.Uptime) {
+            const mins = Math.floor(by.Uptime.uptime / 60000)
+            const d = Math.floor(mins / 1440), hh = Math.floor(mins % 1440 / 60), mm = mins % 60
+            add("Uptime", (d ? d + " d " : "") + (d || hh ? hh + " h " : "") + mm + " min")
+        }
+        return rows
+    }
+
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { root.toggle() }
+        // Open on the About page
+        function about(): void { root.show(); root.page = 2 }
+        function profile(): void { root.show(); root.page = 0 }
+        // Switch theme from a script: qs ipc -p … call settings setTheme rose
+        function setTheme(id: string): void { root.refresh(); root.applyTheme(id) }
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "Violet",
+  "colors": {
+    "accent": "#8b6cf6",
+    "accentLight": "#b49dff",
+    "accentPale": "#c6a8ff",
+    "accentPalest": "#ded5ff",
+    "accentDeep": "#4a4066",
+    "accentShade": "#3a1d5c",
+    "bgDarkest": "#201d27",
+    "bgDarker": "#23202a",
+    "bg": "#26232e",
+    "bgFloat": "#2b2834",
+    "bgRaised": "#2e2a37",
+    "bgHigh": "#34303e",
+    "grey1": "#3a3645",
+    "grey2": "#4a4656",
+    "grey3": "#5b566b",
+    "grey4": "#6e6880",
+    "grey5": "#7d7790",
+    "grey6": "#8e8a9c",
+    "grey7": "#918ba5",
+    "grey8": "#a9a5b6",
+    "text": "#c0bccc",
+    "textActive": "#c4c0d0",
+    "textBright": "#e9e6f2"
+  }
+}
