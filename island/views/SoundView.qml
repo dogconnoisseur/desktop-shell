@@ -45,7 +45,7 @@ View {
                 Layout.fillWidth: true
                 text: Sound.output ? "Playing on " + Sound.label(Sound.output) : "No output"
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
                 elide: Text.ElideRight
             }
         }
@@ -89,6 +89,6 @@ View {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
         text: "↵ use  ·  m mute  ·  Esc close"
         color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontSizeSmall - 1
+        font.pixelSize: Theme.fontCaption
     }
 }

@@ -36,7 +36,7 @@ View {
             anchors.centerIn: parent
             spacing: 6
             visible: feed.status !== Loader.Ready
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; size: 26; text: Theme.icons.camera; color: Theme.fgDim }
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; size: Theme.iconHuge; text: Theme.icons.camera; color: Theme.fgDim }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: feed.status === Loader.Error ? "Needs qt6-multimedia" : "Starting camera…"
@@ -47,7 +47,7 @@ View {
                 visible: feed.status === Loader.Error
                 text: "sudo pacman -S qt6-multimedia qt6-multimedia-ffmpeg"
                 color: Theme.fgFaint
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
             }
         }
     }

@@ -65,14 +65,14 @@ View {
                 // The submenus you've gone into
                 text: Tray.stack.length > 1 ? Tray.stack.slice(1).map(e => e.text.replace(/&(?!&)/g, "")).join("  ›  ") : "Menu"
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
                 elide: Text.ElideRight
             }
         }
         IconButton {
             visible: Tray.stack.length > 1
             icon: Theme.icons.chevronLeft
-            iconSize: 14
+            iconSize: Theme.iconMedium
             onClicked: Tray.back()
         }
     }
@@ -165,7 +165,7 @@ View {
                 Icon {
                     visible: row.e.hasChildren
                     text: Theme.icons.chevronRight
-                    size: 12
+                    size: Theme.iconSmall
                     color: Theme.icon
                 }
             }
@@ -177,6 +177,6 @@ View {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
         text: "↵ pick  ·  l open  ·  h back  ·  Esc close"
         color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontSizeSmall - 1
+        font.pixelSize: Theme.fontCaption
     }
 }

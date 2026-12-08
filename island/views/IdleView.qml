@@ -57,7 +57,7 @@ View {
                 height: restTime.implicitHeight
                 leftPadding: 8
                 spacing: 5
-                WorkIcon { anchors.verticalCenter: parent.verticalCenter; size: 14 }
+                WorkIcon { anchors.verticalCenter: parent.verticalCenter; size: Theme.iconMedium }
                 Label {
                     height: parent.height
                     verticalAlignment: Text.AlignVCenter
@@ -177,7 +177,7 @@ View {
 
                             Icon {
                                 anchors.centerIn: parent
-                                size: 15
+                                size: Theme.iconMedium
                                 text: Theme.icons[seg.cmd?.icon ?? "power"]
                                 color: seg.asking ? Theme.red : seg.open ? Theme.icon : Qt.alpha(Theme.icon, 0.6)
                             }
@@ -202,7 +202,7 @@ View {
                 readonly property var cmd: Launcher.commands.find(c => c.id === powerBar.active)
                 text: !cmd ? "" : v.powerConfirm ? cmd.name + "?" : cmd.name
                 color: v.powerConfirm ? Theme.red : Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
             }
         }
 
@@ -220,14 +220,14 @@ View {
             rightPadding: 6
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: Shifts.show() }
-            WorkIcon { anchors.verticalCenter: parent.verticalCenter; size: 15 }
+            WorkIcon { anchors.verticalCenter: parent.verticalCenter; size: Theme.iconMedium }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: !parent.s ? ""
                     : parent.s === Shifts.current ? "On shift until " + Shifts.time(parent.s.end)
                     : "Shift " + Shifts.day(parent.s.start).replace(/^(Today|Tomorrow)$/, l => l.toLowerCase()) + "  ·  " + Shifts.range(parent.s)
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall + 1
+                font.pixelSize: Theme.fontLabel
             }
         }
 
@@ -252,12 +252,12 @@ View {
                 id: notifRow
                 anchors.centerIn: parent
                 spacing: 6
-                Icon { size: 12; text: Theme.icons.bell }
+                Icon { size: Theme.iconSmall; text: Theme.icons.bell }
                 Label {
                     text: notifMouse.containsMouse
                         ? "Clear all"
                         : `${Notifs.count} notification${Notifs.count > 1 ? "s" : ""}`
-                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.pixelSize: Theme.fontLabel
                 }
             }
             MouseArea {
@@ -410,7 +410,7 @@ View {
                 horizontalAlignment: Text.AlignRight
                 text: trayRow.named ? Tray.label(trayRow.named) : ""
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
                 elide: Text.ElideRight
             }
         }
@@ -491,12 +491,12 @@ View {
                         Layout.fillWidth: true
                         text: Media.artist || (Media.player?.identity ?? "")
                         color: Theme.fgDim
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Theme.fontSmall
                     }
                 }
-                IconButton { id: prevBtn; icon: Theme.icons.prev; iconSize: 16; onClicked: Media.previous() }
-                IconButton { id: playBtn; icon: Media.playing ? Theme.icons.pause : Theme.icons.play; iconSize: 20; onClicked: Media.toggle() }
-                IconButton { id: nextBtn; icon: Theme.icons.next; iconSize: 16; onClicked: Media.next() }
+                IconButton { id: prevBtn; icon: Theme.icons.prev; iconSize: Theme.iconMedium; onClicked: Media.previous() }
+                IconButton { id: playBtn; icon: Media.playing ? Theme.icons.pause : Theme.icons.play; iconSize: Theme.iconXLarge; onClicked: Media.toggle() }
+                IconButton { id: nextBtn; icon: Theme.icons.next; iconSize: Theme.iconMedium; onClicked: Media.next() }
             }
 
             // Seek bar
@@ -506,7 +506,7 @@ View {
                 Layout.rightMargin: 4
                 visible: Media.length > 0
                 spacing: 8
-                Label { text: v.fmt(Media.position); color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+                Label { text: v.fmt(Media.position); color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
                 Track {
                     Layout.fillWidth: true
                     implicitHeight: 4
@@ -514,7 +514,7 @@ View {
                     interactive: Media.player?.canSeek ?? false
                     onMoved: val => Media.seek(val)
                 }
-                Label { text: v.fmt(Media.length); color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+                Label { text: v.fmt(Media.length); color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
             }
             }
         }
@@ -538,7 +538,7 @@ View {
                     spacing: 10
                     Icon {
                         text: Theme.icons.timer
-                        size: 18
+                        size: Theme.iconLarge
                         color: Theme.icon
                     }
                     ColumnLayout {
@@ -550,7 +550,7 @@ View {
                             text: (Countdown.pomodoro ? "Pomodoro · round " + Countdown.round + "  ·  " : "")
                                   + Countdown.describe(Countdown.total) + (Countdown.paused ? "  ·  paused" : "")
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                             elide: Text.ElideRight
                         }
                     }
@@ -588,13 +588,13 @@ View {
                                 spacing: 5
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    size: 13
+                                    size: Theme.iconSmall
                                     text: modelData === "add" ? Theme.icons.plus : modelData === "cancel" ? Theme.icons.stop
                                         : Countdown.paused ? Theme.icons.play : Theme.icons.pause
                                 }
                                 Label {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    font.pixelSize: Theme.fontSizeSmall + 1
+                                    font.pixelSize: Theme.fontLabel
                                     text: modelData === "add" ? "+1 min" : modelData === "cancel" ? "Cancel"
                                         : Countdown.paused ? "Resume" : "Pause"
                                 }
@@ -649,7 +649,7 @@ View {
                                    Nvim.warnings > 0 ? Nvim.warnings + (Nvim.warnings > 1 ? " warnings" : " warning") : ""]
                                   .filter(s => s).join(" · ") + "  ·  Neovim"
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                             elide: Text.ElideRight
                         }
                     }
@@ -670,14 +670,14 @@ View {
                             spacing: 6
                             Icon {
                                 text: diagRow.modelData.sev === "error" ? Theme.icons.diagError : Theme.icons.diagWarn
-                                size: 12
+                                size: Theme.iconSmall
                                 color: diagRow.modelData.sev === "error" ? Theme.red : Theme.warning
                             }
                             Icon {
                                 readonly property var lang: Theme.lang(diagRow.modelData.file)
                                 visible: !!lang
                                 text: lang?.icon ?? ""
-                                size: 12
+                                size: Theme.iconSmall
                                 color: Theme.icon
                             }
                             // Where: bright when it's another file than the one you're in, with
@@ -689,7 +689,7 @@ View {
                                 text: parts.slice(clash && parts.length > 1 ? -2 : -1).join("/") + ":" + diagRow.modelData.line
                                 color: diagRow.modelData.cur ? Theme.fgDim : Theme.fg
                                 font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Theme.fontSmall
                                 Layout.maximumWidth: diagText.width / 2
                                 elide: Text.ElideMiddle
                             }
@@ -698,7 +698,7 @@ View {
                                 text: diagRow.modelData.msg
                                 color: Theme.fgDim
                                 font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Theme.fontSmall
                                 elide: Text.ElideRight
                             }
                         }
@@ -748,7 +748,7 @@ View {
                             text: Runner.error ? "Failed · " + (Runner.error.rel ? Runner.error.rel + ":" + Runner.error.line : Runner.kind || "error")
                                 : (Runner.kind ? Runner.kind + " · " : "") + (Runner.running ? "running" : "finished")
                             color: Runner.error ? Theme.red : Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                             elide: Text.ElideRight
                         }
                     }
@@ -760,7 +760,7 @@ View {
                             required property string modelData
                             visible: modelData === "jump" ? !!Runner.error?.file : modelData === "stop" ? Runner.running : true
                             icon: modelData === "jump" ? Theme.icons.code : modelData === "restart" ? Theme.icons.restart : Theme.icons.stop
-                            iconSize: 15
+                            iconSize: Theme.iconMedium
                             onClicked: modelData === "jump" ? (IslandState.collapse(), Runner.jump()) : modelData === "restart" ? Runner.restart() : Runner.stop()
                         }
                     }
@@ -778,7 +778,7 @@ View {
                         text: Runner.lines.slice(-4).join("\n")
                         color: Theme.fgDim
                         font.family: Theme.font
-                        font.pixelSize: Theme.fontSizeSmall - 1
+                        font.pixelSize: Theme.fontCaption
                         elide: Text.ElideRight
                         maximumLineCount: 4
                     }
@@ -818,7 +818,7 @@ View {
                             anchors.verticalCenterOffset: 1
                             text: Claude.spark
                             color: Theme.icon
-                            font.pixelSize: 16
+                            font.pixelSize: Theme.iconMedium
                         }
                     }
                     ColumnLayout {
@@ -834,12 +834,12 @@ View {
                             Layout.fillWidth: true
                             text: Claude.agentName + "  ·  " + (Claude.project || "session") + "  ·  " + Claude.fmt(Claude.elapsed)
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                         }
                     }
                     Icon {
                         text: Theme.icons.open
-                        size: 16
+                        size: Theme.iconMedium
                         color: claudeMouse.containsMouse ? Theme.icon : Qt.alpha(Theme.icon, 0.6)
                     }
                 }
@@ -851,7 +851,7 @@ View {
                         Layout.leftMargin: 26
                         text: (modelData.startsWith("Failed") ? "✕  " : "✓  ") + modelData
                         color: modelData.startsWith("Failed") ? Theme.red : Theme.fgDim
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Theme.fontSmall
                     }
                 }
 
@@ -860,7 +860,7 @@ View {
                     visible: !v.hasClaude
                     text: "✻  Claude usage"
                     color: Theme.accentLight
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                     font.weight: Font.DemiBold
                 }
                 Repeater {
@@ -879,7 +879,7 @@ View {
                             Layout.preferredWidth: 52
                             text: modelData.name
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                         }
                         Track {
                             Layout.fillWidth: true
@@ -890,7 +890,7 @@ View {
                         }
                         Label {
                             text: Math.round(modelData.pct) + "%"
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                             font.weight: Font.DemiBold
                         }
                         // When the window resets
@@ -900,14 +900,14 @@ View {
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Theme.icons.resets
-                                size: 11
+                                size: Theme.iconSmall
                                 color: Theme.icon
                             }
                             Label {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Claude.resetText(modelData.reset)
                                 color: Theme.fgDim
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Theme.fontSmall
                             }
                         }
                     }
@@ -933,7 +933,7 @@ View {
         opacity: hoverCol.opacity
         visible: opacity > 0
         icon: v.powerOpen ? Theme.icons.close : Theme.icons.power
-        iconSize: 14
+        iconSize: Theme.iconMedium
         iconColor: Theme.icon
         color: v.powerOpen ? Theme.surface : "transparent"
         onClicked: v.togglePower()

@@ -79,7 +79,7 @@ View {
                     : Bt.connected.length ? "Connected to " + Bt.connected.map(d => Bt.label(d)).join(", ")
                     : "Not connected"
                 color: Bt.error || !Bt.available ? Theme.red : Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
                 elide: Text.ElideRight
             }
         }
@@ -87,7 +87,7 @@ View {
         IconButton {
             visible: Bt.enabled
             icon: Theme.icons.restart
-            iconSize: 15
+            iconSize: Theme.iconMedium
             RotationAnimation on rotation { running: Bt.scanning; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
             onClicked: { Bt.scan(false); Qt.callLater(() => Bt.scan(true)) }
         }
@@ -135,6 +135,6 @@ View {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
         text: "↵ connect  ·  x forget  ·  r look again  ·  b Bluetooth " + (Bt.enabled ? "off" : "on") + "  ·  Esc close"
         color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontSizeSmall - 1
+        font.pixelSize: Theme.fontCaption
     }
 }

@@ -107,13 +107,13 @@ Flickable {
 
         UiLabel {
             text: page.title
-            font.pixelSize: Theme.fontSizeLarge + 2
+            font.pixelSize: Theme.fontHeading
             font.weight: Font.DemiBold
         }
         UiLabel {
             text: page.description
             color: Theme.fgDim
-            font.pixelSize: Theme.fontSizeSmall + 1
+            font.pixelSize: Theme.fontLabel
             wrapMode: Text.Wrap
             Layout.fillWidth: true
             Layout.bottomMargin: 8
@@ -181,7 +181,7 @@ Flickable {
                                     visible: !!row.spec.glyph
                                     anchors.centerIn: rowIcon
                                     text: row.spec.glyph ?? ""
-                                    size: 24
+                                    size: Theme.iconXLarge
                                     color: row.spec.dim ? Theme.fgDim : Theme.accentLight
                                 }
                                 // The app's icon, on rows that have one
@@ -229,7 +229,7 @@ Flickable {
                                             color: Theme.fg
                                             selectionColor: Theme.accent
                                             font.family: Theme.uiFont
-                                            font.pixelSize: Theme.fontSize + Theme.uiFontBump
+                                            font.pixelSize: Theme.fontBody + Theme.uiFontBump
                                             clip: true
                                             Component.onCompleted: if (row.kind === "picker") { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
                                             Component.onDestruction: if (activeFocus) Settings.typing = false
@@ -243,7 +243,7 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: row.spec.placeholder ?? ""
                                                 color: Theme.fgDim
-                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                                font.pixelSize: Theme.fontLabel
                                             }
                                         }
                                     }
@@ -266,7 +266,7 @@ Flickable {
                                                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                                                 text: modelData.includes("/") ? modelData.split("/").slice(0, -1).join(" / ").replace(/_/g, " ") : ""
                                                 color: Theme.fgDim
-                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                                font.pixelSize: Theme.fontLabel
                                             }
                                             MouseArea {
                                                 id: zoneMouse
@@ -288,7 +288,7 @@ Flickable {
                                         visible: row.kind === "picker"
                                         text: "↑/↓ pick   Enter use it   Esc cancel"
                                         color: Theme.fgDim
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.pixelSize: Theme.fontSmall
                                         leftPadding: 10
                                         topPadding: 2
                                         bottomPadding: 4
@@ -312,7 +312,7 @@ Flickable {
                                         visible: !!row.spec.detail
                                         text: row.spec.detail ?? ""
                                         color: Theme.fgDim
-                                        font.pixelSize: Theme.fontSizeSmall + 1
+                                        font.pixelSize: Theme.fontLabel
                                         wrapMode: Text.Wrap
                                         elide: Text.ElideNone
                                         Layout.fillWidth: true
@@ -373,7 +373,7 @@ Flickable {
                                             color: Theme.fg
                                             selectionColor: Theme.accent
                                             font.family: Theme.uiFont
-                                            font.pixelSize: Theme.fontSize + Theme.uiFontBump
+                                            font.pixelSize: Theme.fontBody + Theme.uiFontBump
                                             clip: true
                                             // Typed into at once (a password asked for), unless it's one to click into (noFocus)
                                             Component.onCompleted: if (row.kind === "entry" && !row.spec.noFocus) { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
@@ -385,7 +385,7 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: row.spec.noFocus ? "Click, then type" : "Type it, then Enter"
                                                 color: Theme.fgDim
-                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                                font.pixelSize: Theme.fontLabel
                                             }
                                         }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: { field.forceActiveFocus(); Settings.typing = true } }
@@ -404,7 +404,7 @@ Flickable {
                                             id: cycleRow
                                             anchors.centerIn: parent
                                             spacing: 7
-                                            UiLabel { text: "‹"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
+                                            UiLabel { text: "‹"; color: Theme.fgDim; font.pixelSize: Theme.fontTitle; anchors.verticalCenter: parent.verticalCenter
                                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Settings.stepRow(row.spec, -1, false) } }
                                             Image {
                                                 visible: !!cycler.opt?.icon
@@ -421,7 +421,7 @@ Flickable {
                                                 width: Math.min(implicitWidth, row.width * 0.4)
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
-                                            UiLabel { text: "›"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeLarge; anchors.verticalCenter: parent.verticalCenter
+                                            UiLabel { text: "›"; color: Theme.fgDim; font.pixelSize: Theme.fontTitle; anchors.verticalCenter: parent.verticalCenter
                                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Settings.stepRow(row.spec, 1, true) } }
                                         }
                                     }
@@ -450,7 +450,7 @@ Flickable {
                                                     id: btnLabel
                                                     anchors.centerIn: parent
                                                     text: btn.armed ? "Sure?" : btn.modelData.label
-                                                    font.pixelSize: Theme.fontSizeSmall + 1
+                                                    font.pixelSize: Theme.fontLabel
                                                     font.weight: btn.on || btn.armed ? Font.DemiBold : Font.Normal
                                                     color: btn.on || btn.armed || btnMouse.containsMouse ? "white" : Theme.fgDim
                                                 }
@@ -470,7 +470,7 @@ Flickable {
                                         visible: row.kind === "pick" && row.value === true
                                         anchors.centerIn: parent
                                         text: Theme.icons.check
-                                        size: 18
+                                        size: Theme.iconLarge
                                         color: Theme.accent
                                     }
                                     // Switch
@@ -507,7 +507,7 @@ Flickable {
                                                     id: optLabel
                                                     anchors.centerIn: parent
                                                     text: modelData.label
-                                                    font.pixelSize: Theme.fontSizeSmall + 1
+                                                    font.pixelSize: Theme.fontLabel
                                                     font.weight: parent.on ? Font.DemiBold : Font.Normal
                                                     color: parent.on ? "white" : Theme.fgDim
                                                 }

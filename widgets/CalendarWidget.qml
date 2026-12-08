@@ -39,13 +39,13 @@ Card {
             Layout.fillWidth: true
             Label {
                 text: Qt.formatDate(card.shown, "MMMM yyyy")
-                font.pixelSize: 15
+                font.pixelSize: Theme.fontTitle
                 font.weight: Font.DemiBold
                 MouseArea { anchors.fill: parent; onClicked: card.offset = 0; cursorShape: Qt.PointingHandCursor }
             }
             Item { Layout.fillWidth: true }
-            IconButton { icon: Theme.g(0xF0141); iconSize: 14; onClicked: card.offset-- }
-            IconButton { icon: Theme.g(0xF0142); iconSize: 14; onClicked: card.offset++ }
+            IconButton { icon: Theme.g(0xF0141); iconSize: Theme.iconMedium; onClicked: card.offset-- }
+            IconButton { icon: Theme.g(0xF0142); iconSize: Theme.iconMedium; onClicked: card.offset++ }
         }
 
         GridLayout {
@@ -63,7 +63,7 @@ Card {
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                 }
             }
             Repeater {

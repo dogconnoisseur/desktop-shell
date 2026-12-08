@@ -80,7 +80,7 @@ Item {
                 anchors.centerIn: parent
                 visible: card.current || card.busy
                 text: Theme.icons.check
-                size: 13
+                size: Theme.iconSmall
                 color: "white"
                 opacity: card.busy ? 0.5 : 1
             }

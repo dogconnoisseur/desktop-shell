@@ -82,7 +82,7 @@ View {
                     id: appLbl
                     text: (v.shownN?.appName ?? "") + (v.queued > 0 ? `  +${v.queued}` : "")
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                 }
             }
             Label {
@@ -125,7 +125,7 @@ View {
         implicitHeight: 26
         radius: 13
         color: ma.containsMouse ? Theme.surfaceHover : Theme.surface
-        Label { id: lbl; anchors.centerIn: parent; font.pixelSize: Theme.fontSizeSmall + 1 }
+        Label { id: lbl; anchors.centerIn: parent; font.pixelSize: Theme.fontLabel }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: pill.clicked() }
     }
 }

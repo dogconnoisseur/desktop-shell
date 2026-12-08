@@ -29,7 +29,7 @@ View {
                     anchors.verticalCenterOffset: 1
                     text: "✻"
                     color: Theme.icon
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.iconMedium
                     // Pulse 3 times when it appears, then once every 10 s (see ClaudeView)
                     SequentialAnimation on opacity {
                         id: pulse
@@ -59,7 +59,7 @@ View {
                     Layout.fillWidth: true
                     text: "Claude Code  ·  " + (v.req?.project || "session")
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                 }
             }
         }
@@ -77,7 +77,7 @@ View {
                 text: v.req?.body ?? ""
                 color: Theme.fg
                 font.family: Theme.font
-                font.pixelSize: Theme.fontSizeSmall + 1
+                font.pixelSize: Theme.fontLabel
                 wrapMode: Text.WrapAnywhere
                 maximumLineCount: 4
                 elide: Text.ElideRight

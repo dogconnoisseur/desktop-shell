@@ -3,7 +3,7 @@ import qs.config
 
 Text {
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: Theme.fontBody
     color: Theme.fg
     verticalAlignment: Text.AlignVCenter
     elide: Text.ElideRight

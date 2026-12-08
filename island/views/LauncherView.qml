@@ -37,7 +37,7 @@ View {
         anchors.rightMargin: 26
         spacing: 12
 
-        Icon { size: 17; text: Theme.icons.search; color: Theme.fgDim }
+        Icon { size: Theme.iconLarge; text: Theme.icons.search; color: Theme.fgDim }
 
         TextInput {
             id: input
@@ -47,7 +47,7 @@ View {
             selectionColor: Theme.accent
             selectedTextColor: "white"
             font.family: Theme.font
-            font.pixelSize: 16
+            font.pixelSize: Theme.fontTitle
             clip: true
 
             Label {
@@ -55,7 +55,7 @@ View {
                 visible: input.text === ""
                 text: Launcher.pinning ? "Pick an app to put on the desktop" : "Search, or pick an app"
                 color: Theme.fgDim
-                font.pixelSize: 16
+                font.pixelSize: Theme.fontTitle
             }
 
             Keys.onEscapePressed: Launcher.close()
@@ -154,7 +154,7 @@ View {
                             anchors.centerIn: parent
                             visible: !row.isCalc && !row.isEmoji && !row.isCmd && parent.iconSrc === ""
                             text: row.isImage ? Theme.icons.image : row.isClip ? Theme.icons.clipboard : Theme.icons.app
-                            size: 23
+                            size: Theme.iconXLarge
                             color: Theme.icon
                         }
                         // Calculator and commands: a dark glyph on a light-lavender square
@@ -167,7 +167,7 @@ View {
                                 anchors.centerIn: parent
                                 text: "="
                                 color: Theme.ink
-                                font.pixelSize: 18
+                                font.pixelSize: Theme.iconLarge
                                 font.weight: Font.Bold
                             }
                         }
@@ -180,7 +180,7 @@ View {
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Icon {
                                 anchors.centerIn: parent
-                                size: 17
+                                size: Theme.iconLarge
                                 text: row.isCmd ? Theme.icons[row.modelData.cmd.icon] : ""
                                 color: row.confirming ? "white" : Theme.ink   // near-black, the island's own tone
                             }
@@ -190,7 +190,7 @@ View {
                             visible: row.isEmoji
                             text: row.isEmoji ? row.modelData.char : ""
                             font.family: Theme.emojiFont
-                            font.pixelSize: 24
+                            font.pixelSize: Theme.iconXLarge
                         }
                     }
 
@@ -206,7 +206,7 @@ View {
                             : row.isWindow ? row.modelData.win.title
                             : row.isCmd ? row.modelData.cmd.name
                             : row.modelData.app.name
-                        font.pixelSize: row.isCalc ? 16 : Theme.fontSize + 1
+                        font.pixelSize: row.isCalc ? Theme.fontTitle : Theme.fontBody
                         font.weight: row.current && !row.isClip ? Font.DemiBold : Font.Normal
                     }
                     Label {
@@ -222,7 +222,7 @@ View {
                             : row.isCmd ? (row.confirming ? "Press Enter again to " + row.modelData.cmd.name.toLowerCase() : row.modelData.cmd.desc)
                             : (row.modelData.app.genericName || row.modelData.app.comment || "")
                         color: row.confirming ? Theme.red : Theme.fgDim
-                        font.pixelSize: Theme.fontSizeSmall + 1
+                        font.pixelSize: Theme.fontLabel
                     }
                     Label {
                         visible: row.current
@@ -296,7 +296,7 @@ View {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: cell.modelData.app.name
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                     font.weight: cell.current ? Font.DemiBold : Font.Normal
                     wrapMode: Text.Wrap
                     maximumLineCount: 2

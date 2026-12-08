@@ -389,7 +389,7 @@ PanelWindow {
                         anchors { left: parent.left; bottom: parent.bottom; leftMargin: -2; bottomMargin: -2 }
                         width: 16; height: 16; radius: 4
                         color: Theme.fg
-                        Icon { anchors.centerIn: parent; size: 12; text: Theme.icons.open; color: Theme.ink }
+                        Icon { anchors.centerIn: parent; size: Theme.iconSmall; text: Theme.icons.open; color: Theme.ink }
                     }
                 }
 
@@ -411,7 +411,7 @@ PanelWindow {
                     text: Desktop.label(icon.modelData)
                     color: "white"
                     font.family: Theme.font
-                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.pixelSize: Theme.fontLabel
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     maximumLineCount: icon.selected ? 4 : 2
                     elide: Text.ElideRight
@@ -438,7 +438,7 @@ PanelWindow {
                         selectionColor: Theme.accent
                         selectedTextColor: "white"
                         font.family: Theme.font
-                        font.pixelSize: Theme.fontSizeSmall + 1
+                        font.pixelSize: Theme.fontLabel
                         onAccepted: { Desktop.rename(icon.modelData, text); win.renaming = ""; keys.forceActiveFocus() }
                         Keys.onEscapePressed: { win.renaming = ""; keys.forceActiveFocus() }
                         onActiveFocusChanged: if (!activeFocus && icon.renamingThis) { Desktop.rename(icon.modelData, text); win.renaming = "" }
@@ -618,7 +618,7 @@ PanelWindow {
                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                             spacing: 10
                             Icon {
-                                size: 14
+                                size: Theme.iconMedium
                                 text: entry.modelData.icon ?? ""
                                 color: entry.hot ? "white" : entry.modelData.danger ? Theme.red : Theme.icon
                             }
@@ -630,7 +630,7 @@ PanelWindow {
                             Label {
                                 text: entry.modelData.hint ?? ""
                                 color: entry.hot ? "white" : Theme.fgDim
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Theme.fontSmall
                             }
                         }
                         MouseArea {

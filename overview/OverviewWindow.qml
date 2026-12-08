@@ -119,13 +119,13 @@ LazyLoader {
                 id: header
                 anchors { top: parent.top; left: parent.left; right: parent.right; margins: 14; topMargin: 12 }
                 height: 22
-                Icon { text: Theme.icons.grid; size: 14; color: Theme.icon }
+                Icon { text: Theme.icons.grid; size: Theme.iconMedium; color: Theme.icon }
                 Label { text: "Workspaces"; font.weight: Font.DemiBold }
                 Item { Layout.fillWidth: true }
                 Label {
                     text: win.dragging ? "Drop on a workspace to move it" : "h/j/k/l · Enter · drag windows"
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                 }
             }
 
@@ -185,7 +185,7 @@ LazyLoader {
                                 anchors.centerIn: parent
                                 visible: tile.ws === null
                                 text: Theme.icons.plus
-                                size: 26
+                                size: Theme.iconHuge
                                 color: Theme.icon
                             }
 
@@ -245,7 +245,7 @@ LazyLoader {
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: winItem.appName
                                                 color: Theme.fg
-                                                font.pixelSize: Theme.fontSizeSmall
+                                                font.pixelSize: Theme.fontSmall
                                             }
                                         }
                                     }
@@ -323,7 +323,7 @@ LazyLoader {
                                 text: tile.ws ? String(tile.modelData.id) : "New"
                                 color: tile.current || tile.picked ? Theme.accentLight : Theme.fg
                                 font.weight: Font.DemiBold
-                                font.pixelSize: Theme.fontSizeSmall + 1
+                                font.pixelSize: Theme.fontLabel
                             }
                             Label {
                                 Layout.fillWidth: true
@@ -332,7 +332,7 @@ LazyLoader {
                                     : tile.windows.length === 1 ? (tile.windows[0].title ?? "1 window")
                                     : tile.windows.length + " windows"
                                 color: Theme.fgDim
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Theme.fontSmall
                             }
                         }
 

@@ -5,7 +5,7 @@ import qs.config
 Rectangle {
     property string icon: ""
     property color iconColor: Theme.icon
-    property real iconSize: 16
+    property real iconSize: Theme.iconMedium
     implicitWidth: 30
     implicitHeight: 30
     radius: Theme.radiusMedium

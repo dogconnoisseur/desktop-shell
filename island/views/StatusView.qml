@@ -40,7 +40,7 @@ View {
             text: v.ev?.icon ?? ""
             color: v.compact ? Theme.icon : Theme.tint(v.ev?.color ?? Theme.icon)
         }
-        WorkIcon { visible: v.ev?.key === "shift"; size: 18 }
+        WorkIcon { visible: v.ev?.key === "shift"; size: Theme.iconLarge }
         Label {
             id: statusTitle
             Layout.maximumWidth: 230
@@ -75,7 +75,7 @@ View {
         }
         Icon {
             visible: !v.hasImage && !v.ev?.badge
-            size: 22
+            size: Theme.iconXLarge
             text: v.ev?.icon ?? ""
         }
         // Number badge (empty workspace)
@@ -88,7 +88,7 @@ View {
             Label {
                 anchors.centerIn: parent
                 text: v.ev?.badge ?? ""
-                font.pixelSize: 15
+                font.pixelSize: Theme.fontTitle
                 font.weight: Font.Bold
             }
         }
@@ -105,7 +105,7 @@ View {
                 visible: text !== ""
                 text: v.ev?.subtitle ?? ""
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
             }
         }
         // Workspace number of the focused window
@@ -118,7 +118,7 @@ View {
             Label {
                 anchors.centerIn: parent
                 text: v.ev?.workspace ?? ""
-                font.pixelSize: 12
+                font.pixelSize: Theme.fontBody
                 font.weight: Font.Bold
             }
         }
@@ -173,7 +173,7 @@ View {
                 Layout.fillWidth: true
                 text: hover.hovered && v.isShot ? "Drag to share" : v.ev?.subtitle ?? ""
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
                 elide: Text.ElideRight
             }
         }
@@ -189,15 +189,15 @@ View {
         z: 2
         IconButton {
             visible: Screenshot.editor !== ""
-            icon: Theme.icons.pencil; iconSize: 14
+            icon: Theme.icons.pencil; iconSize: Theme.iconMedium
             onClicked: { Screenshot.edit(v.ev.path); v.done() }
         }
         IconButton {
-            icon: Theme.icons.folder; iconSize: 14
+            icon: Theme.icons.folder; iconSize: Theme.iconMedium
             onClicked: { Screenshot.reveal(v.ev.path); v.done() }
         }
         IconButton {
-            icon: Theme.icons.trash; iconSize: 14
+            icon: Theme.icons.trash; iconSize: Theme.iconMedium
             iconColor: Theme.red
             onClicked: { Screenshot.trash(v.ev.path); v.done() }
         }

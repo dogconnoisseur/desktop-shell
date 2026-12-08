@@ -86,11 +86,11 @@ View {
                            : Shifts.weekShifts.length + (Shifts.weekShifts.length === 1 ? " shift" : " shifts")
                              + "  ·  " + Shifts.weekTotal + " h")
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                 }
             }
-            IconButton { icon: Theme.g(0xF0141); iconSize: 15; onClicked: Shifts.changeWeek(-1) }
-            IconButton { icon: Theme.g(0xF0142); iconSize: 15; onClicked: Shifts.changeWeek(1) }
+            IconButton { icon: Theme.g(0xF0141); iconSize: Theme.iconMedium; onClicked: Shifts.changeWeek(-1) }
+            IconButton { icon: Theme.g(0xF0142); iconSize: Theme.iconMedium; onClicked: Shifts.changeWeek(1) }
         }
 
         // ---- hour ticks over the timelines ----
@@ -110,7 +110,7 @@ View {
                         x: (modelData - v.span.lo) / (v.span.hi - v.span.lo) * tickArea.width - width / 2
                         text: v.hourLabel(modelData)
                         color: Qt.alpha(Theme.fgDim, 0.8)
-                        font.pixelSize: Theme.fontSizeSmall - 1
+                        font.pixelSize: Theme.fontCaption
                     }
                 }
             }
@@ -234,7 +234,7 @@ View {
                     anchors.verticalCenter: parent.verticalCenter
                     text: list.map(s => Shifts.short(s.start) + "–" + Shifts.short(s.end)).join(", ")
                     color: day.past ? Qt.alpha(Theme.fgDim, 0.7) : Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.pixelSize: Theme.fontLabel
                 }
             }
         }
@@ -252,7 +252,7 @@ View {
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                 spacing: 8
-                WorkIcon { size: 15 }
+                WorkIcon { size: Theme.iconMedium }
                 Label {
                     Layout.fillWidth: true
                     text: {
@@ -268,7 +268,7 @@ View {
                     visible: parent.parent.s === null
                     text: "a to add a shift"
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.pixelSize: Theme.fontLabel
                 }
                 Label {
                     readonly property var s: parent.parent.s
@@ -276,7 +276,7 @@ View {
                     text: !s ? "" : (s.start <= Shifts.now && Shifts.now < s.end ? "on now"
                                     : s.end <= Shifts.now ? "done" : Shifts.until(s.start)) + "  ·  " + Shifts.hours(s) + " h"
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.pixelSize: Theme.fontLabel
                 }
             }
         }
@@ -286,7 +286,7 @@ View {
             Layout.topMargin: 10
             text: "j/k day  ·  h/l week  ·  a add  ·  x remove  ·  t today  ·  Esc close"
             color: Qt.alpha(Theme.fgDim, 0.8)
-            font.pixelSize: Theme.fontSizeSmall - 1
+            font.pixelSize: Theme.fontCaption
         }
     }
 }

@@ -30,7 +30,7 @@ ListView {
         verticalAlignment: Text.AlignTop
         text: Settings.results.length ? Settings.results.length + (Settings.results.length === 1 ? " result" : " results") : ""
         color: Theme.fgDim
-        font.pixelSize: Theme.fontSizeSmall + 1
+        font.pixelSize: Theme.fontLabel
     }
 
     // Nothing found
@@ -68,7 +68,7 @@ ListView {
                 Icon {
                     anchors.centerIn: parent
                     text: Theme.icons[row.modelData.icon]
-                    size: 15
+                    size: Theme.iconMedium
                     color: row.picked ? Theme.accentLight : Theme.fgDim
                 }
             }
@@ -84,7 +84,7 @@ ListView {
                     visible: !!row.modelData.detail
                     text: row.modelData.detail
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.pixelSize: Theme.fontLabel
                     Layout.fillWidth: true
                 }
             }
@@ -92,7 +92,7 @@ ListView {
                 visible: !list.compact
                 text: Settings.pages.find(p => p.id === row.modelData.page)?.name ?? ""
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
             }
         }
         MouseArea {

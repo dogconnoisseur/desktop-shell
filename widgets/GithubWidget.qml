@@ -36,7 +36,7 @@ Card {
         visible: card.ready
         text: card.ready ? "@" + card.data.login + "  ·  " + card.data.total.toLocaleString(Qt.locale(), "f", 0) + " this year" : ""
         color: Theme.fgDim
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Theme.fontSmall
     }
 
     // Not set up yet
@@ -56,7 +56,7 @@ Card {
             visible: card.data.error === "install" || card.data.error === "login"
             text: card.data.error === "install" ? "sudo pacman -S github-cli" : "gh auth login"
             color: Theme.fgFaint
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Theme.fontSmall
         }
     }
 
@@ -107,8 +107,8 @@ Card {
                     Row {
                         anchors.centerIn: parent
                         spacing: 5
-                        Label { text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.fontSizeSmall + 1 }
-                        Label { text: modelData.label; color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall + 1 }
+                        Label { text: modelData.n; font.weight: Font.Bold; font.pixelSize: Theme.fontLabel }
+                        Label { text: modelData.label; color: Theme.fgDim; font.pixelSize: Theme.fontLabel }
                     }
                     MouseArea {
                         id: chip
@@ -146,12 +146,12 @@ Card {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
-                        Label { Layout.fillWidth: true; text: modelData.title; font.pixelSize: Theme.fontSizeSmall + 1 }
+                        Label { Layout.fillWidth: true; text: modelData.title; font.pixelSize: Theme.fontLabel }
                         Label {
                             Layout.fillWidth: true
                             text: modelData.repo + " #" + modelData.number + (modelData.review ? "  ·  review requested" : "")
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall - 1
+                            font.pixelSize: Theme.fontCaption
                         }
                     }
                 }
@@ -168,7 +168,7 @@ Card {
                 visible: card.ready && card.list.length === 0
                 text: "No open pull requests"
                 color: Theme.fgFaint
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
             }
         }
     }

@@ -61,9 +61,9 @@ LazyLoader {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Label { text: "Keyboard shortcuts"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Label { text: "Keyboard shortcuts"; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
                         Item { Layout.fillWidth: true }
-                        Label { text: "Esc to close"; color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+                        Label { text: "Esc to close"; color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
                     }
 
                     GridLayout {
@@ -84,7 +84,7 @@ LazyLoader {
                                     text: modelData.title
                                     color: Theme.accentLight
                                     font.weight: Font.Bold
-                                    font.pixelSize: Theme.fontSizeSmall + 1
+                                    font.pixelSize: Theme.fontLabel
                                     Layout.bottomMargin: 2
                                 }
                                 Repeater {
@@ -97,7 +97,7 @@ LazyLoader {
                                             Layout.fillWidth: true
                                             text: modelData.text
                                             color: Theme.fgSoft
-                                            font.pixelSize: Theme.fontSizeSmall + 1
+                                            font.pixelSize: Theme.fontLabel
                                         }
                                         Row {
                                             spacing: 3
@@ -115,7 +115,7 @@ LazyLoader {
                                                         id: keyLabel
                                                         anchors.centerIn: parent
                                                         text: parent.modelData
-                                                        font.pixelSize: Theme.fontSizeSmall - 1
+                                                        font.pixelSize: Theme.fontCaption
                                                         font.weight: Font.DemiBold
                                                     }
                                                 }

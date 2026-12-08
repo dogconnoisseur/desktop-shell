@@ -21,15 +21,15 @@ Card {
             Column {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 10
-                Label { text: Qt.formatDateTime(clock.date, "ss"); color: Theme.accentLight; font.pixelSize: 15; font.weight: Font.DemiBold }
-                Label { visible: !Config.clock24; text: Qt.formatDateTime(clock.date, "AP"); color: Theme.fgDim; font.pixelSize: 15 }
+                Label { text: Qt.formatDateTime(clock.date, "ss"); color: Theme.accentLight; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
+                Label { visible: !Config.clock24; text: Qt.formatDateTime(clock.date, "AP"); color: Theme.fgDim; font.pixelSize: Theme.fontTitle }
             }
         }
         Label {
             Layout.alignment: Qt.AlignHCenter
             text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
             color: Theme.fgSoft
-            font.pixelSize: 14
+            font.pixelSize: Theme.fontTitle
         }
     }
 }

@@ -53,7 +53,7 @@ ListView {
             anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 5 }
             text: item.modelData.header ?? ""
             color: Theme.fgDim
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Theme.fontSmall
             font.weight: Font.DemiBold
         }
 
@@ -72,7 +72,7 @@ ListView {
             spacing: 10
             Icon {
                 text: item.info.icon ?? ""
-                size: 16
+                size: Theme.iconMedium
                 color: item.info.iconColor ?? Theme.icon
             }
             Label {
@@ -84,7 +84,7 @@ ListView {
             Label {
                 text: item.info.status ?? ""
                 color: item.info.statusColor ?? Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
             }
         }
     }

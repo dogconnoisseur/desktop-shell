@@ -88,8 +88,8 @@ Card {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            WorkIcon { size: 16 }
-            Label { text: "Work week"; font.pixelSize: 15; font.weight: Font.DemiBold }
+            WorkIcon { size: Theme.iconMedium }
+            Label { text: "Work week"; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
             Label {
                 text: {
                     const a = new Date(card.weekStart), b = new Date(card.dayStart(6))
@@ -115,10 +115,10 @@ Card {
                 elide: Text.ElideRight
                 Layout.maximumWidth: 420
             }
-            IconButton { icon: Theme.icons.chevronLeft; iconSize: 14; onClicked: card.offset-- }
-            IconButton { icon: Theme.icons.chevronRight; iconSize: 14; onClicked: card.offset++ }
+            IconButton { icon: Theme.icons.chevronLeft; iconSize: Theme.iconMedium; onClicked: card.offset-- }
+            IconButton { icon: Theme.icons.chevronRight; iconSize: Theme.iconMedium; onClicked: card.offset++ }
             IconButton {
-                icon: Theme.icons.plus; iconSize: 14
+                icon: Theme.icons.plus; iconSize: Theme.iconMedium
                 // On the day: today this week, else the week's Monday
                 onClicked: card.addOn(card.offset === 0 ? card.todayIndex : 0)
             }
@@ -174,7 +174,7 @@ Card {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 text: Shifts.short(modelData.start) + " – " + Shifts.short(modelData.end)
-                                font.pixelSize: Theme.fontSizeLarge
+                                font.pixelSize: Theme.fontTitle
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -183,13 +183,13 @@ Card {
                             visible: !cell.working
                             text: "Off"
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Theme.fontTitle
                         }
                         Label {
                             visible: cell.working
                             text: card.hoursText(cell.d.shifts.reduce((h, s) => h + Shifts.hours(s), 0))
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                         }
                         // On shift now: how far through
                         Track {

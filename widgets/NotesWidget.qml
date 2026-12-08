@@ -40,7 +40,7 @@ Card {
         text: saveTimer.running ? "Saving…" : "Saved"
         visible: card.loaded && area.activeFocus
         color: Theme.fgDim
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Theme.fontSmall
     }
 
     ScrollView {
@@ -55,7 +55,7 @@ Card {
             selectionColor: Theme.accent
             selectedTextColor: "white"
             font.family: Theme.font
-            font.pixelSize: Theme.fontSize + 1
+            font.pixelSize: Theme.fontBody
             wrapMode: TextArea.Wrap
             background: null
             padding: 0

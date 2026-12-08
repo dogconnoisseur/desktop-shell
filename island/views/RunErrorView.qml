@@ -58,7 +58,7 @@ View {
                     readonly property var lang: Theme.lang(v.err?.file)
                     anchors.centerIn: parent
                     text: lang?.icon ?? (Runner.isGame ? Theme.icons.game : Theme.icons.console)
-                    size: 15
+                    size: Theme.iconMedium
                     color: Theme.red
                 }
             }
@@ -70,7 +70,7 @@ View {
                     Layout.fillWidth: true
                     text: (v.err?.rel ? v.err.rel + ":" + v.err.line : "Error") + (Runner.kind ? "  ·  " + Runner.kind : "")
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                     elide: Text.ElideMiddle
                 }
             }
@@ -89,7 +89,7 @@ View {
                 text: (v.err?.message ?? "").replace(/^(Syntax error: )?[\w.\/\-]+\.\w+:\d+(:\d+)?:\s*/, "$1")
                 color: Theme.fg
                 font.family: Theme.font
-                font.pixelSize: Theme.fontSizeSmall + 1
+                font.pixelSize: Theme.fontLabel
                 wrapMode: Text.WrapAnywhere
                 maximumLineCount: 4
                 elide: Text.ElideRight

@@ -5,7 +5,7 @@ import qs.config
 Rectangle {
     id: root
     property alias icon: glyph.text
-    property real iconSize: 18
+    property real iconSize: Theme.iconLarge
     property color iconColor: Theme.icon
     signal clicked()
 

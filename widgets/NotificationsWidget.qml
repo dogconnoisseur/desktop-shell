@@ -16,7 +16,7 @@ Card {
         visible: Notifs.count > 0
         text: "Clear all"
         color: clearMouse.containsMouse ? Theme.fg : Theme.fgDim
-        font.pixelSize: Theme.fontSizeSmall + 1
+        font.pixelSize: Theme.fontLabel
         MouseArea {
             id: clearMouse
             anchors.fill: parent
@@ -61,10 +61,10 @@ Card {
                         font.weight: Font.DemiBold
                         color: item.modelData.urgency === NotificationUrgency.Critical ? Theme.red : Theme.fg
                     }
-                    Label { text: item.modelData.appName; color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+                    Label { text: item.modelData.appName; color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
                     IconButton {
                         icon: Theme.icons.close
-                        iconSize: 11
+                        iconSize: Theme.iconSmall
                         onClicked: item.modelData.dismiss()
                     }
                 }
@@ -76,7 +76,7 @@ Card {
                     color: Theme.fgDim
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
-                    font.pixelSize: Theme.fontSizeSmall + 1
+                    font.pixelSize: Theme.fontLabel
                 }
             }
         }

@@ -32,7 +32,7 @@ View {
                 anchors.verticalCenterOffset: 1.5
                 text: Claude.spark
                 color: Theme.icon
-                font.pixelSize: 14
+                font.pixelSize: Theme.iconMedium
                 // Pulse 3 times when it starts waiting, then once every 10 s: a pulse redraws
                 // every frame (~10% CPU), too much to keep up while you're away
                 SequentialAnimation on opacity {

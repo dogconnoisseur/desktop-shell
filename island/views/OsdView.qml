@@ -19,7 +19,7 @@ View {
         spacing: 10
 
         Icon {
-            size: 16
+            size: Theme.iconMedium
             text: v.isVolume ? Theme.volumeIcon(Audio.volume, Audio.muted) : Theme.icons.bright
             color: Theme.icon
             MouseArea {

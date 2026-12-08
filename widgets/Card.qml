@@ -19,7 +19,7 @@ Rectangle {
         text: card.title
         color: Theme.accentLight
         font.weight: Font.Bold
-        font.pixelSize: Theme.fontSizeSmall + 1
+        font.pixelSize: Theme.fontLabel
     }
 
     Item {

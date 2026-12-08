@@ -45,13 +45,13 @@ Flickable {
 
         UiLabel {
             text: "Shortcuts"
-            font.pixelSize: Theme.fontSizeLarge + 2
+            font.pixelSize: Theme.fontHeading
             font.weight: Font.DemiBold
         }
         UiLabel {
             text: "Every key binding. SUPER + / shows them over everything too"
             color: Theme.fgDim
-            font.pixelSize: Theme.fontSizeSmall + 1
+            font.pixelSize: Theme.fontLabel
             wrapMode: Text.Wrap
             Layout.fillWidth: true
             Layout.bottomMargin: 8
@@ -149,7 +149,7 @@ Flickable {
                                                 anchors.centerIn: parent
                                                 anchors.verticalCenterOffset: -1
                                                 text: modelData
-                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                                font.pixelSize: Theme.fontLabel
                                                 font.weight: Font.DemiBold
                                                 color: Theme.fg
                                             }

@@ -31,7 +31,7 @@ Rectangle {
             color: Theme.surface
             Icon {
                 anchors.centerIn: parent
-                size: 18
+                size: Theme.iconLarge
                 text: tile.icon
                 color: tile.iconColor
             }
@@ -51,7 +51,7 @@ Rectangle {
                 text: tile.subtitle
                 elide: Text.ElideRight
                 color: Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
             }
             Track {
                 visible: tile.progress >= 0

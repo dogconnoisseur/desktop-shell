@@ -50,7 +50,7 @@ Flickable {
 
         UiLabel {
             text: "Profile"
-            font.pixelSize: Theme.fontSizeLarge + 2
+            font.pixelSize: Theme.fontHeading
             font.weight: Font.DemiBold
             Layout.bottomMargin: 14
         }
@@ -80,7 +80,7 @@ Flickable {
                         visible: !Settings.editingName
                         anchors { left: parent.left; leftMargin: 10; right: pencil.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: Settings.shownName
-                        font.pixelSize: Theme.fontSizeLarge + 2
+                        font.pixelSize: Theme.fontHeading
                         font.weight: Font.Bold
                     }
                     TextInput {
@@ -88,7 +88,7 @@ Flickable {
                         visible: Settings.editingName
                         anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         font.family: Theme.uiFont
-                        font.pixelSize: Theme.fontSizeLarge + 2 + Theme.uiFontBump
+                        font.pixelSize: Theme.fontHeading + Theme.uiFontBump
                         font.weight: Font.Bold
                         color: Theme.fg
                         selectionColor: Theme.textSelection
@@ -104,7 +104,7 @@ Flickable {
                         visible: !Settings.editingName
                         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         text: Theme.icons.pencil
-                        size: 15
+                        size: Theme.iconMedium
                         color: Theme.fgDim
                         opacity: nameMouse.containsMouse || nameBox.picked ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -137,7 +137,7 @@ Flickable {
         UiLabel {
             text: "Saved as ~/.face, which login screens use too. The first is just your initials"
             color: Theme.fgDim
-            font.pixelSize: Theme.fontSizeSmall + 1
+            font.pixelSize: Theme.fontLabel
             wrapMode: Text.Wrap
             Layout.fillWidth: true
             Layout.bottomMargin: 8
@@ -183,7 +183,7 @@ Flickable {
                         color: Theme.accent
                         border.width: 2
                         border.color: Theme.ink
-                        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: 12; color: "white" }
+                        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: Theme.iconSmall; color: "white" }
                     }
                     MouseArea {
                         id: picMouse

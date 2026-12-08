@@ -49,7 +49,7 @@ Card {
                     anchors.centerIn: parent
                     visible: art.status !== Image.Ready
                     text: Theme.icons.music
-                    size: 26
+                    size: Theme.iconHuge
                     color: Theme.icon
                 }
             }
@@ -59,7 +59,7 @@ Card {
                 Label {
                     Layout.fillWidth: true
                     text: Media.title
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.fontTitle
                     font.weight: Font.DemiBold
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
@@ -76,7 +76,7 @@ Card {
             Layout.fillWidth: true
             visible: Media.length > 0
             spacing: 8
-            Label { text: card.fmt(Media.position); color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+            Label { text: card.fmt(Media.position); color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
             Track {
                 Layout.fillWidth: true
                 implicitHeight: 4
@@ -84,15 +84,15 @@ Card {
                 interactive: Media.player?.canSeek ?? false
                 onMoved: val => Media.seek(val)
             }
-            Label { text: card.fmt(Media.length); color: Theme.fgDim; font.pixelSize: Theme.fontSizeSmall }
+            Label { text: card.fmt(Media.length); color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
         }
 
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
             spacing: 22
-            IconButton { icon: Theme.icons.prev; iconSize: 20; onClicked: Media.previous() }
-            IconButton { icon: Media.playing ? Theme.icons.pause : Theme.icons.play; iconSize: 26; onClicked: Media.toggle() }
-            IconButton { icon: Theme.icons.next; iconSize: 20; onClicked: Media.next() }
+            IconButton { icon: Theme.icons.prev; iconSize: Theme.iconXLarge; onClicked: Media.previous() }
+            IconButton { icon: Media.playing ? Theme.icons.pause : Theme.icons.play; iconSize: Theme.iconHuge; onClicked: Media.toggle() }
+            IconButton { icon: Theme.icons.next; iconSize: Theme.iconXLarge; onClicked: Media.next() }
         }
     }
 }

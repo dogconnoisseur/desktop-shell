@@ -69,7 +69,7 @@ View {
                     : Network.type === "ethernet" ? "On Ethernet · " + Network.name
                     : "Not connected"
                 color: Wifi.error && !Wifi.connecting ? Theme.red : Theme.fgDim
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSmall
                 elide: Text.ElideRight
             }
         }
@@ -77,7 +77,7 @@ View {
         IconButton {
             visible: Wifi.enabled
             icon: Theme.icons.restart
-            iconSize: 15
+            iconSize: Theme.iconMedium
             rotation: Wifi.scanning ? 360 : 0
             RotationAnimation on rotation { running: Wifi.scanning; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
             onClicked: Wifi.rescan()
@@ -138,7 +138,7 @@ View {
                 spacing: 10
                 Icon {
                     text: Theme.wifiIcon(row.modelData.signal)
-                    size: 16
+                    size: Theme.iconMedium
                     color: Theme.icon
                 }
                 Label {
@@ -154,9 +154,9 @@ View {
                         : row.modelData.saved ? "Saved" : ""
                     color: v.confirmForget === row.modelData.ssid ? Theme.red
                          : row.modelData.inUse ? Theme.accentLight : Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                 }
-                Icon { visible: row.modelData.secure; text: Theme.icons.lock; size: 12; color: Theme.fgDim }
+                Icon { visible: row.modelData.secure; text: Theme.icons.lock; size: Theme.iconSmall; color: Theme.fgDim }
             }
 
             // Password for a new secured network
@@ -176,7 +176,7 @@ View {
                     echoMode: TextInput.Password
                     color: Theme.fg
                     font.family: Theme.font
-                    font.pixelSize: Theme.fontSize + 1
+                    font.pixelSize: Theme.fontBody
                     clip: true
                     focus: row.asking
                     onVisibleChanged: if (visible) { text = ""; forceActiveFocus() }
@@ -188,7 +188,7 @@ View {
                         visible: pass.text === ""
                         text: "Password  ·  ↵ to join, Esc to cancel"
                         color: Theme.fgDim
-                        font.pixelSize: Theme.fontSize
+                        font.pixelSize: Theme.fontBody
                     }
                 }
             }
@@ -200,6 +200,6 @@ View {
         anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
         text: "↵ connect  ·  x forget  ·  r rescan  ·  w Wi-Fi " + (Wifi.enabled ? "off" : "on") + "  ·  Esc close"
         color: Qt.alpha(Theme.fgDim, 0.8)
-        font.pixelSize: Theme.fontSizeSmall - 1
+        font.pixelSize: Theme.fontCaption
     }
 }

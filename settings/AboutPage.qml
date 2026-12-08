@@ -28,7 +28,7 @@ Flickable {
 
         UiLabel {
             text: "About"
-            font.pixelSize: Theme.fontSizeLarge + 2
+            font.pixelSize: Theme.fontHeading
             font.weight: Font.DemiBold
             Layout.bottomMargin: 14
         }
@@ -49,14 +49,14 @@ Flickable {
                     implicitWidth: 48; implicitHeight: 48
                     radius: Theme.radiusLarge
                     color: Theme.accent
-                    Icon { anchors.centerIn: parent; text: Theme.icons.cog; size: 26; color: "white" }
+                    Icon { anchors.centerIn: parent; text: Theme.icons.cog; size: Theme.iconHuge; color: "white" }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
                     UiLabel {
                         text: "Islet"
-                        font.pixelSize: Theme.fontSizeLarge
+                        font.pixelSize: Theme.fontTitle
                         font.weight: Font.Bold
                         Layout.fillWidth: true
                     }
@@ -64,7 +64,7 @@ Flickable {
                         mono: true
                         text: [Settings.shellVersion, page.themeName ? page.themeName + " theme" : ""].filter(v => v).join("  ·  ")
                         color: Theme.fgDim
-                        font.pixelSize: Theme.fontSizeSmall + 1
+                        font.pixelSize: Theme.fontLabel
                         Layout.fillWidth: true
                     }
                 }

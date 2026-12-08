@@ -132,7 +132,7 @@ Rectangle {
                 Icon {
                     anchors.centerIn: parent
                     text: Theme.icons.music
-                    size: 12
+                    size: Theme.iconSmall
                     color: Theme.icon
                     visible: Media.artUrl === ""
                 }
@@ -226,7 +226,7 @@ Rectangle {
                 anchors.verticalCenterOffset: 1.5
                 text: claude.on ? Claude.spark : ""
                 color: Claude.state === "waiting" ? Theme.orange : Theme.icon
-                font.pixelSize: 15
+                font.pixelSize: Theme.iconMedium
             }
         }
 
@@ -248,7 +248,7 @@ Rectangle {
                     visible: modelData.n > 0
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
-                    Icon { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.icon; size: 13; color: parent.modelData.color }
+                    Icon { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.icon; size: Theme.iconSmall; color: parent.modelData.color }
                     Label { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.n; color: parent.modelData.color; font.weight: Font.DemiBold }
                 }
             }

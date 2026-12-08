@@ -32,7 +32,7 @@ View {
                     Layout.fillWidth: true
                     text: v.flow?.message ?? ""
                     color: Theme.fgDim
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSmall
                     wrapMode: Text.Wrap
                     maximumLineCount: 4
                 }
@@ -72,7 +72,7 @@ View {
                 passwordCharacter: "•"
                 color: Theme.fg
                 font.family: Theme.font
-                font.pixelSize: Theme.fontSize + 1
+                font.pixelSize: Theme.fontBody
                 clip: true
                 focus: v.shown
                 enabled: v.flow?.isResponseRequired ?? false
@@ -95,7 +95,7 @@ View {
             visible: text !== ""
             text: v.flow?.supplementaryMessage ?? ""
             color: v.flow?.supplementaryIsError ? Qt.lighter(Theme.red, 1.2) : Theme.fgDim
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Theme.fontSmall
             wrapMode: Text.Wrap
         }
 
@@ -103,7 +103,7 @@ View {
             Layout.alignment: Qt.AlignHCenter
             text: "↵ authenticate  ·  Esc cancel"
             color: Qt.alpha(Theme.fgDim, 0.8)
-            font.pixelSize: Theme.fontSizeSmall - 1
+            font.pixelSize: Theme.fontCaption
         }
     }
 

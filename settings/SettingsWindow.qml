@@ -126,14 +126,14 @@ LazyLoader {
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Theme.icons.cog
-                                size: 20
+                                size: Theme.iconXLarge
                                 color: Theme.accentLight
                             }
                             UiLabel {
                                 visible: !win.compact
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "Settings"
-                                font.pixelSize: Theme.fontSize + 1
+                                font.pixelSize: Theme.fontBody
                                 font.weight: Font.Bold
                             }
                         }
@@ -156,14 +156,14 @@ LazyLoader {
                                 id: searchIcon
                                 anchors { left: parent.left; leftMargin: 11; verticalCenter: parent.verticalCenter }
                                 text: Theme.icons.search
-                                size: 14
+                                size: Theme.iconMedium
                                 color: search.activeFocus ? Theme.accentLight : Theme.fgDim
                             }
                             TextInput {
                                 id: search
                                 anchors { left: searchIcon.right; leftMargin: 8; right: clearSearch.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                 font.family: Theme.uiFont
-                                font.pixelSize: Theme.fontSize + Theme.uiFontBump
+                                font.pixelSize: Theme.fontBody + Theme.uiFontBump
                                 color: Theme.fg
                                 selectionColor: Theme.textSelection
                                 clip: true
@@ -202,14 +202,14 @@ LazyLoader {
                                     visible: !search.text && !search.activeFocus
                                     text: "/"
                                     font.family: Theme.font
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Theme.fontSmall
                                     color: Theme.fgDim
                                 }
                                 Icon {
                                     anchors.centerIn: parent
                                     visible: !!search.text
                                     text: Theme.icons.close
-                                    size: 11
+                                    size: Theme.iconSmall
                                     color: Theme.fgDim
                                 }
                             }
@@ -236,7 +236,7 @@ LazyLoader {
                             visible: !!Settings.busy
                             text: "Applying…"
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                         }
                         Rectangle {
                             width: 24; height: 24
@@ -246,7 +246,7 @@ LazyLoader {
                             Icon {
                                 anchors.centerIn: parent
                                 text: Theme.icons.close
-                                size: 12
+                                size: Theme.iconSmall
                                 color: closeMouse.containsMouse ? Theme.fg : Theme.fgDim
                             }
                             MouseArea {
@@ -349,7 +349,7 @@ LazyLoader {
                                         anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
                                         text: parent.parent.modelData.section ?? ""
                                         color: Theme.fgDim
-                                        font.pixelSize: Theme.fontSizeSmall - 1
+                                        font.pixelSize: Theme.fontCaption
                                         font.weight: Font.DemiBold
                                     }
                                     Rectangle {
@@ -391,13 +391,13 @@ LazyLoader {
                                         UiLabel {
                                             text: "Profile"
                                             color: Theme.fgDim
-                                            font.pixelSize: Theme.fontSizeSmall
+                                            font.pixelSize: Theme.fontSmall
                                             Layout.fillWidth: true
                                         }
                                     }
                                     Icon {
                                         visible: !isProfile
-                                        text: Theme.icons[modelData.icon]; size: 17
+                                        text: Theme.icons[modelData.icon]; size: Theme.iconLarge
                                         color: active ? Theme.accentLight : Theme.fgDim
                                         Layout.alignment: win.compact ? Qt.AlignHCenter : Qt.AlignLeft
                                         Layout.fillWidth: win.compact
@@ -442,7 +442,7 @@ LazyLoader {
                                 : Settings.pageId === "profile" ? "h/j/k/l  move\ni/Enter  edit name\nEnter  use picture\nh  pages\nEsc  close"
                                 : "h/j/k/l  move\nEnter  use it\nTab  next section\nh  pages\nEsc  close"
                             color: Theme.fgDim
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSmall
                             lineHeight: 1.3
                             Layout.leftMargin: 8
                             Layout.bottomMargin: 4
@@ -617,7 +617,7 @@ LazyLoader {
 
                             UiLabel {
                                 text: "Appearance"
-                                font.pixelSize: Theme.fontSizeLarge + 2
+                                font.pixelSize: Theme.fontHeading
                                 font.weight: Font.DemiBold
                                 Layout.bottomMargin: 14
                             }
@@ -631,7 +631,7 @@ LazyLoader {
                             UiLabel {
                                 text: "One accent for the shell, Alacritty, Neovim, Zellij, Starship, eza, Yazi, fastfetch and the window border"
                                 color: Theme.fgDim
-                                font.pixelSize: Theme.fontSizeSmall + 1
+                                font.pixelSize: Theme.fontLabel
                                 Layout.fillWidth: true
                                 wrapMode: Text.Wrap
                                 Layout.bottomMargin: 8
@@ -680,7 +680,7 @@ LazyLoader {
                             UiLabel {
                                 text: Settings.wallpapers.length ? "Pictures in ~/Pictures" : "No pictures in ~/Pictures yet: put PNG or JPEG images there"
                                 color: Theme.fgDim
-                                font.pixelSize: Theme.fontSizeSmall + 1
+                                font.pixelSize: Theme.fontLabel
                                 Layout.fillWidth: true
                                 wrapMode: Text.Wrap
                                 Layout.bottomMargin: 8

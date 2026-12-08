@@ -16,7 +16,7 @@ Row {
         visible: !Config.clock24
         anchors.baseline: digits.baseline
         text: Qt.formatDateTime(parent.time, "AP").toLowerCase()
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Theme.fontSmall
         color: Theme.fgDim
     }
 }
