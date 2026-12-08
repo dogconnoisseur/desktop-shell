@@ -161,7 +161,10 @@ Singleton {
             if (root.expanded || root.osdActive) return
             if (root.currentNotif.urgency === NotificationUrgency.Critical) return
             root.notifElapsed += interval
-            if (root.notifElapsed >= Config.notifTimeout) root.nextNotif()
+            // With more waiting, each gets half as long (2.5 s at the default): a burst clears
+            // quickly instead of holding the island for timeout × count
+            const limit = root.notifQueue.length > 0 ? Config.notifTimeout / 2 : Config.notifTimeout
+            if (root.notifElapsed >= limit) root.nextNotif()
         }
     }
 

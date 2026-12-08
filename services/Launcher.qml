@@ -333,7 +333,33 @@ Singleton {
         if (name.includes(q)) return 40
         const extra = [app.genericName, app.comment, ...(app.keywords ?? [])].join(" ").toLowerCase()
         if (extra.includes(q)) return 20
+        // Loose matches, below every real one, from 3 letters on: a typo in the start of a word
+        // ("fierfox": a letter wrong, extra, missing or swapped; two from 7 letters), then the
+        // letters in order from the same first one ("ffx" → Firefox)
+        if (q.length >= 3) {
+            const most = q.length >= 7 ? 2 : 1
+            if (q.length >= 4 && name.split(/[\s\-_.]+/).some(w =>
+                    [-1, 0, 1].some(d => typoDistance(w.slice(0, q.length + d), q) <= most))) return 15
+            if (name[0] === q[0] && inOrder(name, q)) return 10
+        }
         return 0
+    }
+    // Letters apart, counting a swap of two neighbours as one (optimal string alignment)
+    function typoDistance(a, b) {
+        const d = []
+        for (let i = 0; i <= a.length; i++) { d.push([i]); for (let j = 1; j <= b.length; j++) d[i].push(i ? 0 : j) }
+        for (let i = 1; i <= a.length; i++)
+            for (let j = 1; j <= b.length; j++) {
+                const cost = a[i - 1] === b[j - 1] ? 0 : 1
+                d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
+            }
+        return d[a.length][b.length]
+    }
+    function inOrder(s, q) {
+        let i = 0
+        for (const ch of s) if (ch === q[i] && ++i === q.length) return true
+        return false
     }
 
     readonly property var results: {

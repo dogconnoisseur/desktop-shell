@@ -15,8 +15,11 @@ Label {
     font.pixelSize: Theme.fontCaption
     lineHeight: stacked ? 1.3 : 1
 
+    // ↵ comes from a fallback font, thin and small beside the letters: the Nerd Font's own
+    // return-key glyph instead
+    function key(k) { return esc(k).replace("↵", Theme.icons.enter) }
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
     text: hints.filter(h => h).map(h => h.length < 2 ? esc(h[0])
-        : `<font face="${Theme.font}" color="${Theme.fg}">${esc(h[0])}</font>&nbsp;&nbsp;${esc(h[1])}`)
+        : `<font face="${Theme.font}" color="${Theme.fg}">${key(h[0])}</font>&nbsp;&nbsp;${esc(h[1])}`)
         .join(stacked ? "<br>" : "&nbsp;&nbsp;·&nbsp;&nbsp;")
 }
