@@ -10,6 +10,16 @@ The island shows, in order of priority:
 4. **Now playing**: album art and an equalizer; hover for the full player.
 5. **Idle**: a small pill. Hover it to see the time, date and notification count.
 
+## Screenshots
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.webp) Dashboard (SUPER+D) | ![Launcher](docs/screenshots/launcher.webp) Launcher (SUPER+Space) |
+| ![Widgets](docs/screenshots/widgets.webp) Widget workspace (SUPER+0) | ![Overview](docs/screenshots/overview.webp) Workspace overview (SUPER+N) |
+| ![Settings](docs/screenshots/settings.webp) Settings: Appearance | ![About](docs/screenshots/about.webp) Settings: About |
+
+![Keyboard shortcuts](docs/screenshots/cheatsheet.webp)
+Cheat sheet (SUPER+/)
+
 ## Run
 ```sh
 sudo pacman -S quickshell
