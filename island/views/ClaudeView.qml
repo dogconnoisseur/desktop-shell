@@ -56,7 +56,7 @@ View {
         }
         // As in the terminal: what it's doing in the spinner's colour, then how long, dimmed.
         // While thinking, a highlight steps along the words a letter at a time, right to left,
-        // like Claude Code's shimmer, but one flat lighter band five letters wide, each whole
+        // like Claude Code's shimmer, but one flat lighter band three letters wide, each whole
         // letter one colour (never a letter cut in half). While a tool runs, the whole label
         // flashes instead, also as in the terminal. The sweep starts and ends past
         // the text's edges (no jump mid-word), and fades in and out with thinking.
@@ -85,7 +85,7 @@ View {
 
             readonly property int letters: [...text].length
             readonly property bool moving: Claude.state === "thinking" && v.visible
-            readonly property int radius: 2           // letters either side of the highlight's centre
+            readonly property int radius: 1           // letters either side of the highlight's centre
             // The highlight's centre, in letters. It runs right to left, from past the end
             property int pos: letters + radius
             // 0..1: fades the highlight in and out with thinking
@@ -116,10 +116,10 @@ View {
                 }
             }
 
-            // One flat band five letters wide, the label's colour 40% of the way to white (so
+            // One flat band three letters wide, the label's colour 40% of the way to white (so
             // it follows the theme): a soft sheen, not a glint, and no gradient steps
             Repeater {
-                model: [{ r: 2, w: 0.4 }]
+                model: [{ r: 1, w: 0.4 }]
                 Item {
                     required property var modelData
                     visible: shimmer.lit
