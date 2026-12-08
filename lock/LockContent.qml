@@ -176,9 +176,13 @@ Item {
                     id: shakeAnim
                     // Quick and small: a shudder, not a swing
                     NumberAnimation { target: shake; property: "x"; to: -5; duration: 40 }
+                    NumberAnimation { target: shake; property: "x"; to: 5; duration: 50 }
+                    NumberAnimation { target: shake; property: "x"; to: -4; duration: 50 }
                     NumberAnimation { target: shake; property: "x"; to: 4; duration: 50 }
-                    NumberAnimation { target: shake; property: "x"; to: -2; duration: 50 }
-                    NumberAnimation { target: shake; property: "x"; to: 0; duration: 40 }
+                    NumberAnimation { target: shake; property: "x"; to: -3; duration: 50 }
+                    NumberAnimation { target: shake; property: "x"; to: 2; duration: 50 }
+                    NumberAnimation { target: shake; property: "x"; to: -1; duration: 40 }
+                    NumberAnimation { target: shake; property: "x"; to: 0; duration: 30 }
                 }
                 Connections {
                     target: Lock
