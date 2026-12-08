@@ -7,7 +7,8 @@ import qs.components
 
 // Your projects that need a commit or a push (scripts/projects: each git repo in
 // ~/Documents/Projects, local only, no fetch): files changed, commits to push, or a branch
-// that's never been pushed. Click one for a terminal there. Every 5 minutes, and whenever the
+// that's never been pushed. Click one for a terminal there; its × (on hover) dismisses it for
+// good, and "N dismissed" at the bottom brings them all back. Every 5 minutes, and whenever the
 // gadgets come to the front (SUPER+G).
 Gadget {
     id: pj
@@ -16,7 +17,9 @@ Gadget {
     h: Math.max(48, col.implicitHeight)
 
     property var list: []         // [{ name, path, branch, changed, ahead, upstream }]
-    readonly property var todo: list.filter(p => p.changed > 0 || p.ahead > 0 || !p.upstream)
+    readonly property var dirty: list.filter(p => p.changed > 0 || p.ahead > 0 || !p.upstream)
+    readonly property var todo: dirty.filter(p => !store.ignored.includes(p.path))
+    readonly property int dismissed: list.filter(p => store.ignored.includes(p.path)).length
     readonly property int maxRows: 5
 
     function refresh() { if (!scan.running) scan.running = true }
@@ -76,6 +79,7 @@ Gadget {
                             elide: Text.ElideRight
                         }
                         Label {
+                            visible: !rowMouse.containsMouse && !dismissMouse.containsMouse
                             text: row.modelData.branch
                             color: Theme.fgMuted
                             font.pixelSize: Theme.fontCaption
@@ -96,19 +100,48 @@ Gadget {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Quickshell.execDetached(["alacritty", "--working-directory", row.modelData.path])
                 }
+                // Dismiss, on hover: where the branch was
+                Rectangle {
+                    visible: rowMouse.containsMouse || dismissMouse.containsMouse
+                    anchors { right: parent.right; rightMargin: 6; top: parent.top; topMargin: 4 }
+                    width: 20; height: 20
+                    radius: 10
+                    color: dismissMouse.containsMouse ? Theme.surfaceHover : "transparent"
+                    Icon { anchors.centerIn: parent; text: Theme.icons.close; size: Theme.iconSmall; color: dismissMouse.containsMouse ? Theme.fg : Theme.iconMuted }
+                    MouseArea {
+                        id: dismissMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: pj.store.ignore(row.modelData.path)
+                    }
+                }
             }
         }
-        Label {
-            visible: pj.todo.length > pj.maxRows
+        RowLayout {
+            visible: pj.todo.length > pj.maxRows || pj.dismissed > 0
+            Layout.fillWidth: true
             Layout.leftMargin: 8
-            text: "and " + (pj.todo.length - pj.maxRows) + " more"
-            color: Theme.fgMuted
-            font.pixelSize: Theme.fontCaption
+            Layout.rightMargin: 8
+            Label {
+                Layout.fillWidth: true
+                text: pj.todo.length > pj.maxRows ? "and " + (pj.todo.length - pj.maxRows) + " more" : ""
+                color: Theme.fgMuted
+                font.pixelSize: Theme.fontCaption
+            }
+            // Bring the dismissed ones back
+            Label {
+                visible: pj.dismissed > 0
+                text: pj.dismissed + " dismissed · show"
+                color: showMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                font.pixelSize: Theme.fontCaption
+                MouseArea { id: showMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pj.store.unignoreAll() }
+            }
         }
         Label {
             visible: pj.list.length > 0 && pj.todo.length === 0
             Layout.leftMargin: 8
-            text: "Everything's committed and pushed"
+            text: pj.dismissed ? "Nothing else to tidy" : "Everything's committed and pushed"
             color: Theme.fgDim
             font.pixelSize: Theme.fontLabel
         }

@@ -110,6 +110,9 @@ PanelWindow {
     // ---- saved positions, and which ones you closed ----
     property var pos: ({})
     property var hidden: ({})
+    property var ignored: []           // projects you dismissed, by path
+    function ignore(path) { if (!ignored.includes(path)) { ignored = ignored.concat([path]); save() } }
+    function unignoreAll() { ignored = []; save() }
     function place(key, x, y) {
         const p = Object.assign({}, pos)
         p[key] = { x: Math.round(x), y: Math.round(y) }
@@ -155,10 +158,11 @@ PanelWindow {
                 const d = JSON.parse(text())
                 win.pos = d.pos ?? {}
                 win.hidden = d.hidden ?? {}
+                win.ignored = d.ignored ?? []
             } catch (e) {}
         }
     }
-    Timer { id: saveTimer; interval: 400; onTriggered: posFile.setText(JSON.stringify({ pos: win.pos, hidden: win.hidden })) }
+    Timer { id: saveTimer; interval: 400; onTriggered: posFile.setText(JSON.stringify({ pos: win.pos, hidden: win.hidden, ignored: win.ignored })) }
 
     Rectangle {
         id: backdrop
