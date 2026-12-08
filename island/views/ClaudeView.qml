@@ -56,9 +56,9 @@ View {
         }
         // As in the terminal: what it's doing in the spinner's colour, then how long, dimmed.
         // While thinking, a highlight steps along the words a letter at a time, right to left,
-        // like Claude Code's shimmer: a white core three letters wide with fainter steps either
-        // side, each whole letter one colour (never a letter cut in half). While a tool runs, the
-        // whole label flashes instead, also as in the terminal. The sweep starts and ends past
+        // like Claude Code's shimmer, but one flat lighter band five letters wide, each whole
+        // letter one colour (never a letter cut in half). While a tool runs, the whole label
+        // flashes instead, also as in the terminal. The sweep starts and ends past
         // the text's edges (no jump mid-word), and fades in and out with thinking.
         // Drawn cheaply: the label is laid out once; the highlight is lighter copies of it, each
         // seen through a window a whole number of letters wide (the font is monospaced), and a
@@ -85,7 +85,7 @@ View {
 
             readonly property int letters: [...text].length
             readonly property bool moving: Claude.state === "thinking" && v.visible
-            readonly property int radius: 3           // letters either side of the highlight it reaches
+            readonly property int radius: 2           // letters either side of the highlight's centre
             // The highlight's centre, in letters. It runs right to left, from past the end
             property int pos: letters + radius
             // 0..1: fades the highlight in and out with thinking
@@ -116,10 +116,10 @@ View {
                 }
             }
 
-            // Hard steps, as in the terminal: 0.3 three letters out, 0.6 two out, white for the
-            // core three (widest window first, so the brighter ones cover it)
+            // One flat band five letters wide, the label's colour 40% of the way to white (so
+            // it follows the theme): a soft sheen, not a glint, and no gradient steps
             Repeater {
-                model: [{ r: 3, w: 0.3 }, { r: 2, w: 0.6 }, { r: 1, w: 1 }]
+                model: [{ r: 2, w: 0.4 }]
                 Item {
                     required property var modelData
                     visible: shimmer.lit
@@ -145,7 +145,7 @@ View {
                 textFormat: Text.PlainText
                 text: shimmer.text
                 font: shimmer.font
-                color: shimmer.lift(0.7)
+                color: shimmer.lift(0.3)   // a soft pulse, not a white blink
             }
         }
         Label {
