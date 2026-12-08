@@ -9,11 +9,12 @@ import qs.components
 // down the left (you at the top: Profile; then Appearance, Island, Shortcuts, About). Picking a theme recolours this window too, as a live preview.
 //   h/j/k/l or arrows   move          Enter or Space   use it
 //   Tab                 themes / wallpapers             Esc or SUPER+W   close
-//   1 – 5               Profile / Appearance / Island / Shortcuts / About    (j/k scroll Shortcuts and About)
+//   1 – 6               Profile / Appearance / Island / Display & Power / Shortcuts / About    (j/k scroll Shortcuts and About)
 //   / or Ctrl+F         search: j/k or arrows pick, Enter opens, Esc clears
-// Only exists while open.
+// Built once, in the background when the shell starts, then only shown and hidden: building
+// it on every open made opening it lag.
 LazyLoader {
-    active: Settings.open
+    loading: true
 
     FloatingWindow {
         id: win
@@ -26,8 +27,9 @@ LazyLoader {
         // The page list's width, margins included: the gear above it and the line beside it line up
         readonly property real sideWidth: compact ? 36 + 2 * 10 : 170 + 2 * 14
         color: Theme.ink                 // the terminal's background
+        visible: Settings.open
         // Closed by the window manager (SUPER+W, the close button): close here too
-        onVisibleChanged: if (!visible) Settings.close()
+        onVisibleChanged: if (!visible) Settings.close(); else content.forceActiveFocus()
 
         // The mouse really moved (not the page under it): hovering picks things again
         HoverHandler {
