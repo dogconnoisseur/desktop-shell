@@ -6,15 +6,15 @@ import qs.services
 import qs.components
 
 // Your GitHub contributions: the last 20 weeks (a column per week, Sunday at the top) in the
-// accent colour, and this year's total. Click it for your profile. Data from Github (shared
+// accent colour, your username and this year's total. Click it for your profile. Data from Github (shared
 // with the dashboard's row), refreshed every 10 minutes.
 Gadget {
     id: gh
     key: "github"
-    readonly property int cell: 11
+    readonly property int cell: 9
     readonly property int gap: 3
     w: 20 * (cell + gap) - gap
-    h: 7 * (cell + gap) - gap + 28
+    h: 7 * (cell + gap) - gap + 26 + 20
 
     TapHandler {
         enabled: Github.ready
@@ -29,9 +29,9 @@ Gadget {
         GadgetHeader {
             icon: Theme.icons.github
             title: "GitHub"
-            detail: Github.ready ? Github.total.toLocaleString(Qt.locale(), "f", 0) + " this year" : ""
+            detail: Github.ready ? "@" + Github.login : ""
         }
-        Item { Layout.preferredHeight: 12 }
+        Item { Layout.preferredHeight: 10 }
 
         // The graph; or why there's none
         Item {
@@ -57,6 +57,13 @@ Gadget {
                         }
                     }
                 }
+            }
+            Label {
+                anchors { left: parent.left; bottom: parent.bottom }
+                visible: Github.ready
+                text: Github.total.toLocaleString(Qt.locale(), "f", 0) + " contributions this year"
+                color: Theme.fgDim
+                font.pixelSize: Theme.fontSmall
             }
             Label {
                 anchors.centerIn: parent

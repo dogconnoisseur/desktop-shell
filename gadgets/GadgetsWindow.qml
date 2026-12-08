@@ -190,11 +190,14 @@ PanelWindow {
             e.accepted = true
         }
 
-        // At first, two columns down the right edge, like the old sidebar; drag them anywhere
-        GithubGadget { id: github; store: win; homeX: desk.width - width - 24; homeY: 64 }
-        WearGadget { id: wear; store: win; homeX: desk.width - width - 24; homeY: 64 + github.height + 16 }
-        DaylightGadget { id: daylight; store: win; homeX: desk.width - width - 24; homeY: wear.y + wear.height + 16 }
-        ProjectsGadget { id: projects; store: win; homeX: github.x - width - 16; homeY: 64 }
+        // At first, one slim column down the right edge, like the old sidebar, so the middle of
+        // the wallpaper stays clear; a removed one leaves no gap. Drag them anywhere.
+        // Projects goes last: it's the one that grows.
+        function below(g) { return g.homeY + (g.visible ? g.height + 12 : 0) }
+        GithubGadget { id: github; store: win; homeX: desk.width - width - 20; homeY: 52 }
+        WearGadget { id: wear; store: win; homeX: desk.width - width - 20; homeY: desk.below(github) }
+        DaylightGadget { id: daylight; store: win; homeX: desk.width - width - 20; homeY: desk.below(wear) }
+        ProjectsGadget { id: projects; store: win; homeX: desk.width - width - 20; homeY: desk.below(daylight) }
     }
 
     // The gallery's panel, rising from the bottom edge

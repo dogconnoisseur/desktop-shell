@@ -19,7 +19,7 @@ Gadget {
     readonly property var dirty: list.filter(p => p.changed > 0 || p.ahead > 0 || !p.upstream)
     readonly property var todo: dirty.filter(p => !store.ignored.includes(p.path))
     readonly property int dismissed: list.filter(p => store.ignored.includes(p.path)).length
-    readonly property int maxRows: 5
+    readonly property int maxRows: 3
 
     function refresh() { if (!scan.running) scan.running = true }
     Process {
@@ -51,7 +51,7 @@ Gadget {
                 id: row
                 required property var modelData
                 Layout.fillWidth: true
-                implicitHeight: 36
+                implicitHeight: 34
                 radius: Theme.radiusMedium
                 color: rowMouse.containsMouse ? Theme.hover : "transparent"
                 ColumnLayout {

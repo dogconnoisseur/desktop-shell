@@ -14,7 +14,7 @@ Item {
     property real homeY: 0
     property real w: 236
     property real h: 100
-    readonly property int pad: 16
+    readonly property int pad: 14
     default property alias content: body.data
     readonly property bool dragging: drag.active
 

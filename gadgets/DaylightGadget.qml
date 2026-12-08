@@ -12,7 +12,7 @@ import qs.components
 Gadget {
     id: day
     key: "daylight"
-    h: 142
+    h: 112
 
     // Minutes after midnight, every 5 minutes
     property int nowM: { const t = new Date(); return t.getHours() * 60 + t.getMinutes() }
@@ -39,7 +39,7 @@ Gadget {
     // ---- the sky ----
     Item {
         id: sky
-        anchors { top: head.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { top: head.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: day.known
 
         Canvas {
