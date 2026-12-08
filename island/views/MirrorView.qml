@@ -46,7 +46,7 @@ View {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: feed.status === Loader.Error
                 text: "sudo pacman -S qt6-multimedia qt6-multimedia-ffmpeg"
-                color: Theme.fgFaint
+                color: Theme.fgMuted
                 font.pixelSize: Theme.fontSmall
             }
         }

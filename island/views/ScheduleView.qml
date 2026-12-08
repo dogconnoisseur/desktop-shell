@@ -109,7 +109,7 @@ View {
                         required property int modelData
                         x: (modelData - v.span.lo) / (v.span.hi - v.span.lo) * tickArea.width - width / 2
                         text: v.hourLabel(modelData)
-                        color: Qt.alpha(Theme.fgDim, 0.8)
+                        color: Theme.fgMuted
                         font.pixelSize: Theme.fontCaption
                     }
                 }
@@ -152,7 +152,7 @@ View {
                     width: v.dayW - 8
                     anchors.verticalCenter: parent.verticalCenter
                     text: Qt.formatDateTime(day.date, "ddd d")
-                    color: day.isToday || day.picked ? Theme.accentLight : day.past ? Qt.alpha(Theme.fgDim, 0.7) : Theme.fg
+                    color: day.isToday || day.picked ? Theme.accentLight : day.past ? Theme.fgMuted : Theme.fg
                     font.weight: day.isToday || day.picked ? Font.DemiBold : Font.Normal
                 }
 
@@ -233,7 +233,7 @@ View {
                     width: v.labelW - 10
                     anchors.verticalCenter: parent.verticalCenter
                     text: list.map(s => Shifts.short(s.start) + "–" + Shifts.short(s.end)).join(", ")
-                    color: day.past ? Qt.alpha(Theme.fgDim, 0.7) : Theme.fgDim
+                    color: day.past ? Theme.fgMuted : Theme.fgDim
                     font.pixelSize: Theme.fontLabel
                 }
             }

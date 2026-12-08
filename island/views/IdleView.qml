@@ -179,7 +179,7 @@ View {
                                 anchors.centerIn: parent
                                 size: Theme.iconMedium
                                 text: Theme.icons[seg.cmd?.icon ?? "power"]
-                                color: seg.asking ? Theme.red : seg.open ? Theme.icon : Qt.alpha(Theme.icon, 0.6)
+                                color: seg.asking ? Theme.red : seg.open ? Theme.icon : Theme.iconMuted
                             }
                         }
                     }
@@ -840,7 +840,7 @@ View {
                     Icon {
                         text: Theme.icons.open
                         size: Theme.iconMedium
-                        color: claudeMouse.containsMouse ? Theme.icon : Qt.alpha(Theme.icon, 0.6)
+                        color: claudeMouse.containsMouse ? Theme.icon : Theme.iconMuted
                     }
                 }
                 Repeater {

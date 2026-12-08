@@ -17,7 +17,7 @@ Item {
         width: parent.width
         height: root.active ? root.height + 2 : root.height
         radius: height / 2
-        color: Theme.fgFaint
+        color: Theme.track
         Behavior on height { NumberAnimation { duration: Theme.motionQuick } }
 
         Rectangle {

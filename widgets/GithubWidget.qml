@@ -55,7 +55,7 @@ Card {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: card.data.error === "install" || card.data.error === "login"
             text: card.data.error === "install" ? "sudo pacman -S github-cli" : "gh auth login"
-            color: Theme.fgFaint
+            color: Theme.fgMuted
             font.pixelSize: Theme.fontSmall
         }
     }
@@ -167,8 +167,7 @@ Card {
                 anchors.centerIn: parent
                 visible: card.ready && card.list.length === 0
                 text: "No open pull requests"
-                color: Theme.fgFaint
-                font.pixelSize: Theme.fontSmall
+                color: Theme.fgDim
             }
         }
     }

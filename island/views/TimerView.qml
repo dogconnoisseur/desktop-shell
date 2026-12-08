@@ -31,7 +31,7 @@ View {
                 c.reset()
                 c.lineWidth = 2.5
                 c.lineCap = "round"
-                c.strokeStyle = Theme.fgFaint
+                c.strokeStyle = Theme.track
                 c.beginPath(); c.arc(8, 8, 6.25, 0, 2 * Math.PI); c.stroke()
                 c.strokeStyle = paused ? Theme.fgDim : Theme.accentLight
                 c.beginPath(); c.arc(8, 8, 6.25, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, remaining)); c.stroke()

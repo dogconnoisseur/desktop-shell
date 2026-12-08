@@ -38,7 +38,8 @@ Singleton {
     readonly property color island: Qt.darker(pal("bg", "#26232e"), 1.8)
     readonly property color fg: "#f2f2f7"
     readonly property color fgDim: pal("grey6", "#8e8a9c")   // grey with the theme's tint, like the terminal's
-    readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
+    readonly property color fgMuted: Qt.alpha(fgDim, 0.75)     // quieter than fgDim: past days, a hint under a hint
+    readonly property color iconMuted: Qt.alpha(icon, 0.6)    // an icon for something off or idle
     readonly property color fgSoft: Qt.rgba(1, 1, 1, 0.75)       // secondary text that stays white
     // Layers of white on the dark: every fill, hover and line takes one of these, so they all
     // match across the island, Settings, the widgets and the desktop
