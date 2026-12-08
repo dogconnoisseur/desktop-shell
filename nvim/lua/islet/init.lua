@@ -1,10 +1,11 @@
 -- Tells the desktop island about this Neovim's diagnostics: error and warning counts, and the
 -- first few, so the island can show a badge and jump to them. Loaded by a lazy.nvim spec:
---   { dir = "~/Documents/Projects/islet/nvim", name = "islet", event = "VeryLazy",
+--   { dir = "<where you cloned islet>/nvim", name = "islet", event = "VeryLazy",
 --     config = function() require("islet").setup() end }
 local M = {}
 
-local SHELL = vim.fn.expand "~/Documents/Projects/islet"
+-- This repository, wherever it is: three folders above this file (nvim/lua/islet/init.lua)
+local SHELL = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h:h")
 local MAX_ITEMS = 6
 local sev = vim.diagnostic.severity
 

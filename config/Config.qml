@@ -148,6 +148,38 @@ Singleton {
         }
     }
 
+    // ---- the terminal the shell opens (a folder, an upgrade, a command needing root) ----
+    // $TERMINAL if set, else the first of these that's installed. Each takes its flags its way.
+    property string terminal: "alacritty"
+    Process {
+        running: true
+        command: ["sh", "-c", 'for t in "$TERMINAL" alacritty kitty foot ghostty wezterm konsole gnome-terminal xterm; do '
+            + '[ -n "$t" ] && command -v "$t" >/dev/null && { basename "$t"; exit; }; done']
+        stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (t) root.terminal = t } }
+    }
+    // The command line that opens the terminal: in `dir`, titled `title`, running `cmd` (a list)
+    function term(opts) {
+        const t = terminal, dir = opts.dir, title = opts.title, cmd = opts.cmd ?? []
+        const a = [t]
+        if (t === "wezterm") {
+            a.push("start")
+            if (dir) a.push("--cwd", dir)
+            if (cmd.length) a.push("--", ...cmd)
+            return a
+        }
+        if (t === "gnome-terminal") {
+            if (dir) a.push("--working-directory=" + dir)
+            if (title) a.push("--title=" + title)
+            if (cmd.length) a.push("--", ...cmd)
+            return a
+        }
+        if (dir) a.push(...({ kitty: ["--directory", dir], konsole: ["--workdir", dir], xterm: [] })[t]
+            ?? (t === "foot" || t === "ghostty" ? ["--working-directory=" + dir] : ["--working-directory", dir]))
+        if (title && t !== "konsole") a.push(...(t === "foot" || t === "ghostty" ? ["--title=" + title] : t === "xterm" ? ["-T", title] : ["--title", title]))
+        if (cmd.length) a.push(...(t === "kitty" || t === "foot" ? cmd : ["-e", ...cmd]))
+        return a
+    }
+
     // ---- fixed ----
     readonly property int focusTimeout: 1200      // window/workspace switch pop-up
     readonly property int mediaLinger: 4000       // keep showing paused media for this long

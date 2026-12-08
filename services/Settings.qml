@@ -566,8 +566,8 @@ Singleton {
     function uninstall(a, info) {
         const cmd = info.flatpak ? "flatpak uninstall " + a.id : "sudo pacman -Rns " + info.pkg
         // In a terminal: it asks for the password, and shows what else goes with it
-        Quickshell.execDetached(["alacritty", "--title", "Uninstall " + a.name, "-e", "bash", "-c",
-            cmd + "; echo; read -n1 -s -p 'Press any key to close'"])
+        Quickshell.execDetached(Config.term({ title: "Uninstall " + a.name, cmd: ["bash", "-c",
+            cmd + "; echo; read -n1 -s -p 'Press any key to close'"] }))
     }
     readonly property var appsRows: {
         const info = appInfo.apps, defaults = appInfo.defaults, kinds = appInfo.kinds
@@ -683,8 +683,8 @@ Singleton {
 
     // A command that needs root, in a terminal: it asks for the password there, and shows what happens
     function inTerminal(title, cmd, after) {
-        Quickshell.execDetached(["alacritty", "--title", title, "-e", "bash", "-c",
-            cmd + "; echo; read -n1 -s -p 'Press any key to close'"])
+        Quickshell.execDetached(Config.term({ title, cmd: ["bash", "-c",
+            cmd + "; echo; read -n1 -s -p 'Press any key to close'"] }))
     }
 
     // ---- Date & Time: the clock's format (Config), the time zone and syncing (timedatectl) ----

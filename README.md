@@ -33,13 +33,25 @@ The island: at rest, an AI agent working, two things at once (the timer in the b
 ![Keyboard shortcuts](docs/screenshots/cheatsheet.webp)
 Cheat sheet (SUPER+/)
 
-## Run
+## Install
+Islet is made for **Arch Linux** with **Hyprland** using its Lua config (`~/.config/hypr/hyprland.lua`), and **Quickshell**.
+
 ```sh
-sudo pacman -S quickshell
-pkill swaync; pkill dunst   # only one notification daemon at a time
-~/Documents/Projects/islet/scripts/start   # qs -p <dir>, minus huge pages; live-reloads on save
+git clone https://github.com/dogconnoisseur/islet.git   # anywhere you like
+cd islet
+scripts/install            # checks what's needed, then adds islet to hyprland.lua (it asks first, and keeps a backup)
+scripts/start              # or log out and back in
 ```
-For autostart, see `hypr/shell.lua`.
+`scripts/install` lists what each feature uses and prints one `sudo pacman -S` line for what's missing; nothing is installed for you. A missing tool only turns its feature off (no `hyprsunset`, no night light). `scripts/install --check` only reports.
+
+Good to know:
+- Islet is the notification daemon: stop swaync, dunst or mako and take them out of your autostart (the installer warns if one is running).
+- Its keys are in `hypr/shell.lua` (SUPER+Space, SUPER+D, SUPER+L, …), and the cheat sheet (SUPER+/) lists them all. If one of your own binds uses the same keys, both run, so take yours out.
+- Folders open in `$TERMINAL`, or the first of Alacritty, kitty, foot, Ghostty, WezTerm, Konsole, GNOME Terminal and xterm that's installed.
+- Picking a colour theme in Settings also recolours Alacritty, Neovim, Zellij, Starship, eza, Yazi and fastfetch, for those you have. It writes a config file for each only if there's none yet or islet wrote it: a config of your own (your `starship.toml`, say) is left alone. Anything it replaces is copied to `~/.local/share/islet/theme-backup/` first.
+- GitHub in the dashboard and the gadget need `gh auth login`.
+- Claude Code on the island: merge what `scripts/install --claude` prints into `~/.claude/settings.json`. Neovim diagnostics: the lazy.nvim spec `scripts/install` prints.
+- `scripts/start` runs `qs -p <this folder>` without transparent huge pages (less memory), and the shell reloads as you save its files. SUPER+Shift+B restarts it.
 
 ## Layout
 - `shell.qml`: entry point, one `IslandWindow` per screen

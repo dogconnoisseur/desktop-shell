@@ -17,7 +17,7 @@ decide whether a tool may run.
 """
 import json, os, subprocess, sys
 
-SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/islet")
+SHELL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))   # this repository, wherever it is
 
 
 def short(text, n=48):

@@ -11,7 +11,7 @@ approve anything.
 """
 import json, os, secrets, signal, subprocess, sys, time
 
-SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/islet")
+SHELL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))   # this repository, wherever it is
 CACHE = os.path.join(os.path.expanduser("~"), ".cache/islet")
 WAIT = 120  # seconds
 

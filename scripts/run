@@ -21,7 +21,7 @@ What it runs, first match wins:
 """
 import hashlib, json, os, re, secrets, shlex, signal, subprocess, sys, threading, time
 
-SHELL_DIR = os.path.join(os.path.expanduser("~"), "Documents/Projects/islet")
+SHELL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))   # this repository, wherever it is
 CACHE = os.path.join(os.path.expanduser("~"), ".cache/islet")
 ERROR_FILE = os.path.join(CACHE, "run-error.json")
 

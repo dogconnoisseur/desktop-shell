@@ -1,8 +1,9 @@
 -- Islet's integration for Hyprland (Lua config).
--- Loaded from ~/.config/hypr/hyprland.lua with:
---   dofile(os.getenv("HOME") .. "/Documents/Projects/islet/hypr/shell.lua")
+-- Loaded from ~/.config/hypr/hyprland.lua with (scripts/install adds it):
+--   dofile("<where you cloned islet>/hypr/shell.lua")
 
-local shellDir = os.getenv("HOME") .. "/Documents/Projects/islet"
+-- This repository, wherever it is: the folder above this file's
+local shellDir = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)/hypr/[^/]*$")
 -- scripts/start turns off transparent huge pages for the shell (~40% less memory), then runs qs
 local launch = shellDir .. "/scripts/start"
 

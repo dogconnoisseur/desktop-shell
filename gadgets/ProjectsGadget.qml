@@ -86,7 +86,7 @@ Gadget {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached(["alacritty", "--working-directory", row.modelData.path])
+                    onClicked: Quickshell.execDetached(Config.term({ dir: row.modelData.path }))
                 }
                 // Dismiss, on hover: where the branch was
                 Rectangle {

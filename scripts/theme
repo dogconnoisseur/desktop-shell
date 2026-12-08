@@ -41,6 +41,26 @@ TARGETS = {
     "ls-colors.sh": f"{CONFIG}/islet/ls-colors.sh",               # sourced by ~/.bashrc at every prompt
 }
 HYPRPAPER = f"{CONFIG}/hypr/hyprpaper.conf"
+# The app each template is for: skipped when it isn't installed (None: always written)
+APPS = {"alacritty.toml": "alacritty", "nvim-theme.lua": "nvim", "zellij.kdl": "zellij",
+        "starship.toml": "starship", "eza.yml": "eza", "yazi.toml": "yazi",
+        "fastfetch.jsonc": "fastfetch", "hypr.lua": None, "ls-colors.sh": None}
+MARK = "Written by islet/scripts/theme"
+
+
+def ours(tmpl, target):
+    """Whether to write this target: its app is installed, and the file is new or one islet wrote
+    (its first lines say so). A config you wrote yourself (your own starship.toml, say) is left alone."""
+    app = APPS.get(tmpl)
+    if app and not shutil.which(app):
+        return False
+    try:
+        with open(target) as f:
+            return MARK in f.read(400)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
 
 
 def load(path, default=None):
@@ -145,7 +165,8 @@ def apply(theme_id):
     t = next((t for t in themes() if t["id"] == theme_id), None)
     if not t:
         sys.exit(f"theme: no theme {theme_id!r} (see: theme list)")
-    rendered = {target: render(tmpl, t["colors"]) for tmpl, target in TARGETS.items()}   # all or nothing
+    rendered = {target: render(tmpl, t["colors"]) for tmpl, target in TARGETS.items()
+                if ours(tmpl, target)}   # all or nothing
     backup()
     for target, text in rendered.items():
         write(target, text)

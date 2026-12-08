@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Set islet up on this computer:  scripts/install [--check] [--yes] [--claude]
+
+Run it from wherever you cloned islet (any folder works). It:
+  1. checks what islet needs (Quickshell, Hyprland with its Lua config, fonts) and what each
+     feature uses, and prints one pacman command for whatever is missing;
+  2. warns about another notification daemon (only one can run);
+  3. adds islet to ~/.config/hypr/hyprland.lua (after asking, with a backup), so it starts with
+     Hyprland and its keys work;
+  4. says how to add the optional extras (Claude Code and Neovim).
+
+--check only reports and changes nothing; --yes answers yes to every question; --claude prints
+the hooks to merge into ~/.claude/settings.json (Claude Code on the island), with this folder's paths.
+Nothing is installed for you: the pacman line is yours to run.
+"""
+import os, re, shutil, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+if "--claude" in sys.argv:
+    import json
+    island = {"type": "command", "command": f"{HERE}/hooks/claude-island.py"}
+    every = lambda: [{"matcher": "*", "hooks": [island]}]
+    once = lambda: [{"hooks": [island]}]
+    print(json.dumps({
+        "hooks": {
+            "UserPromptSubmit": once(), "PreToolUse": every(), "PostToolUse": every(),
+            "PostToolUseFailure": every(),
+            "PermissionRequest": every() + [{"matcher": "*", "hooks": [{"type": "command", "command": f"{HERE}/hooks/claude-approve.py"}]}],
+            "Notification": once(), "Stop": once(), "SessionEnd": once(),
+        },
+        "statusLine": {"type": "command", "command": f"{HERE}/hooks/claude-statusline.py"},
+    }, indent=2))
+    sys.exit(0)
+HOME = os.path.expanduser("~")
+HYPR = os.path.join(HOME, ".config/hypr/hyprland.lua")
+CHECK = "--check" in sys.argv
+YES = "--yes" in sys.argv
+
+tty = sys.stdout.isatty()
+def c(code, s): return f"\033[{code}m{s}\033[0m" if tty else s
+ok, bad, warn, dim, bold = (lambda s: c("32", s)), (lambda s: c("31", s)), (lambda s: c("33", s)), (lambda s: c("2", s)), (lambda s: c("1", s))
+
+def ask(q):
+    if CHECK: return False
+    if YES: return True
+    try: return input(f"{q} [Y/n] ").strip().lower() in ("", "y", "yes")
+    except EOFError: return False
+
+def have(cmd): return shutil.which(cmd) is not None
+def font(name):
+    try: return name in subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True).stdout
+    except FileNotFoundError: return False
+
+# (command or font, Arch package, what it's for)
+REQUIRED = [
+    ("qs", "quickshell", "runs the shell"),
+    ("Hyprland", "hyprland", "the window manager islet is made for"),
+    ("python3", "python", "the helper scripts"),
+]
+FONTS = [
+    ("CaskaydiaCove Nerd Font Propo", "ttf-cascadia-code-nerd", "the island's text and icons"),
+    ("Geist", "ttf-geist-variable", "the Settings app's text"),
+]
+FEATURES = [
+    ("nmcli", "networkmanager", "Wi-Fi"),
+    ("bluetoothctl", "bluez-utils", "Bluetooth"),
+    ("wpctl", "wireplumber", "sound"),
+    ("pw-play", "pipewire-audio", "sounds (the timer's ring)"),
+    ("brightnessctl", "brightnessctl", "screen brightness"),
+    ("wl-copy", "wl-clipboard", "copying"),
+    ("cliphist", "cliphist", "clipboard history (> in the launcher)"),
+    ("grim", "grim", "screenshots"),
+    ("slurp", "slurp", "screenshots of a region, recording an area"),
+    ("satty", "satty", "drawing on a screenshot"),
+    ("wf-recorder", "wf-recorder", "screen recording"),
+    ("hyprpaper", "hyprpaper", "the wallpaper"),
+    ("hyprlock", "hyprlock", "the lock screen's password check (its PAM file), and the fallback lock"),
+    ("hypridle", "hypridle", "dimming, locking and sleeping when idle"),
+    ("hyprsunset", "hyprsunset", "night light"),
+    ("gio", "glib2", "the desktop's trash and file info"),
+    ("xdg-open", "xdg-utils", "opening files and links"),
+    ("magick", "imagemagick", "thumbnails and the profile picture"),
+    ("ffmpeg", "ffmpeg", "video thumbnails"),
+    ("fastfetch", "fastfetch", "Settings → About"),
+    ("checkupdates", "pacman-contrib", "update checks"),
+    ("powerprofilesctl", "power-profiles-daemon", "power modes"),
+    ("git", "git", "the Projects gadget"),
+    ("gh", "github-cli", "GitHub in the dashboard and the gadget (then: gh auth login)"),
+    ("curl", "curl", "the weather gadgets"),
+    ("jq", "jq", "some helper scripts"),
+]
+DAEMONS = ["swaync", "dunst", "mako", "fnott", "notification-daemon"]
+
+print(bold("islet") + dim(f"  ({HERE})"))
+missing_pkgs = []
+
+print(bold("\nNeeded"))
+need_ok = True
+for cmd, pkg, why in REQUIRED:
+    if have(cmd): print(f"  {ok('✓')} {cmd}")
+    else: print(f"  {bad('✗')} {cmd}  {dim('— ' + why)}"); missing_pkgs.append(pkg); need_ok = False
+for name, pkg, why in FONTS:
+    if font(name): print(f"  {ok('✓')} {name}")
+    else: print(f"  {bad('✗')} {name}  {dim('— ' + why)}"); missing_pkgs.append(pkg)
+hypr_lua = os.path.exists(HYPR)
+if hypr_lua: print(f"  {ok('✓')} Hyprland's Lua config ({HYPR.replace(HOME, '~')})")
+else:
+    print(f"  {bad('✗')} Hyprland's Lua config  {dim('— islet hooks into ~/.config/hypr/hyprland.lua; a hyprland.conf setup needs moving to Lua first')}")
+    need_ok = False
+
+print(bold("\nFeatures") + dim("  (each one missing just turns that part off)"))
+for cmd, pkg, why in FEATURES:
+    if have(cmd): print(f"  {ok('✓')} {cmd:<16} {dim(why)}")
+    else: print(f"  {warn('–')} {cmd:<16} {why}"); missing_pkgs.append(pkg)
+term = next((t for t in [os.environ.get("TERMINAL", ""), "alacritty", "kitty", "foot", "ghostty", "wezterm", "konsole", "gnome-terminal", "xterm"] if t and have(t)), None)
+if term: print(f"  {ok('✓')} {'terminal':<16} {dim(os.path.basename(term) + ' (set $TERMINAL for another)')}")
+else: print(f"  {warn('–')} {'terminal':<16} a terminal, for opening folders and running updates"); missing_pkgs.append("alacritty")
+
+if missing_pkgs:
+    print(bold("\nTo install what's missing:"))
+    print("  sudo pacman -S --needed " + " ".join(dict.fromkeys(missing_pkgs)))
+
+running = [d for d in DAEMONS if subprocess.run(["pgrep", "-x", d], capture_output=True).returncode == 0]
+if running:
+    print(warn(f"\n{', '.join(running)} is running: islet is the notification daemon, and only one can run."))
+    print(f"  Stop it (pkill {running[0]}) and take it out of your Hyprland autostart.")
+
+# ---- Hyprland ----
+print(bold("\nHyprland"))
+lua_path = (HERE + "/hypr/shell.lua").replace("\\", "\\\\").replace('"', '\\"')
+line = f'dofile("{lua_path}")   -- islet: starts the shell, and its keys'
+if hypr_lua:
+    text = open(HYPR).read()
+    found = re.search(r'^[^-\n]*dofile\(.*hypr/shell\.lua.*\).*$', text, re.M)
+    # The path as Lua builds it: os.getenv("HOME") .. "/…" counts as the home folder
+    where = found and re.sub(r'os\.getenv\(\s*"HOME"\s*\)\s*\.\.\s*"', HOME, found.group(0))
+    if found and HERE in where:
+        print(f"  {ok('✓')} hyprland.lua already loads islet")
+    elif found:
+        print(f"  {warn('–')} hyprland.lua loads islet from somewhere else:\n      {found.group(0).strip()}")
+        if ask("  Point it here instead?"):
+            backup = f"{HYPR}.bak-{time.strftime('%Y%m%d-%H%M%S')}"
+            shutil.copy2(HYPR, backup)
+            open(HYPR, "w").write(text.replace(found.group(0), line))
+            print(f"  {ok('✓')} updated (backup: {backup.replace(HOME, '~')})")
+    else:
+        print(f"  {warn('–')} hyprland.lua doesn't load islet yet. This line goes at its end:\n      {line}")
+        print(dim("      islet binds SUPER+Space, SUPER+D, SUPER+L and more (hypr/shell.lua lists them): if one of"))
+        print(dim("      your own binds uses the same keys, both run, so take yours out"))
+        if ask("  Add it?"):
+            backup = f"{HYPR}.bak-{time.strftime('%Y%m%d-%H%M%S')}"
+            shutil.copy2(HYPR, backup)
+            with open(HYPR, "a") as f: f.write(("\n" if not text.endswith("\n") else "") + "\n" + line + "\n")
+            print(f"  {ok('✓')} added (backup: {backup.replace(HOME, '~')}); run: hyprctl reload")
+else:
+    print(f"  {dim('skipped: no ~/.config/hypr/hyprland.lua')}")
+
+# ---- extras ----
+print(bold("\nOptional"))
+print(f"  Claude Code on the island: merge what  scripts/install --claude  prints into ~/.claude/settings.json")
+print(f"  Neovim diagnostics on the island (lazy.nvim):")
+print(f'    {{ dir = "{HERE}/nvim", name = "islet", event = "VeryLazy", config = function() require("islet").setup() end }}')
+
+print(bold("\nStart"))
+if need_ok:
+    print(f"  {HERE}/scripts/start   {dim('(or log out and back in; SUPER+SHIFT+B restarts it)')}")
+else:
+    print(f"  {bad('Install what is needed above first.')}")
+sys.exit(0 if need_ok else 1)

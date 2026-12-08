@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 // Pending package updates: the repos (checkupdates, which syncs its own copy of the package
 // lists, not pacman's) and the AUR (yay -Qua, when yay is there). Checked a minute after
@@ -48,9 +49,9 @@ Singleton {
     }
     Process {
         id: upgradeProc
-        command: ["alacritty", "--title", "Updates", "-e", "sh", "-c",
+        command: Config.term({ title: "Updates", cmd: ["sh", "-c",
             "if command -v yay >/dev/null; then yay -Syu; else sudo pacman -Syu; fi; "
-            + "echo; printf 'Done. Press Enter to close.'; read _"]
+            + "echo; printf 'Done. Press Enter to close.'; read _"] })
         onExited: { root.upgrading = false; root.check() }
     }
 

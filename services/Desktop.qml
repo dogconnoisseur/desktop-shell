@@ -174,7 +174,7 @@ Singleton {
         Quickshell.execDetached(["touch", "--", dir + "/" + n])
     }
     function openFolder() { Quickshell.execDetached(["xdg-open", dir]) }
-    function terminalHere() { Quickshell.execDetached(["alacritty", "--working-directory", dir]) }
+    function terminalHere() { Quickshell.execDetached(Config.term({ dir })) }
 
     // Copy files (paths or file:// URLs) onto the desktop; never overwrites.
     function copyIn(urls) {

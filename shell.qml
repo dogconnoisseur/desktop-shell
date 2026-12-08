@@ -1,6 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma IconTheme Reversal
-// Entry point. Run with:  qs -p ~/Documents/Projects/islet
+// Entry point. Run with:  scripts/start  (or qs -p <this folder>)
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
