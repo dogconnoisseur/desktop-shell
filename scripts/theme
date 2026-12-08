@@ -2,13 +2,17 @@
 """Appearance: the colour theme every app shares, and the wallpaper. Used by the Settings window.
 
   theme list              the themes, as JSON: [{"id", "name", "colors"}]
-  theme current           what's set now, as JSON: {"theme", "wallpaper", "colors"}
+  theme codes             the code colours, as JSON: [{"id", "name", "source", "colors"}]
+  theme current           what's set now, as JSON: {"theme", "code", "wallpaper", "colors"}
   theme apply <id>        write themes/<id>.json's colours into every app's config and reload them
+  theme code <id>         the same with these code colours (themes/code/<id>.json, or "accent")
   theme wallpaper <path>  set the wallpaper on every monitor, now and after a restart
 
-A theme is themes/<id>.json: the shades that change between themes (the accent, its lighter and
-darker shades, and the accent-tinted greys). Reds, greens, ambers and the other code colours stay
-the same. themes/templates/ holds each app's colour config with {{name}} where a theme colour goes
+A theme is themes/<id>.json: the accent, its lighter and darker shades, the neutral greys, and
+code colours that go with the accent. The code colours can be picked apart from it:
+themes/code/<id>.json (Catppuccin, Tokyo Night, …) has code* colours, and may have a comment
+colour and a selection, which replace the theme's; "accent" keeps the theme's own.
+themes/templates/ holds each app's colour config with {{name}} where a theme colour goes
 ({{name:bare}} for the hex without its #, {{name:rgb}} for "r;g;b" as terminal colour codes use). What's set is saved to
 ~/.local/share/islet/appearance.json, which the shell itself reads (config/Theme.qml).
 """
@@ -90,6 +94,31 @@ def themes():
     return sorted(out, key=lambda t: (t["id"] != "violet", t["name"]))
 
 
+def codes():
+    out = [{"id": "accent", "name": "Match accent", "source": "", "colors": {}}]
+    for path in sorted(glob.glob(f"{THEMES}/code/*.json")):
+        t = load(path)
+        if t and "colors" in t:
+            out.append({"id": os.path.basename(path)[:-5], "name": t.get("name", ""),
+                        "source": t.get("source", ""), "colors": t["colors"]})
+    # Match accent and Islet first, the rest A to Z
+    return sorted(out, key=lambda t: (t["id"] != "accent", t["id"] != "islet", t["name"]))
+
+
+def combined(theme_id, code_id):
+    """A theme's colours with these code colours: what the apps and the shell get."""
+    t = next((t for t in themes() if t["id"] == theme_id), None)
+    if not t:
+        sys.exit(f"theme: no theme {theme_id!r} (see: theme list)")
+    code = next((c for c in codes() if c["id"] == code_id), None)
+    if not code:
+        sys.exit(f"theme: no code colours {code_id!r} (see: theme codes)")
+    colors = dict(t["colors"])
+    colors.setdefault("codeComment", colors.get("grey5", "#808080"))
+    colors.update(code["colors"])
+    return colors
+
+
 def state():
     return load(STATE, {}) or {}
 
@@ -161,16 +190,17 @@ def reload_apps():
     # prompt (~/.bashrc); Yazi on its next start.
 
 
-def apply(theme_id):
-    t = next((t for t in themes() if t["id"] == theme_id), None)
-    if not t:
-        sys.exit(f"theme: no theme {theme_id!r} (see: theme list)")
-    rendered = {target: render(tmpl, t["colors"]) for tmpl, target in TARGETS.items()
+def apply(theme_id=None, code_id=None):
+    s = state()
+    theme_id = theme_id or s.get("theme", "violet")
+    code_id = code_id or s.get("code", "accent")
+    colors = combined(theme_id, code_id)
+    rendered = {target: render(tmpl, colors) for tmpl, target in TARGETS.items()
                 if ours(tmpl, target)}   # all or nothing
     backup()
     for target, text in rendered.items():
         write(target, text)
-    save_state(theme=theme_id, colors=t["colors"])
+    save_state(theme=theme_id, code=code_id, colors=colors)
     reload_apps()
 
 
@@ -208,12 +238,17 @@ def main():
     args = sys.argv[1:]
     if args == ["list"]:
         print(json.dumps(themes()))
+    elif args == ["codes"]:
+        print(json.dumps(codes()))
     elif args == ["current"]:
         s = state()
         s.setdefault("theme", "violet")
+        s.setdefault("code", "accent")
         print(json.dumps(s))
     elif len(args) == 2 and args[0] == "apply":
-        apply(args[1])
+        apply(theme_id=args[1])
+    elif len(args) == 2 and args[0] == "code":
+        apply(code_id=args[1])
     elif len(args) == 2 and args[0] == "wallpaper":
         wallpaper(args[1])
     else:

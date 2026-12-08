@@ -1,0 +1,15 @@
+{
+  "name": "AstroDark",
+  "source": "AstroNvim/astrotheme, astrodark",
+  "colors": {
+    "codePurple": "#dd97f1",
+    "codeBlue": "#5eb7ff",
+    "codeGreen": "#87c05f",
+    "codeOrange": "#f5983a",
+    "codeYellow": "#dfab25",
+    "codeCyan": "#4ac2b8",
+    "codeRed": "#ff838b",
+    "codeComment": "#696c76",
+    "selection": "#26343f"
+  }
+}

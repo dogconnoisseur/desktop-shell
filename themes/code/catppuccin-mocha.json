@@ -1,0 +1,15 @@
+{
+  "name": "Catppuccin Mocha",
+  "source": "catppuccin/nvim, mocha",
+  "colors": {
+    "codePurple": "#cba6f7",
+    "codeBlue": "#89b4fa",
+    "codeGreen": "#a6e3a1",
+    "codeOrange": "#fab387",
+    "codeYellow": "#f9e2af",
+    "codeCyan": "#89dceb",
+    "codeRed": "#f38ba8",
+    "codeComment": "#9399b2",
+    "selection": "#45475a"
+  }
+}

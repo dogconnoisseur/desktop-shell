@@ -16,19 +16,19 @@ marker_selected = { fg = "#f2c46b", bg = "#f2c46b" }
 count_copied   = { fg = "{{bg}}", bg = "#9cc5a1" }
 count_cut      = { fg = "{{bg}}", bg = "#ff7f9a" }
 count_selected = { fg = "{{bg}}", bg = "#f2c46b" }
-border_style  = { fg = "{{accentDeep}}" }
+border_style  = { fg = "{{grey2}}" }
 
 [tabs]
 active   = { fg = "{{bg}}", bg = "{{accentLight}}", bold = true }
-inactive = { fg = "{{accentLight}}", bg = "{{accentDeep}}" }
+inactive = { fg = "{{accentLight}}", bg = "{{grey1}}" }
 
 [mode]
 normal_main = { fg = "{{bg}}", bg = "{{accentLight}}", bold = true }
-normal_alt  = { fg = "{{accentLight}}", bg = "{{accentDeep}}" }
+normal_alt  = { fg = "{{accentLight}}", bg = "{{grey1}}" }
 select_main = { fg = "{{bg}}", bg = "#f2c46b", bold = true }
-select_alt  = { fg = "#f2c46b", bg = "{{accentDeep}}" }
+select_alt  = { fg = "#f2c46b", bg = "{{grey1}}" }
 unset_main  = { fg = "{{bg}}", bg = "#ff7f9a", bold = true }
-unset_alt   = { fg = "#ff7f9a", bg = "{{accentDeep}}" }
+unset_alt   = { fg = "#ff7f9a", bg = "{{grey1}}" }
 
 [status]
 perm_sep   = { fg = "{{grey4}}" }
@@ -37,8 +37,8 @@ perm_read  = { fg = "#f2c46b" }
 perm_write = { fg = "#ff7f9a" }
 perm_exec  = { fg = "#9cc5a1" }
 progress_label  = { fg = "{{text}}", bold = true }
-progress_normal = { fg = "{{accentLight}}", bg = "{{accentDeep}}" }
-progress_error  = { fg = "#ff6b80", bg = "{{accentDeep}}" }
+progress_normal = { fg = "{{accentLight}}", bg = "{{grey1}}" }
+progress_error  = { fg = "#ff6b80", bg = "{{grey1}}" }
 
 [which]
 border          = { fg = "{{accentLight}}" }

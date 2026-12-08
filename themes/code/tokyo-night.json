@@ -1,0 +1,15 @@
+{
+  "name": "Tokyo Night",
+  "source": "folke/tokyonight.nvim, night",
+  "colors": {
+    "codePurple": "#bb9af7",
+    "codeBlue": "#7aa2f7",
+    "codeGreen": "#9ece6a",
+    "codeOrange": "#ff9e64",
+    "codeYellow": "#e0af68",
+    "codeCyan": "#2ac3de",
+    "codeRed": "#f7768e",
+    "codeComment": "#565f89",
+    "selection": "#283457"
+  }
+}

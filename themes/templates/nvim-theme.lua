@@ -2,8 +2,8 @@
 -- Appearance page): change the template, not this file, or the next theme change undoes it.
 -- AstroNvim's own astrodark, on the shell's colours (islet/config/Theme.qml) so it
 -- matches Alacritty, Zellij and the rest: astrodark's hues and contrast, each colour nudged to
--- the shell's palette, on the matte violet-grey background with darker bars, violet borders
--- and selection, and the shell's lavender as the accent.
+-- the shell's palette, on a neutral grey background with darker bars and grey borders,
+-- a selection tinted with the theme's accent (as astrodark tints its own), and the accent.
 
 ---@type LazySpec
 return {
@@ -32,11 +32,11 @@ return {
           split = "{{bgDarkest}}",
 
           title = "{{accentLight}}",
-          border = "{{accentDeep}}",
+          border = "{{grey2}}",
           scrollbar = "{{accentLight}}",
           current_line = "{{bgRaised}}",
-          selection = "{{accentDeep}}",
-          menu_selection = "{{accentDeep}}",
+          selection = "{{selection}}",
+          menu_selection = "{{selection}}",
           highlight = "{{bgHigh}}",
           none_text = "{{grey2}}",
           winbar = "{{grey6}}",
@@ -46,17 +46,18 @@ return {
           text_inactive = "{{grey3}}",
           text_match = "{{accentPalest}}",
         },
-        -- astrodark's hues, each nudged to the shell's palette at the same strength
+        -- The theme's code colours (themes/<id>.json, code*): keywords in the theme's own colour,
+        -- the rest astrodark's hues leaning toward it, errors always red
         syntax = {
-          red = "#ff7f9a",
-          orange = "#f0a45a",
-          yellow = "#f2c46b",
-          green = "#9cc5a1",
-          cyan = "#6cb6e6",   -- built-ins: a sky blue, lighter than the function blue
-          blue = "#73a0ff",   -- functions, types: a true blue
-          purple = "#d79ef0", -- keywords: purple-pink, apart from the blues
+          red = "{{codeRed}}", -- errors
+          orange = "{{codeOrange}}", -- numbers, booleans
+          yellow = "{{codeYellow}}", -- constants
+          green = "{{codeGreen}}", -- strings
+          cyan = "{{codeCyan}}", -- built-ins
+          blue = "{{codeBlue}}", -- functions, types
+          purple = "{{codePurple}}", -- keywords
           text = "{{text}}",
-          comment = "{{grey5}}",
+          comment = "{{codeComment}}",
           mute = "{{grey4}}",
         },
       },

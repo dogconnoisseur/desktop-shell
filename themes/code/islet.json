@@ -1,0 +1,13 @@
+{
+  "name": "Islet",
+  "source": "The original: violet-pink keywords, blue functions, sage strings",
+  "colors": {
+    "codePurple": "#d79ef0",
+    "codeBlue": "#73a0ff",
+    "codeGreen": "#9cc5a1",
+    "codeOrange": "#f0a45a",
+    "codeYellow": "#f2c46b",
+    "codeCyan": "#6cb6e6",
+    "codeRed": "#ff7f9a"
+  }
+}

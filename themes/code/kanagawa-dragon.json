@@ -1,0 +1,15 @@
+{
+  "name": "Kanagawa Dragon",
+  "source": "rebelot/kanagawa.nvim, dragon",
+  "colors": {
+    "codePurple": "#8992a7",
+    "codeBlue": "#8ba4b0",
+    "codeGreen": "#8a9a7b",
+    "codeOrange": "#a292a3",
+    "codeYellow": "#b6927b",
+    "codeCyan": "#949fb5",
+    "codeRed": "#c4746e",
+    "codeComment": "#737c73",
+    "selection": "#223249"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Gruvbox",
+  "source": "ellisonleao/gruvbox.nvim, dark",
+  "colors": {
+    "codePurple": "#fb4934",
+    "codeBlue": "#b8bb26",
+    "codeGreen": "#b8bb26",
+    "codeOrange": "#d3869b",
+    "codeYellow": "#fabd2f",
+    "codeCyan": "#fe8019",
+    "codeRed": "#fb4934",
+    "codeComment": "#928374",
+    "selection": "#665c54"
+  }
+}

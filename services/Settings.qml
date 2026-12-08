@@ -8,7 +8,8 @@ import qs.config
 // The Settings window (SUPER+comma, or "settings" in the launcher). Twelve pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
-//               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
+//               eza, Yazi, fastfetch, Hyprland's window border), the code colours (Neovim's, picked
+//               apart from the theme: its own, Catppuccin, Tokyo Night, …) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
 //   Languages   coding languages, tools and AI assistants installed, and their versions.
 //   Apps        default apps (browser, files, images…), and each app: open, hide, uninstall.
@@ -19,8 +20,9 @@ import qs.config
 //   Island      what it pops up for, how long, and how it behaves (kept by config/Config.qml).
 //   Shortcuts   every key binding (config/Shortcuts.qml, which the cheat sheet shows too).
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
-//   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
-//   Tab                 themes / wallpapers             Esc     close
+//   h/j/k/l or arrows   pick a theme, code colours or a wallpaper     Enter   use it
+//                       (in the code preview: move its cursor, as in Neovim; 0 and $ too)
+//   Tab                 themes / code colours / code preview / wallpapers    Esc   close
 //   1 – 9, 0            the first ten pages (Profile … Languages), in the list's order    h at a page's left edge: the page list
 Singleton {
     id: root
@@ -47,6 +49,16 @@ Singleton {
     // ---- what's there, and what's set ----
     property var themes: []           // [{ id, name, colors }]
     property string theme: "violet"
+    property var codes: []            // code colours: [{ id, name, source, colors }]; "accent" is the theme's own
+    property string code: "accent"
+    // A theme's colours with some code colours, as scripts/theme combines them (for the previews)
+    function combined(t, c) {
+        const colors = Object.assign({}, t?.colors ?? {})
+        if (!("codeComment" in colors)) colors.codeComment = colors.grey5
+        return Object.assign(colors, c?.colors ?? {})
+    }
+    readonly property var themeNow: themes.find(t => t.id === theme)
+    readonly property var codeNow: codes.find(c => c.id === code)
     property string wallpaper: ""
     property var wallpapers: []       // image paths in ~/Pictures
 
@@ -91,6 +103,7 @@ Singleton {
     function refresh() {
         loadProfile()
         themeList.running = true
+        codeList.running = true
         current.running = true
         pictureList.running = true
     }
@@ -102,6 +115,13 @@ Singleton {
         }
     }
     Process {
+        id: codeList
+        command: [root.script, "codes"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.codes = JSON.parse(text) } catch (e) {} }
+        }
+    }
+    Process {
         id: current
         command: [root.script, "current"]
         stdout: StdioCollector {
@@ -109,6 +129,7 @@ Singleton {
                 try {
                     const s = JSON.parse(text)
                     root.theme = s.theme ?? "violet"
+                    root.code = s.code ?? "accent"
                     if (s.wallpaper) root.wallpaper = s.wallpaper
                 } catch (e) {}
                 if (!root.wallpaper) paper.running = true
@@ -172,6 +193,13 @@ Singleton {
         applier.command = [script, "apply", id]
         applier.running = true
     }
+    function applyCode(id) {
+        if (busy || id === code) return
+        busy = "code:" + id
+        code = id
+        applier.command = [script, "code", id]
+        applier.running = true
+    }
     function setWallpaper(path) {
         if (busy || path === wallpaper) return
         busy = path
@@ -192,14 +220,28 @@ Singleton {
     }
 
     // ---- keyboard: which section, and which item in it ----
-    property int section: 0           // 0 themes, 1 wallpapers
+    property int section: 0           // 0 themes, 1 code colours, 2 the code preview, 3 wallpapers
     property int themeIndex: 0
+    property int codeIndex: 0
+    // The code preview's cursor, as in Neovim: line and column from 1; j/k keep the column you
+    // last moved to (previewWant) where the line is long enough. previewLengths: each line's length
+    property int previewLine: 9
+    property int previewCol: 3
+    property int previewWant: 3
+    property var previewLengths: []
+    function previewTo(line, col) {
+        previewLine = Math.max(1, Math.min(previewLengths.length || 1, line))
+        previewCol = Math.max(1, Math.min(previewLengths[previewLine - 1] || 1, col))
+        previewWant = previewCol
+    }
     property int wallIndex: 0
     onOpenChanged: if (open) Qt.callLater(syncIndexes)
     onThemesChanged: syncIndexes()
+    onCodesChanged: syncIndexes()
     onWallpapersChanged: syncIndexes()
     function syncIndexes() {
         themeIndex = Math.max(0, themes.findIndex(t => t.id === theme))
+        codeIndex = Math.max(0, codes.findIndex(c => c.id === code))
         wallIndex = Math.max(0, wallpapers.indexOf(wallpaper))
         avatarIndex = Math.max(0, avatarChoices.indexOf(hasAvatar ? avatarSource : ""))
     }
@@ -229,13 +271,35 @@ Singleton {
             if (dx < 0 && themeIndex % cols === 0) inList = true
             else if (dx) themeIndex = Math.max(0, Math.min(themes.length - 1, themeIndex + dx))
             else if (dy > 0 && row < lastRow) themeIndex = Math.min(themes.length - 1, themeIndex + cols)
-            else if (dy > 0 && wallpapers.length) section = 1
+            else if (dy > 0 && codes.length) section = 1
             else if (dy < 0 && row > 0) themeIndex -= cols
             else if (dy) pageEdge(dy)
+        } else if (section === 1) {
+            const cols = Math.max(1, themeColumns)   // the same cards, in a row as wide
+            const row = Math.floor(codeIndex / cols), lastRow = Math.floor((codes.length - 1) / cols)
+            if (dx < 0 && codeIndex % cols === 0) inList = true
+            else if (dx) codeIndex = Math.max(0, Math.min(codes.length - 1, codeIndex + dx))
+            else if (dy > 0 && row < lastRow) codeIndex = Math.min(codes.length - 1, codeIndex + cols)
+            else if (dy > 0) section = 2
+            else if (dy < 0 && row > 0) codeIndex -= cols
+            else if (dy < 0) section = 0
+        } else if (section === 2) {
+            if (dy) {
+                const line = previewLine + dy
+                if (line < 1) section = 1
+                else if (line > previewLengths.length) { if (wallpapers.length) section = 3; else pageEdge(dy) }
+                else {
+                    previewLine = line
+                    previewCol = Math.max(1, Math.min(previewWant, previewLengths[line - 1] || 1))
+                }
+            } else if (dx) {
+                previewCol = Math.max(1, Math.min(previewLengths[previewLine - 1] || 1, previewCol + dx))
+                previewWant = previewCol
+            }
         } else {
             if (dx < 0 && wallIndex % wallColumns === 0) { inList = true; return }
             const i = wallIndex + dx + dy * wallColumns
-            if (dy < 0 && i < 0) { section = 0; return }
+            if (dy < 0 && i < 0) { section = 2; return }
             if (i >= 0 && i < wallpapers.length) wallIndex = i
             else if (dy > 0) pageEdge(dy)
         }
@@ -250,7 +314,8 @@ Singleton {
         }
         if (pageId !== "appearance") return
         if (section === 0) { if (themes[themeIndex]) applyTheme(themes[themeIndex].id) }
-        else if (wallpapers[wallIndex]) setWallpaper(wallpapers[wallIndex])
+        else if (section === 1) { if (codes[codeIndex]) applyCode(codes[codeIndex].id) }
+        else if (section === 3 && wallpapers[wallIndex]) setWallpaper(wallpapers[wallIndex])
     }
 
     // ---- Profile: the name to show, and a picture (~/.face, which login screens read too) ----
@@ -373,8 +438,10 @@ Singleton {
         // Appearance
         add("Theme", "Colours for the shell and every app", "palette", "appearance", "colour color accent appearance", () => { section = 0 })
         themes.forEach((t, i) => add(t.name, "Theme", "palette", "appearance", "theme colour color accent", () => { section = 0; themeIndex = i }))
-        add("Wallpaper", "Pictures in ~/Pictures", "palette", "appearance", "background picture desktop image", () => { section = 1 })
-        wallpapers.forEach((w, i) => add(w.split("/").pop(), "Wallpaper", "image", "appearance", "wallpaper background picture", () => { section = 1; wallIndex = i }))
+        add("Code colours", "Neovim's code colours, apart from the theme", "palette", "appearance", "code syntax highlighting neovim editor colour color scheme", () => { section = 1 })
+        codes.forEach((c, i) => add(c.name, "Code colours", "palette", "appearance", "code syntax neovim colour color scheme", () => { section = 1; codeIndex = i }))
+        add("Wallpaper", "Pictures in ~/Pictures", "palette", "appearance", "background picture desktop image", () => { section = 3 })
+        wallpapers.forEach((w, i) => add(w.split("/").pop(), "Wallpaper", "image", "appearance", "wallpaper background picture", () => { section = 3; wallIndex = i }))
         // Island
         add("Island", "What it shows, and how it behaves", "island", "island", "notch pill dynamic popup", () => { islandIndex = 0 })
         islandRows.forEach((row, i) => add(row.title, row.detail || row.group, "island", "island", "island " + row.group, () => { islandIndex = i }))
@@ -1092,5 +1159,17 @@ Singleton {
         function profile(): void { root.show(); root.page = 0 }
         // Switch theme from a script: qs ipc -p … call settings setTheme rose
         function setTheme(id: string): void { root.refresh(); root.applyTheme(id) }
+        // Code colours from a script: qs ipc -p … call settings setCode tokyo-night
+        function setCode(id: string): void { root.refresh(); root.applyCode(id) }
+        // Drive it as the keys do (scripts, testing): h, j, k, l, enter, 0, $
+        function key(name: string): void {
+            const d = ({ h: [-1, 0], j: [0, 1], k: [0, -1], l: [1, 0] })[name]
+            if (d) root.move(d[0], d[1])
+            else if (name === "enter") root.activate()
+            else if (name === "0" && root.section === 2) root.previewTo(root.previewLine, 1)
+            else if (name === "$" && root.section === 2) root.previewTo(root.previewLine, 999)
+        }
+        // Where the keyboard is on the Appearance page, for scripts and testing
+        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, line: root.previewLine, col: root.previewCol, lines: root.previewLengths.length }) }
     }
 }

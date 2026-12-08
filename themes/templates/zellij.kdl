@@ -17,7 +17,7 @@ themes {
         }
         text_selected {
             base "#f2f2f7"
-            background "{{accentDeep}}"
+            background "{{grey2}}"
             emphasis_0 "#f0a45a"
             emphasis_1 "#6cb6e6"
             emphasis_2 "#9cc5a1"
@@ -33,7 +33,7 @@ themes {
         }
         ribbon_unselected {
             base "{{text}}"
-            background "{{accentDeep}}"
+            background "{{grey1}}"
             emphasis_0 "#f2c46b"
             emphasis_1 "{{text}}"
             emphasis_2 "#6cb6e6"
@@ -49,7 +49,7 @@ themes {
         }
         table_cell_selected {
             base "#f2f2f7"
-            background "{{accentDeep}}"
+            background "{{grey2}}"
             emphasis_0 "#f0a45a"
             emphasis_1 "#6cb6e6"
             emphasis_2 "#9cc5a1"
@@ -65,7 +65,7 @@ themes {
         }
         list_selected {
             base "#f2f2f7"
-            background "{{accentDeep}}"
+            background "{{grey2}}"
             emphasis_0 "#f0a45a"
             emphasis_1 "#6cb6e6"
             emphasis_2 "#9cc5a1"

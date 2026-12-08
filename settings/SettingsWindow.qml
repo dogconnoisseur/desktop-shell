@@ -75,6 +75,10 @@ LazyLoader {
                 if (k === Qt.Key_I && Settings.pageId === "profile" && !Settings.inList && Settings.profileSection === 0) {
                     Settings.editingName = true; e.accepted = true; return
                 }
+                // The code preview has the cursor: 0 and $ go to the line's start and end, as in Neovim
+                const inPreview = Settings.pageId === "appearance" && Settings.section === 2 && !Settings.inList
+                if (inPreview && k === Qt.Key_0) { Settings.previewTo(Settings.previewLine, 1); e.accepted = true; return }
+                if (inPreview && k === Qt.Key_Dollar) { Settings.previewTo(Settings.previewLine, 999); e.accepted = true; return }
                 if (k === Qt.Key_Escape) Settings.close()
                 else if (k >= Qt.Key_1 && k < Qt.Key_1 + Math.min(9, Settings.pages.length)) Settings.page = k - Qt.Key_1
                 else if (k === Qt.Key_0 && Settings.pages.length >= 10) Settings.page = 9
@@ -88,7 +92,10 @@ LazyLoader {
                 else if (k === Qt.Key_K || k === Qt.Key_Up) Settings.move(0, -1)
                 else if (k === Qt.Key_J || k === Qt.Key_Down) Settings.move(0, 1)
                 else if ((k === Qt.Key_Tab || k === Qt.Key_Backtab) && Settings.pageId === "profile") Settings.profileSection = Settings.profileSection ? 0 : 1
-                else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) Settings.section = Settings.section ? 0 : (Settings.wallpapers.length ? 1 : 0)
+                else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
+                    const n = Settings.wallpapers.length ? 4 : 3
+                    Settings.section = (Settings.section + (k === Qt.Key_Backtab ? n - 1 : 1)) % n
+                }
                 else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) Settings.activate()
                 else return
                 e.accepted = true
@@ -659,12 +666,54 @@ LazyLoader {
                                 }
                             }
 
-                            // The theme under the pointer (or picked with the keyboard), as code
+                            // Code colours: Neovim's, picked apart from the theme
+                            UiLabel {
+                                text: "Code colours"
+                                color: Theme.accentLight
+                                font.weight: Font.Bold
+                                Layout.topMargin: 22
+                            }
+                            UiLabel {
+                                text: "Neovim's code colours, on the theme's background: its own, or a well-known set"
+                                color: Theme.fgDim
+                                font.pixelSize: Theme.fontLabel
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                Layout.bottomMargin: 8
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Repeater {
+                                    id: codeRepeater
+                                    model: Settings.codes
+                                    ThemeCard {
+                                        required property var modelData
+                                        required property int index
+                                        code: true
+                                        colors: Settings.combined(Settings.themeNow, modelData)
+                                        name: modelData.name
+                                        current: modelData.id === Settings.code
+                                        picked: !Settings.inList && Settings.section === 1 && Settings.codeIndex === index
+                                        busy: Settings.busy === "code:" + modelData.id
+                                        onHovered: { Settings.inList = false; Settings.section = 1; Settings.codeIndex = index }
+                                        onClicked: Settings.applyCode(modelData.id)
+                                    }
+                                }
+                            }
+
+                            // The theme and code colours under the pointer (or picked with the keyboard), as code
                             CodePreview {
-                                readonly property var shown: Settings.themes[Settings.section === 0 ? Settings.themeIndex : -1]
-                                    ?? Settings.themes.find(t => t.id === Settings.theme)
-                                colors: shown?.colors ?? ({})
-                                name: shown?.name ?? ""
+                                id: preview
+                                focused: !Settings.inList && Settings.section === 2
+                                line: Settings.previewLine
+                                col: Settings.previewCol
+                                onPicked: (l, c) => { Settings.inList = false; Settings.section = 2; Settings.previewTo(l, c) }
+                                Component.onCompleted: Settings.previewLengths = lengths
+                                readonly property var shownTheme: (Settings.section === 0 ? Settings.themes[Settings.themeIndex] : null) ?? Settings.themeNow
+                                readonly property var shownCode: (Settings.section === 1 ? Settings.codes[Settings.codeIndex] : null) ?? Settings.codeNow
+                                colors: Settings.combined(shownTheme, shownCode)
+                                name: (shownTheme?.name ?? "") + (shownCode && shownCode.id !== "accent" ? " · " + shownCode.name : "")
                                 Layout.fillWidth: true
                                 Layout.maximumWidth: 560
                                 Layout.topMargin: 10
@@ -703,9 +752,9 @@ LazyLoader {
                                         height: Math.round(walls.cellW * 10 / 16)
                                         path: modelData
                                         current: modelData === Settings.wallpaper
-                                        picked: !Settings.inList && Settings.section === 1 && Settings.wallIndex === index
+                                        picked: !Settings.inList && Settings.section === 3 && Settings.wallIndex === index
                                         busy: Settings.busy === modelData
-                                        onHovered: { Settings.inList = false; Settings.section = 1; Settings.wallIndex = index }
+                                        onHovered: { Settings.inList = false; Settings.section = 3; Settings.wallIndex = index }
                                         onClicked: Settings.setWallpaper(modelData)
                                     }
                                 }
@@ -715,8 +764,15 @@ LazyLoader {
                         Connections {
                             target: Settings
                             function onPageEdge(dy) { if (page.visible) page.contentY = dy < 0 ? 0 : Math.max(0, page.contentHeight - page.height) }
-                            function onWallIndexChanged() { if (Settings.section === 1) page.reveal(wallRepeater.itemAt(Settings.wallIndex)) }
-                            function onSectionChanged() { if (Settings.section === 0) page.contentY = 0; else page.reveal(wallRepeater.itemAt(Settings.wallIndex)) }
+                            // Keep what the keyboard is on in view: the page follows j/k down and back up
+                            function onWallIndexChanged() { if (Settings.section === 3) page.reveal(wallRepeater.itemAt(Settings.wallIndex)) }
+                            function onCodeIndexChanged() { if (Settings.section === 1) page.reveal(codeRepeater.itemAt(Settings.codeIndex)) }
+                            function onSectionChanged() {
+                                if (Settings.section === 0) page.contentY = 0
+                                else if (Settings.section === 1) page.reveal(codeRepeater.itemAt(Settings.codeIndex))
+                                else if (Settings.section === 2) page.reveal(preview)
+                                else page.reveal(wallRepeater.itemAt(Settings.wallIndex))
+                            }
                         }
                     }
                 }
