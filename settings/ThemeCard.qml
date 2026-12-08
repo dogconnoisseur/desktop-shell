@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.services
 import qs.components
 
 // A theme in Settings: a tiny terminal drawn in the theme's own colours, its palette as tags in
@@ -98,7 +99,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onEntered: card.hovered()
+        onEntered: if (!Settings.keyboardNav) card.hovered()
         onClicked: card.clicked()
     }
 }

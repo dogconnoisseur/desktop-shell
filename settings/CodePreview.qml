@@ -1,0 +1,152 @@
+import QtQuick
+import qs.config
+
+// A few lines of Lua as Neovim shows them in a theme: tab line, line numbers, the current line,
+// the code colours and a status line, all in that theme's colours. Settings shows the theme
+// under the pointer (or picked with the keyboard) here, before it's applied.
+Rectangle {
+    id: box
+    property var colors: ({})
+    property string name: ""
+    function c(key, fallback) { return colors?.[key] ?? fallback }
+
+    // Neovim's code colours (themes/templates/nvim-theme.lua): the same in every theme
+    readonly property var syn: ({
+        k: "#d79ef0",            // keywords
+        f: "#73a0ff",            // functions
+        s: "#9cc5a1",            // strings
+        n: "#f0a45a",            // numbers, nil, true
+        b: "#6cb6e6",            // built-ins
+        r: "#ff7f9a",            // errors
+    })
+    // Each line: [kind, text] pieces; kind t is plain text, c a comment
+    readonly property var code: [
+        [["c", "-- Islet: try a theme before using it"]],
+        [["k", "local"], ["t", " theme = "], ["b", "require"], ["t", "("], ["s", "\"islet.theme\""], ["t", ")"]],
+        [],
+        [["k", "local function"], ["t", " "], ["f", "apply"], ["t", "(name, opts)"]],
+        [["t", "  opts = opts "], ["k", "or"], ["t", " { reload = "], ["n", "true"], ["t", ", fade = "], ["n", "0.25"], ["t", " }"]],
+        [["t", "  "], ["k", "if not"], ["t", " theme."], ["f", "exists"], ["t", "(name) "], ["k", "then"]],
+        [["t", "    "], ["k", "return"], ["t", " "], ["n", "nil"], ["t", ", "], ["s", "\"no theme \""], ["t", " .. name"]],
+        [["t", "  "], ["k", "end"]],
+        [["t", "  "], ["k", "return"], ["t", " theme."], ["f", "set"], ["t", "(name, opts)"]],
+        [["k", "end"]],
+    ]
+    readonly property int currentLine: 9
+    readonly property int size: 11
+
+    function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;") }
+    function html(line) {
+        return line.map(([kind, text]) => {
+            const col = kind === "t" ? c("text", "#c0bccc") : kind === "c" ? c("grey5", "#7d7790") : syn[kind]
+            return "<font color=\"" + col + "\">" + esc(text) + "</font>"
+        }).join("")
+    }
+
+    implicitHeight: tabs.height + lines.height + status.height + 12
+    radius: 12
+    color: c("bg", "#26232e")
+    border.width: 1
+    border.color: Qt.rgba(1, 1, 1, 0.08)
+    clip: true
+    Behavior on color { ColorAnimation { duration: 180 } }
+
+    // Tab line: one open buffer
+    Rectangle {
+        id: tabs
+        x: 1; y: 1
+        width: parent.width - 2; height: 24
+        topLeftRadius: 11; topRightRadius: 11
+        color: box.c("bgDarkest", "#201d27")
+        Behavior on color { ColorAnimation { duration: 180 } }
+        Rectangle {
+            x: 12; height: parent.height
+            width: tabName.implicitWidth + 20
+            color: box.c("bg", "#26232e")
+            Rectangle { width: parent.width; height: 2; color: box.c("accentLight", "#b49dff") }
+            Text {
+                id: tabName
+                anchors.centerIn: parent
+                text: "theme.lua"
+                font.family: Theme.font
+                font.pixelSize: box.size
+                color: box.c("textActive", "#c4c0d0")
+            }
+        }
+        Text {
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            text: box.name
+            font.family: Theme.font
+            font.pixelSize: box.size
+            font.weight: Font.DemiBold
+            color: box.c("accentLight", "#b49dff")
+        }
+    }
+
+    // Gutter and code
+    Column {
+        id: lines
+        x: 1; y: tabs.y + tabs.height + 6
+        width: parent.width - 2
+        Repeater {
+            model: box.code
+            Rectangle {
+                required property var modelData
+                required property int index
+                readonly property bool cur: index + 1 === box.currentLine
+                width: lines.width; height: 18
+                color: cur ? box.c("bgRaised", "#2e2a37") : "transparent"
+                Text {
+                    width: 26
+                    anchors.verticalCenter: parent.verticalCenter
+                    horizontalAlignment: Text.AlignRight
+                    text: index + 1
+                    font.family: Theme.font
+                    font.pixelSize: box.size
+                    color: parent.cur ? box.c("accentLight", "#b49dff") : box.c("grey3", "#5b566b")
+                }
+                Text {
+                    x: 38
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 44
+                    clip: true
+                    textFormat: Text.StyledText
+                    text: box.html(modelData)
+                    font.family: Theme.font
+                    font.pixelSize: box.size
+                }
+            }
+        }
+    }
+
+    // Status line: the mode in the accent, the file type and place on the right
+    Rectangle {
+        id: status
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+        height: 24
+        bottomLeftRadius: 11; bottomRightRadius: 11
+        color: box.c("bgDarkest", "#201d27")
+        Behavior on color { ColorAnimation { duration: 180 } }
+        Rectangle {
+            x: 8; anchors.verticalCenter: parent.verticalCenter
+            width: mode.implicitWidth + 16; height: 16; radius: 8
+            color: box.c("accentLight", "#b49dff")
+            Text {
+                id: mode
+                anchors.centerIn: parent
+                text: "NORMAL"
+                font.family: Theme.font
+                font.pixelSize: box.size - 2
+                font.weight: Font.Bold
+                color: box.c("bgDarkest", "#201d27")
+            }
+        }
+        Text {
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            text: "lua   " + box.currentLine + ":3"
+            font.family: Theme.font
+            font.pixelSize: box.size
+            color: box.c("grey6", "#8e8a9c")
+        }
+    }
+}

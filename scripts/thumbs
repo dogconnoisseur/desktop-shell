@@ -1,0 +1,18 @@
+#!/bin/sh
+# Small copies of pictures for Settings' wallpaper and profile grids:  thumbs <picture>...
+# Decoding a multi-megabyte wallpaper is what costs; a 480px PNG is cheap. Made once per
+# picture (and again when it changes), in ~/.cache/islet/thumbs, as PNG to keep transparency. Prints "picture<TAB>thumbnail"
+# for each one it has a thumbnail for.
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/islet/thumbs"
+mkdir -p "$dir"
+command -v magick >/dev/null || exit 0
+for f in "$@"; do
+    [ -f "$f" ] || continue
+    key=$(printf '%s %s' "$f" "$(stat -c %Y "$f")" | md5sum | cut -c1-16)
+    t="$dir/$key.png"
+    if [ ! -s "$t" ]; then
+        magick "$f[0]" -auto-orient -thumbnail '480x' -strip "PNG32:$t.tmp" 2>/dev/null \
+            && mv -f "$t.tmp" "$t" || { rm -f "$t.tmp"; continue; }
+    fi
+    printf '%s\t%s\n' "$f" "$t"
+done

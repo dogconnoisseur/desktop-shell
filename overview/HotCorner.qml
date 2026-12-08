@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import qs.config
 import qs.services
 
 // The top-right hot corner: rest the pointer in the very corner to open the workspace
@@ -12,7 +13,8 @@ PanelWindow {
     screen: modelData
 
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData.name) ?? null
-    visible: !(monitor?.activeWorkspace?.hasFullscreen ?? false)
+    // Off in Settings (Island page), and while a window is fullscreen
+    visible: Config.hotCorner && !(monitor?.activeWorkspace?.hasFullscreen ?? false)
 
     anchors { top: true; right: true }
     implicitWidth: 4

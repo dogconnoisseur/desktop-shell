@@ -1,7 +1,7 @@
 import QtQuick
-import QtQuick.Window
 import Quickshell.Widgets
 import qs.config
+import qs.services
 import qs.components
 
 // A picture in Settings' wallpaper grid. A check marks the one showing; a ring marks the one
@@ -27,9 +27,10 @@ Item {
             id: img
             anchors.fill: parent
             // Each part of the path encoded, so names with # or spaces load too
-            source: tile.path ? "file://" + tile.path.split("/").map(encodeURIComponent).join("/") : ""
-            // Sharp at any tile size and screen scale; stepped so resizing doesn't reload it all the time
-            sourceSize.width: Math.ceil(tile.width * Screen.devicePixelRatio / 160) * 160
+            source: tile.path && Settings.thumbsReady ? Settings.thumbUrl(tile.path) : ""
+            // One fixed size, sharp for the largest tile (300px) at 1.5×: tied to the tile's width,
+            // every resize (the window opening, a retile) decoded all the wallpapers again
+            sourceSize.width: 480          // the thumbnails are 480px already
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             opacity: status === Image.Ready ? 1 : 0
@@ -59,7 +60,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onEntered: tile.hovered()
+        onEntered: if (!Settings.keyboardNav) tile.hovered()
         onClicked: tile.clicked()
     }
 }

@@ -98,7 +98,7 @@ ListView {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onEntered: Settings.resultIndex = row.index
+            onEntered: if (!Settings.keyboardNav) Settings.resultIndex = row.index
             onClicked: { Settings.openResult(row.index); list.opened() }
         }
     }

@@ -161,7 +161,7 @@ Flickable {
                     Avatar {
                         anchors.centerIn: parent
                         size: grid.cell - 8
-                        source: modelData ? "file://" + modelData.split("/").map(encodeURIComponent).join("/") : ""
+                        source: modelData && Settings.thumbsReady ? Settings.thumbUrl(modelData) : ""
                     }
                     // Ring: picked with the keyboard or the pointer
                     Rectangle {
@@ -187,7 +187,7 @@ Flickable {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: { Settings.inList = false; Settings.profileSection = 1; Settings.avatarIndex = index }
+                        onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.profileSection = 1; Settings.avatarIndex = index }
                         onClicked: Settings.setAvatar(modelData)
                     }
                 }

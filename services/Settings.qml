@@ -4,16 +4,17 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Four pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Five pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
+//   Island      what it pops up for, how long, and how it behaves (kept by config/Config.qml).
 //   Shortcuts   every key binding (config/Shortcuts.qml, which the cheat sheet shows too).
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
 //   Tab                 themes / wallpapers             Esc     close
-//   1 / 2 / 3 / 4       Profile / Appearance / Shortcuts / About    h at a page's left edge: the page list
+//   1 – 5               Profile / Appearance / Island / Shortcuts / About    h at a page's left edge: the page list
 Singleton {
     id: root
 
@@ -46,6 +47,7 @@ Singleton {
     readonly property var pages: [
         { id: "profile", name: "Profile", icon: "account" },
         { id: "appearance", name: "Appearance", icon: "palette" },
+        { id: "island", name: "Island", icon: "island" },
         { id: "shortcuts", name: "Shortcuts", icon: "keyboard" },
         { id: "about", name: "About", icon: "info" }
     ]
@@ -97,8 +99,36 @@ Singleton {
         command: ["find", root.pictures, "-maxdepth", "1", "-type", "f",
                   "-iregex", ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)"]
         stdout: StdioCollector {
-            onStreamFinished: root.wallpapers = text.split("\n").filter(p => p).sort((a, b) => a.localeCompare(b))
+            onStreamFinished: {
+                root.wallpapers = text.split("\n").filter(p => p).sort((a, b) => a.localeCompare(b))
+                thumbMaker.command = [Quickshell.shellDir + "/scripts/thumbs"].concat(root.wallpapers)
+                thumbMaker.running = true
+            }
         }
+    }
+    // Small copies of the pictures (scripts/thumbs, made once): the grids show these, as the
+    // full-size ones took a second of every core to decode each time Settings opened
+    property var thumbs: ({})             // picture -> its thumbnail
+    property bool thumbsReady: false
+    Process {
+        id: thumbMaker
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = {}
+                for (const line of text.split("\n")) {
+                    const [pic, thumb] = line.split("\t")
+                    if (pic && thumb) m[pic] = thumb
+                }
+                root.thumbs = m
+                root.thumbsReady = true
+            }
+        }
+    }
+    // A picture's URL for the grids: its thumbnail, else the picture itself
+    function thumbUrl(path) {
+        if (!path) return ""
+        const f = thumbs[path] ?? path
+        return "file://" + f.split("/").map(encodeURIComponent).join("/")
     }
 
     // ---- changing them ----
@@ -146,6 +176,9 @@ Singleton {
     // In the page list on the left: h from a page's left edge gets there, j/k switch pages,
     // l or Enter go back into the page
     property bool inList: false
+    // Moving with the keys: the page scrolls under a still pointer, which would count as hovering
+    // whatever slides under it and pull the pick there. Hover counts again once the mouse moves.
+    property bool keyboardNav: false
     function move(dx, dy) {
         if (inList) {
             if (dx > 0) inList = false
@@ -153,6 +186,7 @@ Singleton {
             return
         }
         if (pageId === "profile") { moveProfile(dx, dy); return }
+        if (pageId === "island") { moveIsland(dx, dy); return }
         if (pageId !== "appearance") { if (dx < 0) inList = true; return }   // About: j/k scroll (the window)
         if (section === 0) {
             const cols = Math.max(1, themeColumns)
@@ -171,6 +205,7 @@ Singleton {
     }
     function activate() {
         if (inList) { inList = false; return }
+        if (pageId === "island") { stepIsland(islandRows[islandIndex], 1); return }
         if (pageId === "profile") {
             if (profileSection === 0) editingName = true
             else setAvatar(avatarChoices[avatarIndex] ?? "")
@@ -301,6 +336,9 @@ Singleton {
         themes.forEach((t, i) => add(t.name, "Theme", "palette", "appearance", "theme colour color accent", () => { section = 0; themeIndex = i }))
         add("Wallpaper", "Pictures in ~/Pictures", "palette", "appearance", "background picture desktop image", () => { section = 1 })
         wallpapers.forEach((w, i) => add(w.split("/").pop(), "Wallpaper", "image", "appearance", "wallpaper background picture", () => { section = 1; wallIndex = i }))
+        // Island
+        add("Island", "What it shows, and how it behaves", "island", "island", "notch pill dynamic popup", () => { islandIndex = 0 })
+        islandRows.forEach((row, i) => add(row.title, row.detail || row.group, "island", "island", "island " + row.group, () => { islandIndex = i }))
         // Shortcuts: each one; opening it scrolls to it and lights it up
         add("Shortcuts", "Every key binding", "keyboard", "shortcuts", "keys keyboard bindings hotkeys cheat sheet", () => {})
         Shortcuts.groups.forEach(g => g.items.forEach(it => add(it.text, it.keys.join(" + ") + "  ·  " + g.title, "keyboard", "shortcuts",
@@ -331,6 +369,53 @@ Singleton {
         inList = false
         goTo(it.page)
         it.go()
+    }
+
+    // ---- Island: its settings live in Config (~/.local/share/islet/island.json) ----
+    // Each row a switch (Enter or Space flips it) or a choice (h/l pick, Enter steps on)
+    readonly property var islandRows: {
+        const sec = ms => (ms / 1000) + " s"
+        const times = list => list.map(v => ({ value: v, label: sec(v) }))
+        return [
+            { group: "Behaviour", key: "dotted", title: "Rest as a dot", detail: "The island shrinks to a dot when nothing's showing, so it covers nothing (SUPER+I)" },
+            { group: "Behaviour", key: "hoverDelay", title: "Open on hover after", detail: "How long the pointer rests on it first",
+              options: [{ value: 0, label: "At once" }].concat(times([150, 300, 600])) },
+            { group: "Behaviour", key: "hotCorner", title: "Hot corner", detail: "Rest the pointer in the top-right corner to open the overview" },
+            { group: "Pop-ups", key: "showNotifications", title: "Notifications", detail: "Off: they still go to the history, and urgent ones still pop up" },
+            { group: "Pop-ups", key: "showFocusEvents", title: "Window and workspace switches" },
+            { group: "Pop-ups", key: "showOsd", title: "Volume and brightness" },
+            { group: "Pop-ups", key: "showPower", title: "Charging and battery" },
+            { group: "Pop-ups", key: "showNetwork", title: "Wi-Fi and network" },
+            { group: "Pop-ups", key: "showPrivacy", title: "Microphone and camera use", detail: "The dots beside the island stay on either way" },
+            { group: "Pop-ups", key: "showMicMute", title: "Microphone mute key" },
+            { group: "Pop-ups", key: "showCaptures", title: "Screenshots and recordings", detail: "The preview you can click to open" },
+            { group: "Pop-ups", key: "showClaude", title: "Claude Code", detail: "When it needs you, when a long turn is done, high usage" },
+            { group: "Pop-ups", key: "showShifts", title: "Work shift reminders", detail: "An hour and 15 minutes before" },
+            { group: "Timing", key: "notifTimeout", title: "Notifications stay", options: times([3000, 5000, 8000, 12000]) },
+            { group: "Timing", key: "statusTimeout", title: "Other pop-ups stay", options: times([1500, 2500, 4000]) },
+            { group: "Timing", key: "shotTimeout", title: "Screenshot previews stay", options: times([2000, 4000, 8000]) },
+            { group: "Timing", key: "osdTimeout", title: "Volume and brightness stay", options: times([1000, 1500, 3000]) },
+            { group: "Timing", key: "lowBattery", title: "Low battery warning at", options: [10, 15, 20, 25].map(v => ({ value: v, label: v + "%" })) },
+        ]
+    }
+    property int islandIndex: 0
+    // A switch flips; a choice steps by d (wrapping when Enter steps past the end)
+    function stepIsland(row, d, wrap) {
+        if (!row) return
+        if (!row.options) { Config.set(row.key, !Config[row.key]); return }
+        const i = row.options.findIndex(o => o.value === Config[row.key])
+        let n = i + d
+        if (d > 0 && n >= row.options.length) n = wrap === false ? row.options.length - 1 : 0
+        if (n < 0) n = 0
+        Config.set(row.key, row.options[n].value)
+    }
+    function moveIsland(dx, dy) {
+        const row = islandRows[islandIndex]
+        if (dy) { islandIndex = Math.max(0, Math.min(islandRows.length - 1, islandIndex + dy)); return }
+        // h: the page list, unless a choice has an option further left
+        const i = row.options ? row.options.findIndex(o => o.value === Config[row.key]) : -1
+        if (dx < 0 && i <= 0) inList = true
+        else if (row.options) stepIsland(row, dx, false)
     }
 
     // ---- About: the shell's version, and this computer (fastfetch's JSON) ----
@@ -415,6 +500,8 @@ Singleton {
         // Open on the About page
         function about(): void { root.show(); root.goTo("about") }
         function shortcuts(): void { root.show(); root.goTo("shortcuts") }
+        // Any page by its id: profile, appearance, island, shortcuts, about
+        function page(id: string): void { root.show(); root.goTo(id) }
         function profile(): void { root.show(); root.page = 0 }
         // Switch theme from a script: qs ipc -p … call settings setTheme rose
         function setTheme(id: string): void { root.refresh(); root.applyTheme(id) }

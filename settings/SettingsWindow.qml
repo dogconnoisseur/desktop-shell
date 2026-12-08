@@ -6,10 +6,10 @@ import qs.services
 import qs.components
 
 // The Settings app: an ordinary window (Hyprland tiles it: hypr/shell.lua), a header bar on top, pages
-// down the left (you at the top: Profile; then Appearance, Shortcuts, About). Picking a theme recolours this window too, as a live preview.
+// down the left (you at the top: Profile; then Appearance, Island, Shortcuts, About). Picking a theme recolours this window too, as a live preview.
 //   h/j/k/l or arrows   move          Enter or Space   use it
 //   Tab                 themes / wallpapers             Esc or SUPER+W   close
-//   1 / 2 / 3 / 4       Profile / Appearance / Shortcuts / About    (j/k scroll Shortcuts and About)
+//   1 – 5               Profile / Appearance / Island / Shortcuts / About    (j/k scroll Shortcuts and About)
 //   / or Ctrl+F         search: j/k or arrows pick, Enter opens, Esc clears
 // Only exists while open.
 LazyLoader {
@@ -29,12 +29,25 @@ LazyLoader {
         // Closed by the window manager (SUPER+W, the close button): close here too
         onVisibleChanged: if (!visible) Settings.close()
 
+        // The mouse really moved (not the page under it): hovering picks things again
+        HoverHandler {
+            property point last: Qt.point(-1, -1)
+            onPointChanged: {
+                const p = point.scenePosition
+                if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 2) {
+                    if (last.x >= 0) Settings.keyboardNav = false
+                    last = p
+                }
+            }
+        }
+
         Item {
             id: content
             anchors.fill: parent
             focus: true
             Keys.onPressed: e => {
                 const k = e.key
+                Settings.keyboardNav = true
                 // About and Shortcuts are read-only: j/k scroll them
                 const scrolling = Settings.pageId === "about" ? aboutPage : Settings.pageId === "shortcuts" ? shortcutsPage : null
                 const about = !!scrolling && !Settings.inList
@@ -148,6 +161,7 @@ LazyLoader {
                                 onTextEdited: Settings.query = text
                                 Keys.onPressed: e => {
                                     const k = e.key, ctrl = e.modifiers & Qt.ControlModifier
+                                    Settings.keyboardNav = true
                                     if (k === Qt.Key_Escape) {
                                         if (Settings.query) Settings.query = ""
                                         else content.forceActiveFocus()
@@ -338,6 +352,7 @@ LazyLoader {
                             text: Settings.inList ? "j/k  pages\nl/Enter  open\nEsc  close"
                                 : Settings.editingName ? "Enter  save\nEsc  cancel"
                                 : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? "j/k  scroll\nh  pages\nEsc  close"
+                                : Settings.pageId === "island" ? "j/k  move\nh/l  choose\nEnter  switch\nh  pages\nEsc  close"
                                 : Settings.pageId === "profile" ? "h/j/k/l  move\ni/Enter  edit name\nEnter  use picture\nh  pages\nEsc  close"
                                 : "h/j/k/l  move\nEnter  use it\nTab  next section\nh  pages\nEsc  close"
                             color: Theme.fgDim
@@ -367,6 +382,14 @@ LazyLoader {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         onDoneEditing: content.forceActiveFocus()
+                    }
+
+                    // ---- Island ----
+                    IslandPage {
+                        visible: Settings.pageId === "island" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
                     }
 
                     // ---- Shortcuts ----
@@ -455,6 +478,17 @@ LazyLoader {
                                         onClicked: Settings.applyTheme(modelData.id)
                                     }
                                 }
+                            }
+
+                            // The theme under the pointer (or picked with the keyboard), as code
+                            CodePreview {
+                                readonly property var shown: Settings.themes[Settings.section === 0 ? Settings.themeIndex : -1]
+                                    ?? Settings.themes.find(t => t.id === Settings.theme)
+                                colors: shown?.colors ?? ({})
+                                name: shown?.name ?? ""
+                                Layout.fillWidth: true
+                                Layout.maximumWidth: 560
+                                Layout.topMargin: 10
                             }
 
                             // Wallpaper

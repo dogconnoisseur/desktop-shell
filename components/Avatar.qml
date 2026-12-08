@@ -33,10 +33,10 @@ Item {
         id: img
         anchors.fill: parent
         source: av.source
+        // Fixed per size, and cached: the user's own picture changes its URL (?v=) when it changes
         sourceSize: Qt.size(Math.ceil(av.size * 2), Math.ceil(av.size * 2))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        cache: false
         visible: false
     }
     Rectangle {

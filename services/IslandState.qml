@@ -40,8 +40,9 @@ Singleton {
     readonly property bool hovered: hoverCount > 0
     property bool pinned: false
     property bool peeking: false
-    // SUPER+I: shrink the resting island to a dot (click-through), so it covers nothing
-    property bool dotted: false
+    // SUPER+I: shrink the resting island to a dot (click-through), so it covers nothing.
+    // Kept in Config, so it stays that way after a restart (Settings, Island page)
+    readonly property bool dotted: Config.dotted
     // SUPER+D: the dashboard opened from the keyboard (h/j/k/l to move, Enter to press, Esc to close)
     property bool dashboard: false
     // SUPER+D while a run error is up: keyboard on the error pop-up instead
@@ -94,7 +95,7 @@ Singleton {
     Timer { id: osdTimer; interval: Config.osdTimeout; onTriggered: root.osdActive = false }
 
     function showOsd(kind) {
-        if (!armed) return
+        if (!armed || !Config.showOsd) return
         osdKind = kind
         osdActive = true
         osdTimer.restart()
@@ -202,7 +203,7 @@ Singleton {
         // Open/close the hover view without a mouse.
         function peek(open: bool): void { root.peeking = open }
         // Shrink the resting island to a dot, or bring it back (SUPER+I)
-        function dot(): void { root.dotted = !root.dotted }
+        function dot(): void { Config.dotted = !Config.dotted }
         // Open/close the dashboard with keyboard focus (SUPER+D).
         function dashboard(): void {
             if (root.mode === "runerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
@@ -253,16 +254,17 @@ Singleton {
             if (root.currentStatus?.key === "claude") root.nextStatus()
         }
         function onNeedsYou(project, what) {
-            if (Claude.pending) return
+            if (Claude.pending || !Config.showClaude) return
             root.pushStatus({ key: "claude", icon: "✻", color: Theme.accentLight,
                               title: "Claude needs you", subtitle: project })
         }
         function onUsageHigh(what, pct, resets) {
+            if (!Config.showClaude) return
             root.pushStatus({ key: "claude", icon: "✻", color: pct >= 95 ? Theme.red : Theme.orange,
                               title: "Claude usage " + pct + "%", subtitle: resets ? "Resets " + resets : "" })
         }
         function onFinished(project, seconds) {
-            if (seconds >= 15)
+            if (seconds >= 15 && Config.showClaude)
                 root.pushStatus({ key: "claude", icon: "✻", color: Theme.accentLight,
                                   title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: project })
         }
@@ -271,6 +273,7 @@ Singleton {
     Connections {
         target: Shifts
         function onReminder(shift, minutes) {
+            if (!Config.showShifts) return
             root.pushStatus({ key: "shift", icon: Theme.icons.work, color: Theme.accentLight,
                               title: "Shift in " + (minutes >= 60 ? Math.round(minutes / 60) + " h" : minutes + " min"),
                               subtitle: Shifts.range(shift), timeout: 15000 })
@@ -285,6 +288,7 @@ Singleton {
     Connections {
         target: Recorder
         function onSaved(path, seconds) {
+            if (!Config.showCaptures) return
             root.pushStatus({ key: "rec", image: "file://" + Recorder.thumbPath + "?" + Date.now(), path: path,
                               title: "Recording saved", subtitle: Recorder.fmt(seconds) + "  ·  click to open" })
         }
@@ -293,6 +297,7 @@ Singleton {
     Connections {
         target: Audio
         function onMicMutedChanged() {
+            if (!Config.showMicMute) return
             root.pushStatus(Audio.micMuted
                 ? { key: "micmute", icon: Theme.icons.micOff, color: Theme.red, title: "Microphone off", subtitle: "Muted" }
                 : { key: "micmute", icon: Theme.icons.mic, color: Theme.micColor, title: "Microphone on", subtitle: "Unmuted" })
@@ -302,13 +307,13 @@ Singleton {
     Connections {
         target: Privacy
         function onMicChanged() {
-            if (Privacy.mic && root.armed)
+            if (Privacy.mic && root.armed && Config.showPrivacy)
                 root.pushStatus({ key: "mic", icon: Theme.icons.mic, color: Theme.micColor,
                                   title: "Microphone", subtitle: Privacy.micApps.join(", ") })
         }
         function onCameraChanged() {
             // The island's own mirror doesn't need announcing (its dot still shows).
-            if (Privacy.camera && root.armed && !Mirror.open)
+            if (Privacy.camera && root.armed && !Mirror.open && Config.showPrivacy)
                 root.pushStatus({ key: "camera", icon: Theme.icons.camera, color: Theme.cameraColor,
                                   title: "Camera", subtitle: Privacy.cameraApps.join(", ") })
         }
@@ -324,22 +329,26 @@ Singleton {
     Connections {
         target: Screenshot
         function onCaptured(path) {
+            if (!Config.showCaptures) return
             root.pushStatus({ key: "shot", image: "file://" + path, path: path,
                               title: "Screenshot", subtitle: "Copied · click to open" })
         }
     }
     Connections {
         target: Notifs
-        function onArrived(n) { root.pushNotif(n) }
+        // Off in Settings: still kept in the history, only urgent ones pop up
+        function onArrived(n) { if (Config.showNotifications || n.urgency === NotificationUrgency.Critical) root.pushNotif(n) }
     }
     Connections {
         target: Battery
-        function onPlugged() { root.showCharging() }
+        function onPlugged() { if (Config.showPower) root.showCharging() }
         function onUnplugged() {
+            if (!Config.showPower) return
             root.pushStatus({ key: "power", icon: Theme.batteryIcon(Battery.percent, false), color: Theme.fg,
                               title: "On battery", subtitle: Battery.percent + "%" })
         }
         function onLow() {
+            if (!Config.showPower) return
             root.pushStatus({ key: "lowbat", icon: Theme.icons.batAlert, color: Theme.red,
                               title: "Low battery", subtitle: Battery.percent + "%" })
         }
@@ -347,11 +356,13 @@ Singleton {
     Connections {
         target: Network
         function onConnectedTo(type, name) {
+            if (!Config.showNetwork) return
             root.pushStatus({ key: "net", color: Theme.accent,
                               icon: type === "wifi" ? Theme.icons.wifi4 : Theme.icons.ethernet,
                               title: "Connected", subtitle: name })
         }
         function onDisconnected(lastName) {
+            if (!Config.showNetwork) return
             root.pushStatus({ key: "net", icon: Theme.icons.wifiOff, color: Theme.fgDim,
                               title: "Disconnected", subtitle: lastName })
         }
