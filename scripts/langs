@@ -56,6 +56,7 @@ AI = [
     ("ollama", "Ollama", "ollama", ["--version"], "ollama", None),
     ("codex", "Codex CLI", "codex", ["--version"], "", None),
     ("gemini", "Gemini CLI", "gemini", ["--version"], "", None),
+    ("antigravity", "Antigravity", "agy", ["--version"], "", None),
     ("aider", "Aider", "aider", ["--version"], "", None),
     ("opencode", "opencode", "opencode", ["--version"], "", None),
     ("crush", "Crush", "crush", ["--version"], "", None),
