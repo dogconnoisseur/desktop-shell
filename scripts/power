@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Display and power settings the Settings app can't set from inside the shell:
+
+  power idle    write ~/.config/hypr/hypridle.conf from ~/.local/share/islet/system.json
+                (dim, screen off, lock, suspend), then restart hypridle
+  power scale   write ~/.config/hypr/islet-display.lua (read by hypr/shell.lua) with the
+                screen scale from system.json, and apply it now
+
+Before replacing hypridle.conf the first time, a copy goes to
+~/.local/share/islet/theme-backup/.config/hypr/hypridle.conf.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+DATA = os.path.join(HOME, ".local/share/islet")
+SYSTEM = os.path.join(DATA, "system.json")
+HYPRIDLE = os.path.join(HOME, ".config/hypr/hypridle.conf")
+DISPLAY = os.path.join(HOME, ".config/hypr/islet-display.lua")
+DPMS = "hyprctl dispatch 'hl.dsp.dpms({action = \"%s\"})'"
+
+
+def settings():
+    try:
+        with open(SYSTEM) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".islet-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def backup(path):
+    to = os.path.join(DATA, "theme-backup", os.path.relpath(path, HOME))
+    if os.path.exists(path) and not os.path.exists(to):
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        shutil.copy2(path, to)
+
+
+def human(s):
+    return f"{s // 3600} h" if s >= 3600 and s % 3600 == 0 else f"{s // 60} min"
+
+
+def idle():
+    s = settings()
+    dim, off = int(s.get("idleDim", 0)), int(s.get("idleScreenOff", 0))
+    lock, suspend = int(s.get("idleLock", 1800)), int(s.get("idleSuspend", 3600))
+    out = [
+        "# Written by islet/scripts/power from ~/.local/share/islet/system.json (Settings, Display &",
+        "# Power page): change it there, or the next change undoes this file.",
+        "general {",
+        "    lock_cmd = pidof hyprlock || hyprlock               # one lock screen at a time",
+        "    before_sleep_cmd = loginctl lock-session              # lock before suspend",
+        f"    after_sleep_cmd = {DPMS % 'on'}   # screen on without a key press",
+        "    inhibit_sleep = 3                                     # wait until the screen is locked",
+        "}",
+    ]
+
+    def listener(seconds, on_timeout, on_resume=None, what=""):
+        out.extend(["", "listener {", f"    timeout = {seconds}" + (f"    # {human(seconds)}: {what}" if what else ""),
+                    f"    on-timeout = {on_timeout}"] + ([f"    on-resume = {on_resume}"] if on_resume else []) + ["}"])
+
+    if dim:
+        listener(dim, "brightnessctl -s set 10%", "brightnessctl -r", "dim the screen")
+    if off:
+        # Brightness back only if dimming saved it first (brightnessctl -s), else -r brings back an old value
+        listener(off, DPMS % "off", DPMS % "on" + (" && brightnessctl -r" if dim else ""), "screen off")
+    if lock:
+        listener(lock, "loginctl lock-session", what="lock")
+    if suspend:
+        listener(suspend, "systemctl suspend", what="suspend")
+    backup(HYPRIDLE)
+    write(HYPRIDLE, "\n".join(out) + "\n")
+    # Restart hypridle on the new file, detached from us
+    subprocess.run(["pkill", "-x", "hypridle"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(["hypridle"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def scale():
+    s = float(settings().get("scale", 0) or 0)
+    value = '"auto"' if s <= 0 else f"{s:g}"
+    rule = f'hl.monitor({{ output = "", mode = "preferred", position = "auto", scale = {value} }})'
+    write(DISPLAY, "-- Written by islet/scripts/power (Settings, Display & Power page): the screen's scale.\n"
+                   "-- Read by islet/hypr/shell.lua, after hyprland.lua's own monitor rule.\n" + rule + "\n")
+    subprocess.run(["hyprctl", "eval", rule], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["idle"]:
+        idle()
+    elif args == ["scale"]:
+        scale()
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

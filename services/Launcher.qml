@@ -100,7 +100,7 @@ Singleton {
           action: () => Bt.show() },
         { id: "sound", name: "Sound", desc: "Pick the speaker, headphones or microphone", words: ["sound", "audio", "output", "speaker", "speakers", "headphones", "microphone", "mic", "input"], icon: "speaker",
           action: () => Sound.show() },
-        { id: "settings", name: "Settings", desc: "Profile, theme, wallpaper, shortcuts and About (SUPER+comma)", words: ["settings", "island", "popups", "notifications", "hot corner", "shortcuts", "keybindings", "keys", "profile", "avatar", "picture", "name", "account", "about", "system", "info", "version", "appearance", "theme", "colours", "colors", "accent", "wallpaper", "background"], icon: "cog",
+        { id: "settings", name: "Settings", desc: "Profile, theme, wallpaper, shortcuts and About (SUPER+comma)", words: ["settings", "display", "power", "brightness", "scale", "battery", "sleep", "lock", "night light", "island", "popups", "notifications", "hot corner", "shortcuts", "keybindings", "keys", "profile", "avatar", "picture", "name", "account", "about", "system", "info", "version", "appearance", "theme", "colours", "colors", "accent", "wallpaper", "background"], icon: "cog",
           action: () => Settings.show() },
         { id: "shortcuts", name: "Shortcuts", desc: "Keyboard shortcuts cheat sheet (SUPER+/)", words: ["shortcuts", "keys", "keybinds", "cheat sheet", "hotkeys"], icon: "keyboard",
           action: () => { Shortcuts.open = true } },

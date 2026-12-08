@@ -4,17 +4,18 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Five pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Six pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
+//   Display & Power  brightness, scale, night light, battery, when to dim, lock and sleep.
 //   Island      what it pops up for, how long, and how it behaves (kept by config/Config.qml).
 //   Shortcuts   every key binding (config/Shortcuts.qml, which the cheat sheet shows too).
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
 //   Tab                 themes / wallpapers             Esc     close
-//   1 – 5               Profile / Appearance / Island / Shortcuts / About    h at a page's left edge: the page list
+//   1 – 6               Profile / Appearance / Island / Display & Power / Shortcuts / About    h at a page's left edge: the page list
 Singleton {
     id: root
 
@@ -48,6 +49,7 @@ Singleton {
         { id: "profile", name: "Profile", icon: "account" },
         { id: "appearance", name: "Appearance", icon: "palette" },
         { id: "island", name: "Island", icon: "island" },
+        { id: "power", name: "Display & Power", icon: "laptop" },
         { id: "shortcuts", name: "Shortcuts", icon: "keyboard" },
         { id: "about", name: "About", icon: "info" }
     ]
@@ -186,7 +188,7 @@ Singleton {
             return
         }
         if (pageId === "profile") { moveProfile(dx, dy); return }
-        if (pageId === "island") { moveIsland(dx, dy); return }
+        if (pageId === "island" || pageId === "power") { moveRows(pageId, dx, dy); return }
         if (pageId !== "appearance") { if (dx < 0) inList = true; return }   // About: j/k scroll (the window)
         if (section === 0) {
             const cols = Math.max(1, themeColumns)
@@ -205,7 +207,7 @@ Singleton {
     }
     function activate() {
         if (inList) { inList = false; return }
-        if (pageId === "island") { stepIsland(islandRows[islandIndex], 1); return }
+        if (pageId === "island" || pageId === "power") { stepRow(rowsOf(pageId)[rowIndex(pageId)], 1); return }
         if (pageId === "profile") {
             if (profileSection === 0) editingName = true
             else setAvatar(avatarChoices[avatarIndex] ?? "")
@@ -339,6 +341,9 @@ Singleton {
         // Island
         add("Island", "What it shows, and how it behaves", "island", "island", "notch pill dynamic popup", () => { islandIndex = 0 })
         islandRows.forEach((row, i) => add(row.title, row.detail || row.group, "island", "island", "island " + row.group, () => { islandIndex = i }))
+        // Display & Power
+        add("Display & Power", "Brightness, scale, battery, sleep", "laptop", "power", "display screen power battery sleep idle", () => { powerIndex = 0 })
+        powerRows.forEach((row, i) => add(row.title, row.detail || row.group, "laptop", "power", "display power " + row.group, () => { powerIndex = i }))
         // Shortcuts: each one; opening it scrolls to it and lights it up
         add("Shortcuts", "Every key binding", "keyboard", "shortcuts", "keys keyboard bindings hotkeys cheat sheet", () => {})
         Shortcuts.groups.forEach(g => g.items.forEach(it => add(it.text, it.keys.join(" + ") + "  ·  " + g.title, "keyboard", "shortcuts",
@@ -398,24 +403,76 @@ Singleton {
             { group: "Timing", key: "lowBattery", title: "Low battery warning at", options: [10, 15, 20, 25].map(v => ({ value: v, label: v + "%" })) },
         ]
     }
+    // ---- Display & Power: brightness, scale, night light, battery, idle (services/Power.qml) ----
+    // Rows with get() and set(v) of their own; kind "slider" (0 to 1) or "info" (value() is text);
+    // disabled ones explain what they need in their detail.
+    readonly property var powerRows: {
+        const min = s => s ? (s >= 3600 ? (s / 3600) + " h" : (s / 60) + " min") : "Never"
+        const after = list => list.map(v => ({ value: v, label: min(v) }))
+        const cfg = key => ({ key, get: () => Config[key], set: v => Config.set(key, v) })
+        const names = { "low-power": "Saver", "balanced": "Balanced", "performance": "Performance" }
+        const rows = [
+            Brightness.available
+                ? { group: "Display", title: "Brightness", kind: "slider", get: () => Brightness.value, set: v => Brightness.set(v) }
+                : { group: "Display", title: "Brightness", kind: "info", value: () => "No backlight to set" },
+            Object.assign(cfg("scale"), { group: "Display", title: "Scale", detail: "Bigger or smaller text and windows",
+                options: [{ value: 0, label: "Auto" }].concat([1, 1.25, 1.5, 2].map(v => ({ value: v, label: (v * 100) + "%" }))) }),
+            Object.assign(cfg("nightLight"), { group: "Display", title: "Night light", disabled: !Power.hasSunset,
+                detail: Power.hasSunset ? "Warmer colours, easier on the eyes at night" : "Needs hyprsunset: sudo pacman -S hyprsunset" }),
+            Object.assign(cfg("nightTemp"), { group: "Display", title: "Night light warmth", disabled: !Power.hasSunset,
+                options: [[5500, "Slight"], [4500, "Warm"], [3500, "Warmer"], [2700, "Warmest"]].map(([value, label]) => ({ value, label })) }),
+        ]
+        if (Battery.available) {
+            rows.push({ group: "Battery", title: "Battery", kind: "info", value: () =>
+                Battery.percent + "%  ·  " + (Battery.full ? "Full" : Battery.charging ? "Charging" + (Power.timeToFull ? ", full in " + Power.duration(Power.timeToFull) : "")
+                    : Battery.pluggedIn ? "Plugged in" : "On battery" + (Power.timeToEmpty ? ", " + Power.duration(Power.timeToEmpty) + " left" : "")) })
+            if (Power.chargeLimit > 0 && Power.chargeLimit < 100)
+                rows.push({ group: "Battery", title: "Charge limit", kind: "info", detail: "Set in the firmware, to keep the battery healthy", value: () => "Stops at " + Power.chargeLimit + "%" })
+            if (Power.health >= 0)
+                rows.push({ group: "Battery", title: "Health", kind: "info", detail: "What it holds now, against new", value: () => Power.health + "%" })
+            if (Power.profiles.length)
+                rows.push({ group: "Battery", title: "Power mode", disabled: !Power.hasProfiles,
+                    detail: Power.hasProfiles ? "Saver for battery life, Performance for speed" : "Switching needs power-profiles-daemon: sudo pacman -S power-profiles-daemon",
+                    get: () => Power.profile, set: v => Power.setProfile(v),
+                    options: Power.profiles.map(p => ({ value: p, label: names[p] ?? p })) })
+        }
+        rows.push(
+            Object.assign(cfg("idleDim"), { group: "Screen and sleep", title: "Dim the screen after", options: after([0, 120, 300, 600]) }),
+            Object.assign(cfg("idleScreenOff"), { group: "Screen and sleep", title: "Turn the screen off after", options: after([0, 300, 600, 900, 1800]) }),
+            Object.assign(cfg("idleLock"), { group: "Screen and sleep", title: "Lock after", options: after([0, 300, 600, 1800, 3600]) }),
+            Object.assign(cfg("idleSuspend"), { group: "Screen and sleep", title: "Suspend after", detail: "Locks first", options: after([0, 1800, 3600, 7200]) }),
+        )
+        return rows
+    }
+
+    // ---- rows pages (Island, Display & Power): which row is picked, and the keys ----
     property int islandIndex: 0
-    // A switch flips; a choice steps by d (wrapping when Enter steps past the end)
-    function stepIsland(row, d, wrap) {
-        if (!row) return
-        if (!row.options) { Config.set(row.key, !Config[row.key]); return }
-        const i = row.options.findIndex(o => o.value === Config[row.key])
+    property int powerIndex: 0
+    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : [] }
+    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : 0 }
+    function setRowIndex(id, i) { if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i }
+    function rowGet(row) { return row.get ? row.get() : Config[row.key] }
+    function rowSet(row, v) { if (row.disabled) return; if (row.set) row.set(v); else Config.set(row.key, v) }
+    // A switch flips; a choice steps by d (wrapping when Enter steps past the end); a slider moves 5%
+    function stepRow(row, d, wrap) {
+        if (!row || row.disabled || row.kind === "info") return
+        if (row.kind === "slider") { rowSet(row, Math.max(0, Math.min(1, rowGet(row) + d * 0.05))); return }
+        if (!row.options) { rowSet(row, !rowGet(row)); return }
+        const i = row.options.findIndex(o => o.value === rowGet(row))
         let n = i + d
         if (d > 0 && n >= row.options.length) n = wrap === false ? row.options.length - 1 : 0
         if (n < 0) n = 0
-        Config.set(row.key, row.options[n].value)
+        rowSet(row, row.options[n].value)
     }
-    function moveIsland(dx, dy) {
-        const row = islandRows[islandIndex]
-        if (dy) { islandIndex = Math.max(0, Math.min(islandRows.length - 1, islandIndex + dy)); return }
-        // h: the page list, unless a choice has an option further left
-        const i = row.options ? row.options.findIndex(o => o.value === Config[row.key]) : -1
-        if (dx < 0 && i <= 0) inList = true
-        else if (row.options) stepIsland(row, dx, false)
+    function moveRows(id, dx, dy) {
+        const rows = rowsOf(id), at = rowIndex(id), row = rows[at]
+        if (dy) { setRowIndex(id, Math.max(0, Math.min(rows.length - 1, at + dy))); return }
+        // h: the page list, unless there's further left to go (a choice's option, a slider above 0)
+        const leftmost = !row || row.disabled || row.kind === "info" ? true
+            : row.kind === "slider" ? rowGet(row) <= 0.011
+            : row.options ? row.options.findIndex(o => o.value === rowGet(row)) <= 0 : true
+        if (dx < 0 && leftmost) inList = true
+        else if (row && (row.options || row.kind === "slider")) stepRow(row, dx, false)
     }
 
     // ---- About: the shell's version, and this computer (fastfetch's JSON) ----

@@ -12,7 +12,7 @@ Singleton {
     // Ignore the burst of "changes" services report while starting up.
     property bool armed: false
     // Services that only report into the island: referenced so they start with the shell
-    readonly property var reporters: [Clip]
+    readonly property var reporters: [Clip, Power]   // Power: the night light, from the start
     Timer { interval: 2500; running: true; onTriggered: root.armed = true }
 
     readonly property string mode:

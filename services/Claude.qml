@@ -52,7 +52,51 @@ Singleton {
         ["Bootstrapping", "Bootstrapped"], ["Untangling", "Untangled"], ["Hatching", "Hatched"],
         ["Germinating", "Germinated"], ["Distilling", "Distilled"], ["Fermenting", "Fermented"],
         ["Sculpting", "Sculpted"], ["Weaving", "Wove"], ["Orchestrating", "Orchestrated"], ["Wrangling", "Wrangled"],
-        ["Finagling", "Finagled"], ["Schlepping", "Schlepped"], ["Scheming", "Schemed"], ["Clauding", "Clauded"]
+        ["Finagling", "Finagled"], ["Schlepping", "Schlepped"], ["Scheming", "Schemed"], ["Clauding", "Clauded"],
+        // In the kitchen
+        ["Frosting", "Frosted"], ["Glazing", "Glazed"], ["Caramelizing", "Caramelized"],
+        ["Toasting", "Toasted"], ["Steeping", "Steeped"], ["Proofing", "Proofed"], ["Folding", "Folded"],
+        ["Garnishing", "Garnished"], ["Seasoning", "Seasoned"], ["Braising", "Braised"],
+        ["Flambéing", "Flambéed"], ["Julienning", "Julienned"], ["Infusing", "Infused"],
+        ["Reducing", "Reduced"], ["Plating", "Plated"], ["Zesting", "Zested"], ["Basting", "Basted"],
+        ["Drizzling", "Drizzled"],
+        // Thinking
+        ["Deliberating", "Deliberated"], ["Wondering", "Wondered"], ["Daydreaming", "Daydreamed"],
+        ["Puzzling", "Puzzled"], ["Reckoning", "Reckoned"], ["Brainstorming", "Brainstormed"],
+        ["Ideating", "Ideated"], ["Considering", "Considered"], ["Philosophizing", "Philosophized"],
+        ["Synthesizing", "Synthesized"], ["Deducing", "Deduced"], ["Inferring", "Inferred"],
+        ["Reflecting", "Reflected"], ["Speculating", "Speculated"], ["Theorizing", "Theorized"],
+        // Making
+        ["Crafting", "Crafted"], ["Assembling", "Assembled"], ["Tailoring", "Tailored"],
+        ["Knitting", "Knitted"], ["Crocheting", "Crocheted"], ["Soldering", "Soldered"],
+        ["Welding", "Welded"], ["Chiseling", "Chiseled"], ["Polishing", "Polished"], ["Sanding", "Sanded"],
+        ["Stitching", "Stitched"], ["Doodling", "Doodled"], ["Sketching", "Sketched"],
+        ["Composing", "Composed"], ["Architecting", "Architected"], ["Engineering", "Engineered"],
+        ["Tuning", "Tuned"], ["Fiddling", "Fiddled"],
+        // Getting about
+        ["Wandering", "Wandered"], ["Galloping", "Galloped"], ["Frolicking", "Frolicked"],
+        ["Gallivanting", "Gallivanted"], ["Sauntering", "Sauntered"], ["Pootling", "Pootled"],
+        ["Scampering", "Scampered"], ["Tiptoeing", "Tiptoed"], ["Zigzagging", "Zigzagged"],
+        ["Waltzing", "Waltzed"], ["Shimmying", "Shimmied"], ["Boogieing", "Boogied"],
+        ["Jitterbugging", "Jitterbugged"], ["Skedaddling", "Skedaddled"], ["Roaming", "Roamed"],
+        ["Trundling", "Trundled"],
+        // Magic and science
+        ["Transmuting", "Transmuted"], ["Alchemizing", "Alchemized"], ["Enchanting", "Enchanted"],
+        ["Divining", "Divined"], ["Incubating", "Incubated"], ["Calibrating", "Calibrated"],
+        ["Extrapolating", "Extrapolated"], ["Computing", "Computed"], ["Crystallizing", "Crystallized"],
+        ["Hypothesizing", "Hypothesized"], ["Triangulating", "Triangulated"], ["Summoning", "Summoned"],
+        ["Bewitching", "Bewitched"], ["Catalyzing", "Catalyzed"],
+        // In the garden
+        ["Sprouting", "Sprouted"], ["Blossoming", "Blossomed"], ["Pollinating", "Pollinated"],
+        ["Burrowing", "Burrowed"], ["Foraging", "Foraged"], ["Nesting", "Nested"],
+        ["Composting", "Composted"], ["Pruning", "Pruned"], ["Cultivating", "Cultivated"],
+        ["Grafting", "Grafted"], ["Harvesting", "Harvested"], ["Weeding", "Weeded"],
+        // Odd old words
+        ["Lollygagging", "Lollygagged"], ["Dillydallying", "Dillydallied"], ["Befuddling", "Befuddled"],
+        ["Bamboozling", "Bamboozled"], ["Hornswoggling", "Hornswoggled"], ["Futzing", "Futzed"],
+        ["Smooshing", "Smooshed"], ["Boondoggling", "Boondoggled"], ["Canoodling", "Canoodled"],
+        ["Discombobing", "Discombobed"], ["Flummoxing", "Flummoxed"], ["Gobsmacking", "Gobsmacked"],
+        ["Wibbling", "Wibbled"], ["Fandangling", "Fandangled"]
     ]
     property var phrase: phrases[0]
     readonly property string thinkingText: phrase[0] + "…"

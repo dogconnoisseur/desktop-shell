@@ -11,6 +11,10 @@ local launch = shellDir .. "/scripts/start"
 local okColors, colors = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/islet-colors.lua")
 ISLET_COLORS = okColors and type(colors) == "table" and colors or {}
 
+-- The screen's scale, when set in Settings (Display & Power): written by scripts/power,
+-- read after hyprland.lua's own monitor rule so it wins.
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/islet-display.lua")
+
 -- Start once per session (not on every config reload).
 hl.on("hyprland.start", function()
 	hl.exec_cmd(launch)

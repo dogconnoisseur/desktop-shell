@@ -88,7 +88,7 @@ Singleton {
         batCharging: g(0xF0084), batAlert: g(0xF0083), plug: g(0xF06A5),
         bell: g(0xF009A), bellOff: g(0xF009B),
         play: g(0xF040A), pause: g(0xF03E4), next: g(0xF04AD), prev: g(0xF04AE),
-        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), mic: g(0xF036C), micOff: g(0xF036D), camera: g(0xF05A0), lock: g(0xF033E), sleep: g(0xF0594), logout: g(0xF0343), reboot: g(0xF0709), power: g(0xF0425), record: g(0xF044A), open: g(0xF03CC), resets: g(0xF0450), timer: g(0xF051B), game: g(0xF0297), code: g(0xF0169), console: g(0xF018D), diagError: g(0xF0159), diagWarn: g(0xF0026), restart: g(0xF0450), pause: g(0xF03E4), play: g(0xF040A), plus: g(0xF0415), stop: g(0xF04DB), image: g(0xF02E9), work: g(0xF00D6), palette: g(0xF03D8), cog: g(0xF0493), info: g(0xF02FD), account: g(0xF0004), island: g(0xF104F)
+        music: g(0xF075A), grid: g(0xF0570), close: g(0xF0156), keyboard: g(0xF030C), search: g(0xF0349), app: g(0xF03D6), clipboard: g(0xF0147), mic: g(0xF036C), micOff: g(0xF036D), camera: g(0xF05A0), lock: g(0xF033E), sleep: g(0xF0594), logout: g(0xF0343), reboot: g(0xF0709), power: g(0xF0425), record: g(0xF044A), open: g(0xF03CC), resets: g(0xF0450), timer: g(0xF051B), game: g(0xF0297), code: g(0xF0169), console: g(0xF018D), diagError: g(0xF0159), diagWarn: g(0xF0026), restart: g(0xF0450), pause: g(0xF03E4), play: g(0xF040A), plus: g(0xF0415), stop: g(0xF04DB), image: g(0xF02E9), work: g(0xF00D6), palette: g(0xF03D8), cog: g(0xF0493), info: g(0xF02FD), account: g(0xF0004), island: g(0xF104F), brightness: g(0xF00DF), nightLight: g(0xF0594), battery: g(0xF0079)
     })
 
     function volumeIcon(v, muted) {

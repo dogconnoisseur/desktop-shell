@@ -4,7 +4,8 @@ import Quickshell
 import Quickshell.Io
 
 // Behaviour knobs. The island's are set in Settings (the Island page) and kept in
-// ~/.local/share/islet/island.json; the rest are fixed here.
+// ~/.local/share/islet/island.json; display and power ones (the Display & Power page) in
+// ~/.local/share/islet/system.json, which services/Power.qml applies; the rest are fixed here.
 Singleton {
     id: root
 
@@ -30,7 +31,20 @@ Singleton {
     property alias osdTimeout: island.osdTimeout
     property alias lowBattery: island.lowBattery
 
-    function set(key, value) { island[key] = value }
+    // ---- set in Settings: display and power (services/Power.qml applies them) ----
+    property alias scale: system.scale                  // the screen's scale; 0 for Hyprland's own pick
+    property alias nightLight: system.nightLight        // warmer colours (needs hyprsunset)
+    property alias nightTemp: system.nightTemp          // kelvin
+    // Idle (written to ~/.config/hypr/hypridle.conf): seconds, 0 for never
+    property alias idleDim: system.idleDim
+    property alias idleScreenOff: system.idleScreenOff
+    property alias idleLock: system.idleLock
+    property alias idleSuspend: system.idleSuspend
+
+    function set(key, value) {
+        if (key in system) system[key] = value
+        else island[key] = value
+    }
 
     FileView {
         path: Quickshell.env("HOME") + "/.local/share/islet/island.json"
@@ -60,6 +74,26 @@ Singleton {
             property int shotTimeout: 4000
             property int osdTimeout: 1500
             property int lowBattery: 15
+        }
+    }
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/share/islet/system.json"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+
+        JsonAdapter {
+            id: system
+            property real scale: 0
+            property bool nightLight: false
+            property int nightTemp: 4500
+            property int idleDim: 0
+            property int idleScreenOff: 0
+            property int idleLock: 1800
+            property int idleSuspend: 3600
         }
     }
 

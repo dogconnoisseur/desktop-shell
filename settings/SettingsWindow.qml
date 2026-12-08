@@ -352,7 +352,7 @@ LazyLoader {
                             text: Settings.inList ? "j/k  pages\nl/Enter  open\nEsc  close"
                                 : Settings.editingName ? "Enter  save\nEsc  cancel"
                                 : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? "j/k  scroll\nh  pages\nEsc  close"
-                                : Settings.pageId === "island" ? "j/k  move\nh/l  choose\nEnter  switch\nh  pages\nEsc  close"
+                                : Settings.pageId === "island" || Settings.pageId === "power" ? "j/k  move\nh/l  choose\nEnter  switch\nh  pages\nEsc  close"
                                 : Settings.pageId === "profile" ? "h/j/k/l  move\ni/Enter  edit name\nEnter  use picture\nh  pages\nEsc  close"
                                 : "h/j/k/l  move\nEnter  use it\nTab  next section\nh  pages\nEsc  close"
                             color: Theme.fgDim
@@ -385,8 +385,22 @@ LazyLoader {
                     }
 
                     // ---- Island ----
-                    IslandPage {
+                    OptionsPage {
+                        pageId: "island"
+                        title: "Island"
+                        description: "What it pops up for, for how long, and how it behaves. Changes apply at once"
                         visible: Settings.pageId === "island" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
+                    // ---- Display & Power ----
+                    OptionsPage {
+                        pageId: "power"
+                        title: "Display & Power"
+                        description: "Brightness, scale and night light; the battery; when the screen dims, locks and sleeps"
+                        visible: Settings.pageId === "power" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
                         Layout.fillHeight: true
