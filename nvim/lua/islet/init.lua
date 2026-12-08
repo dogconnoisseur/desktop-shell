@@ -38,7 +38,10 @@ local function collect()
   local cur = vim.api.nvim_get_current_buf()
   local errors, warnings, items = 0, 0, {}
   for _, d in ipairs(vim.diagnostic.get(nil, { severity = { min = sev.WARN } })) do
-    local name = vim.api.nvim_buf_is_valid(d.bufnr) and vim.api.nvim_buf_get_name(d.bufnr) or ""
+    -- Only files you have open: language servers also report on files they merely scanned
+    -- (a library, the rest of the workspace), which sit in hidden, unlisted buffers
+    local name = vim.api.nvim_buf_is_valid(d.bufnr) and vim.bo[d.bufnr].buflisted
+        and vim.api.nvim_buf_get_name(d.bufnr) or ""
     if name ~= "" then
       if d.severity == sev.ERROR then errors = errors + 1 else warnings = warnings + 1 end
       table.insert(items, {
@@ -87,7 +90,7 @@ function M.setup()
   if vim.fn.executable "qs" == 0 or vim.v.servername == "" then return end
   timer = vim.uv.new_timer()
   local group = vim.api.nvim_create_augroup("islet", { clear = true })
-  vim.api.nvim_create_autocmd({ "DiagnosticChanged", "BufEnter" }, { group = group, callback = schedule })
+  vim.api.nvim_create_autocmd({ "DiagnosticChanged", "BufEnter", "BufDelete" }, { group = group, callback = schedule })
   -- The island follows the Neovim you're in, and hides this one while its terminal shows
   -- another zellij tab or pane (it asks zellij which pane is focused)
   vim.api.nvim_create_autocmd("FocusGained", { group = group, callback = function() push(true) end })
