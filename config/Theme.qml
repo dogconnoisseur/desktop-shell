@@ -81,7 +81,7 @@ Singleton {
     readonly property color dangerLine: Qt.alpha(red, 0.8)
     readonly property color dangerText: Qt.lighter(red, 1.3)
     // A dark backing with the theme's tint, for a menu or label that must read over anything
-    readonly property color popover: Qt.alpha(island, 0.94)
+    readonly property color popover: island   // menus and popups: solid, like every surface
     // A window's tile in the overview: a step up from the island's dark, and toward the accent
     // under the pointer
     readonly property color tile: Qt.alpha(Qt.lighter(island, 1.5), 0.92)

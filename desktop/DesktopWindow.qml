@@ -26,7 +26,9 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.namespace: "islet-desktop"
-    WlrLayershell.layer: WlrLayer.Bottom
+    // Under the gadgets (they're on the bottom layer too), but over them while the right-click
+    // menu shows, so it isn't hidden behind one: until it has faded out
+    WlrLayershell.layer: menu.visible ? WlrLayer.Top : WlrLayer.Bottom
     // Takes the keyboard only when you click the desktop (for F2, Delete, Ctrl+C, …)
     WlrLayershell.keyboardFocus: !hasIcons || lettingGo ? WlrKeyboardFocus.None
                                : grabbed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand

@@ -159,7 +159,7 @@ LazyLoader {
                             id: screenBox
                             width: win.tileW
                             height: win.tileH
-                            radius: 0   // square tiles
+                            radius: Theme.radiusLarge   // as the wallpaper tiles in Settings
                             color: Qt.rgba(0, 0, 0, 0.35)
                             scale: tileMouse.containsMouse && !win.dragging ? 1.025 : 1
                             Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
@@ -176,7 +176,7 @@ LazyLoader {
                                 asynchronous: true
                                 // Dim unless selected: the light wallpaper in the gaps round a window
                                 // would otherwise read as an outline
-                                opacity: tile.picked || tile.dropHere ? 0.9 : 0.3
+                                opacity: tile.picked || tile.dropHere ? 0.9 : 0.5
                                 Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
                             }
 
@@ -218,7 +218,9 @@ LazyLoader {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: Theme.radiusSmall
-                                        color: winMouse.containsMouse ? Theme.tileHover : Theme.tile
+                                        // Solid, like every other surface: the wallpaper doesn't show through
+                                        color: winMouse.containsMouse ? Qt.tint(Qt.lighter(Theme.island, 1.5), Qt.alpha(Theme.accent, 0.18))
+                                                                      : Qt.lighter(Theme.island, 1.5)
                                         border.width: 1
                                         border.color: Theme.hairline
 
@@ -300,16 +302,17 @@ LazyLoader {
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 0
+                                radius: Theme.radiusLarge
                                 color: "transparent"
-                                // Only the selected workspace (or the one a window is dropped on) gets an outline
+                                // The selected workspace (or the one a window is dropped on) gets the focus
+                                // ring; the rest a hairline, as the cards in Settings
                                 border.width: Theme.focusWidth
-                                border.color: tile.dropHere || (tile.picked && !win.dragging) ? Theme.focusRing : "transparent"
+                                border.color: tile.dropHere || (tile.picked && !win.dragging) ? Theme.focusRing : Theme.hairline
                                 Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                             }
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 0
+                                radius: Theme.radiusLarge
                                 visible: tile.dropHere
                                 color: Qt.alpha(Theme.accent, 0.25)
                             }
