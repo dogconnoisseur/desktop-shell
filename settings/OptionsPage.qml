@@ -38,6 +38,9 @@ Flickable {
         function onSoundIndexChanged() { if (page.pageId === "sound") page.reveal(page.rowItems[page.current]) }
         function onAppsIndexChanged() { if (page.pageId === "apps") page.reveal(page.rowItems[page.current]) }
         function onLangsIndexChanged() { if (page.pageId === "langs") page.reveal(page.rowItems[page.current]) }
+        function onNetworkIndexChanged() { if (page.pageId === "network") page.reveal(page.rowItems[page.current]) }
+        function onDatetimeIndexChanged() { if (page.pageId === "datetime") page.reveal(page.rowItems[page.current]) }
+        function onStorageIndexChanged() { if (page.pageId === "storage") page.reveal(page.rowItems[page.current]) }
     }
 
     // The rows by group, keeping each row's place in the whole list (the keyboard's index)
@@ -161,6 +164,7 @@ Flickable {
                                     spacing: 2
                                     Label {
                                         text: row.spec.title
+                                        color: row.spec.error ? Theme.red : Theme.fg
                                         wrapMode: Text.Wrap
                                         elide: Text.ElideNone
                                         Layout.fillWidth: true
@@ -181,11 +185,70 @@ Flickable {
                                     id: control
                                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                                     opacity: row.off ? 0.4 : 1
-                                    width: row.kind === "choice" ? choices.width : row.kind === "slider" ? Math.min(220, row.width * 0.45)
+                                    width: row.kind === "meter" ? Math.min(180, row.width * 0.35) : row.kind === "entry" ? Math.min(240, row.width * 0.5) : row.kind === "choice" ? choices.width : row.kind === "slider" ? Math.min(220, row.width * 0.45)
                                          : row.kind === "info" ? info.implicitWidth : row.kind === "pick" ? 22
                                          : row.kind === "cycle" ? cycler.width : row.kind === "buttons" ? buttons.width : 40
                                     height: row.kind === "choice" ? choices.height : row.kind === "info" ? info.implicitHeight
-                                          : row.kind === "cycle" || row.kind === "buttons" ? 28 : 22
+                                          : row.kind === "cycle" || row.kind === "buttons" || row.kind === "entry" ? 30 : 22
+
+                                    // Meter: how full (0 to 1), the percent beside it; red past 90%
+                                    Item {
+                                        visible: row.kind === "meter"
+                                        anchors.fill: parent
+                                        readonly property real v: row.kind === "meter" ? Math.max(0, Math.min(1, row.spec.value())) : 0
+                                        Rectangle {
+                                            anchors { left: parent.left; right: pct.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                            height: 8; radius: 4
+                                            color: Qt.rgba(1, 1, 1, 0.1)
+                                            Rectangle {
+                                                width: Math.max(height, parent.width * parent.parent.v)
+                                                height: parent.height; radius: 4
+                                                color: parent.parent.v > 0.9 ? Theme.red : Theme.accent
+                                            }
+                                        }
+                                        Label {
+                                            id: pct
+                                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                            width: 36
+                                            horizontalAlignment: Text.AlignRight
+                                            text: Math.round(parent.v * 100) + "%"
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+                                    // Entry: a text field (a Wi-Fi password), typing into it at once;
+                                    // Enter sends it, Esc gives up
+                                    Rectangle {
+                                        visible: row.kind === "entry"
+                                        anchors.fill: parent
+                                        radius: 8
+                                        color: Qt.rgba(1, 1, 1, 0.06)
+                                        border.width: 1
+                                        border.color: field.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                        TextInput {
+                                            id: field
+                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            enabled: row.kind === "entry"
+                                            echoMode: row.spec.secret ? TextInput.Password : TextInput.Normal
+                                            color: Theme.fg
+                                            selectionColor: Theme.accent
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.fontSize
+                                            clip: true
+                                            Component.onCompleted: if (row.kind === "entry") { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
+                                            Component.onDestruction: if (activeFocus) Settings.typing = false
+                                            onAccepted: { const t = text; text = ""; Settings.typing = false; row.spec.submit(t) }
+                                            Keys.onEscapePressed: e => { text = ""; Settings.typing = false; row.spec.cancel(); e.accepted = true }
+                                            Label {
+                                                visible: !field.text
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "Type it, then Enter"
+                                                color: Theme.fgDim
+                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                            }
+                                        }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: { field.forceActiveFocus(); Settings.typing = true } }
+                                    }
 
                                     // Cycle: ‹ the one picked ›, stepping through the options
                                     Rectangle {

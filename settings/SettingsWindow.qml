@@ -9,7 +9,7 @@ import qs.components
 // down the left (you at the top: Profile; then Appearance, Island, Shortcuts, About). Picking a theme recolours this window too, as a live preview.
 //   h/j/k/l or arrows   move          Enter or Space   use it
 //   Tab                 themes / wallpapers             Esc or SUPER+W   close
-//   1 – 9               Profile / Appearance / Island / Display & Power / Sound / Apps / Languages / Shortcuts / About    (j/k scroll Shortcuts and About)
+//   1 – 9, 0            the first ten pages (Profile … Languages), in the list's order    (j/k scroll Shortcuts and About)
 //   / or Ctrl+F         search: j/k or arrows pick, Enter opens, Esc clears
 // Built once, in the background when the shell starts, then only shown and hidden: building
 // it on every open made opening it lag.
@@ -47,6 +47,11 @@ LazyLoader {
             id: content
             anchors.fill: parent
             focus: true
+            // Done typing in a row's text field: keys come here again
+            Connections {
+                target: Settings
+                function onTypingChanged() { if (!Settings.typing) content.forceActiveFocus() }
+            }
             Keys.onPressed: e => {
                 const k = e.key
                 Settings.keyboardNav = true
@@ -69,7 +74,8 @@ LazyLoader {
                     Settings.editingName = true; e.accepted = true; return
                 }
                 if (k === Qt.Key_Escape) Settings.close()
-                else if (k >= Qt.Key_1 && k < Qt.Key_1 + Settings.pages.length) Settings.page = k - Qt.Key_1
+                else if (k >= Qt.Key_1 && k < Qt.Key_1 + Math.min(9, Settings.pages.length)) Settings.page = k - Qt.Key_1
+                else if (k === Qt.Key_0 && Settings.pages.length >= 10) Settings.page = 9
                 else if (about && (k === Qt.Key_K || k === Qt.Key_Up)) scrolling.scroll(-60)
                 else if (about && (k === Qt.Key_J || k === Qt.Key_Down)) scrolling.scroll(60)
                 else if (about && (k === Qt.Key_D && (e.modifiers & Qt.ControlModifier))) scrolling.scroll(scrolling.height / 2)
@@ -274,8 +280,30 @@ LazyLoader {
                                 readonly property bool active: Settings.page === index
                                 // The first entry is you: your picture and name, a little taller
                                 readonly property bool isProfile: modelData.id === "profile"
+                                // The first page of a new section (not the first after you): a line above
+                                // it, with the section's name on it; none in the narrow list
+                                readonly property bool startsSection: index > 1 && Settings.pages[index - 1].section !== modelData.section
                                 Layout.fillWidth: true
                                 Layout.bottomMargin: isProfile ? 21 : 0   // room for the line under it
+                                Layout.topMargin: startsSection && !win.compact ? 23 : 0   // narrow: none, just the icons
+                                Item {
+                                    visible: parent.startsSection && !win.compact
+                                    anchors { bottom: parent.top; bottomMargin: 6; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
+                                    height: sectionName.implicitHeight
+                                    Label {
+                                        id: sectionName
+                                        anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
+                                        text: parent.parent.modelData.section ?? ""
+                                        color: Theme.fgDim
+                                        font.pixelSize: Theme.fontSizeSmall - 1
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Rectangle {
+                                        anchors { left: sectionName.right; leftMargin: 8; right: parent.right; verticalCenter: parent.verticalCenter }
+                                        height: 1
+                                        color: Qt.rgba(1, 1, 1, 0.08)
+                                    }
+                                }
                                 implicitHeight: isProfile && !win.compact ? 52 : 36   // square in the narrow list
                                 radius: 10
                                 // Ring: the keyboard is in the page list
@@ -403,6 +431,39 @@ LazyLoader {
                         title: "Display & Power"
                         description: "Brightness, scale and night light; the battery; when the screen dims, locks and sleeps"
                         visible: Settings.pageId === "power" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
+                    // ---- Wi-Fi & Bluetooth ----
+                    OptionsPage {
+                        pageId: "network"
+                        title: "Wi-Fi & Bluetooth"
+                        description: "Networks to join and the devices you use. Saved networks and paired devices reconnect by themselves"
+                        visible: Settings.pageId === "network" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
+                    // ---- Date & Time ----
+                    OptionsPage {
+                        pageId: "datetime"
+                        title: "Date & Time"
+                        description: "How the time shows, and where it comes from"
+                        visible: Settings.pageId === "datetime" && !Settings.query
+                        compact: win.compact
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+
+                    // ---- Storage ----
+                    OptionsPage {
+                        pageId: "storage"
+                        title: "Storage"
+                        description: "How full your disks are, and what you can safely clear to make room"
+                        visible: Settings.pageId === "storage" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
                         Layout.fillHeight: true

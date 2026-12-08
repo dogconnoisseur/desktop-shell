@@ -195,7 +195,7 @@ Singleton {
         const d = new Date(ms), h = d.getHours() % 12 || 12, m = d.getMinutes()
         return h + (m ? ":" + String(m).padStart(2, "0") : "")
     }
-    function time(ms) { return Qt.formatDateTime(new Date(ms), "h:mm AP") }
+    function time(ms) { return Qt.formatDateTime(new Date(ms), Config.timeFormat) }
     // "2:00 – 10:30 PM", or "6:00 AM – 2:30 PM"
     function range(s) {
         const a = time(s.start), b = time(s.end)

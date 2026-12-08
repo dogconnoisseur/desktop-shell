@@ -51,7 +51,7 @@ View {
         Label {
             id: restTime
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "h:mm AP")
+            text: Qt.formatDateTime(clock.date, Config.timeFormat)
             font.weight: Font.DemiBold
         }
         // A work day: a briefcase and today's hours ("2–10:30"), until the shift ends
@@ -112,7 +112,7 @@ View {
 
         Label {
             Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatDateTime(clock.date, "h:mm AP")
+            text: Qt.formatDateTime(clock.date, Config.timeFormat)
             font.pixelSize: 30
             font.weight: Font.DemiBold
         }

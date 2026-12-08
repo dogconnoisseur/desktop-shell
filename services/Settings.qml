@@ -5,13 +5,15 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Nine pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Twelve pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
 //   Languages   coding languages: what's installed and its version; install more.
 //   Apps        default apps (browser, files, images…), and each app: open, hide, uninstall.
+//   Wi-Fi & Bluetooth  networks (connect, forget, type a password) and devices (pair, connect, forget).
+//   Date & Time  12 or 24-hour clock, time zone, syncing.   Storage  disks, and cleaning up.
 //   Sound       volume, mute, which speaker plays and which mic records, each app's volume.
 //   Display & Power  brightness, scale, night light, battery, when to dim, lock and sleep.
 //   Island      what it pops up for, how long, and how it behaves (kept by config/Config.qml).
@@ -19,7 +21,7 @@ import qs.config
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
 //   Tab                 themes / wallpapers             Esc     close
-//   1 – 9               Profile / Appearance / Island / Display & Power / Sound / Apps / Languages / Shortcuts / About    h at a page's left edge: the page list
+//   1 – 9, 0            the first ten pages (Profile … Languages), in the list's order    h at a page's left edge: the page list
 Singleton {
     id: root
 
@@ -51,19 +53,23 @@ Singleton {
     // ---- pages ----
     readonly property var pages: [
         { id: "profile", name: "Profile", icon: "account" },
-        { id: "appearance", name: "Appearance", icon: "palette" },
-        { id: "island", name: "Island", icon: "island" },
-        { id: "power", name: "Display & Power", icon: "laptop" },
-        { id: "sound", name: "Sound", icon: "speaker" },
-        { id: "apps", name: "Apps", icon: "app" },
-        { id: "langs", name: "Languages", icon: "code" },
-        { id: "shortcuts", name: "Shortcuts", icon: "keyboard" },
-        { id: "about", name: "About", icon: "info" }
+        { id: "appearance", name: "Appearance", icon: "palette", section: "Personal" },
+        { id: "island", name: "Island", icon: "island", section: "Personal" },
+        { id: "power", name: "Display & Power", icon: "laptop", section: "System" },
+        { id: "network", name: "Wi-Fi & Bluetooth", icon: "wifi4", section: "System" },
+        { id: "sound", name: "Sound", icon: "speaker", section: "System" },
+        { id: "datetime", name: "Date & Time", icon: "clock", section: "System" },
+        { id: "storage", name: "Storage", icon: "storage", section: "System" },
+        { id: "apps", name: "Apps", icon: "app", section: "Software" },
+        { id: "langs", name: "Languages", icon: "code", section: "Software" },
+        { id: "shortcuts", name: "Shortcuts", icon: "keyboard", section: "Help" },
+        { id: "about", name: "About", icon: "info", section: "Help" }
     ]
     property int page: 1
     readonly property string pageId: pages[page]?.id ?? ""
     function goTo(id) { const i = pages.findIndex(p => p.id === id); if (i >= 0) page = i }
-    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true; editingName = false; armed = "" }
+    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true;
+        if (pageId === "datetime") timeInfo.running = true; if (pageId === "storage") loadStorage(); editingName = false; armed = "" }
 
     function refresh() {
         loadProfile()
@@ -351,6 +357,17 @@ Singleton {
         // Display & Power
         add("Display & Power", "Brightness, scale, battery, sleep", "laptop", "power", "display screen power battery sleep idle", () => { powerIndex = 0 })
         powerRows.forEach((row, i) => add(row.title, row.detail || row.group, "laptop", "power", "display power " + row.group, () => { powerIndex = i }))
+        // Wi-Fi & Bluetooth
+        add("Wi-Fi & Bluetooth", "Networks and devices", "wifi4", "network", "wifi wi-fi wireless network internet bluetooth headphones pair devices", () => { networkIndex = 0 })
+        add("Wi-Fi", "On or off, and the networks nearby", "wifi4", "network", "wifi wireless network internet", () => { networkIndex = 0 })
+        add("Bluetooth", "On or off, and your devices", "bt", "network", "bluetooth pair devices headphones", () => { networkIndex = Math.max(0, networkRows.findIndex(r => r.group === "Bluetooth")) })
+        // Date & Time, Storage
+        add("Date & Time", "Clock format, time zone, syncing", "clock", "datetime", "date time clock 24 hour timezone zone sync ntp", () => { datetimeIndex = 0 })
+        add("24-hour clock", "Date & Time", "clock", "datetime", "clock time format 24 hour military", () => { datetimeIndex = 1 })
+        add("Time zone", "Date & Time", "clock", "datetime", "timezone zone", () => { datetimeIndex = 3 })
+        add("Storage", "Disk space, and cleaning up", "storage", "storage", "storage disk space free full clean cache trash logs packages", () => { storageIndex = 0 })
+        add("Empty the trash", "Storage", "storage", "storage", "trash bin delete", () => { storageIndex = Math.max(0, storageRows.findIndex(r => r.title === "Trash")) })
+        add("Clean the package cache", "Storage", "storage", "storage", "pacman cache paccache packages", () => { storageIndex = Math.max(0, storageRows.findIndex(r => r.title === "Package cache")) })
         // Sound
         add("Sound", "Volume, speakers, headphones, microphone", "speaker", "sound", "sound audio volume speaker headphones microphone mic output input", () => { soundIndex = 0 })
         soundRows.forEach((row, i) => add(row.title, row.detail || row.group, "speaker", "sound", "sound audio " + row.group, () => { soundIndex = i }))
@@ -571,6 +588,145 @@ Singleton {
         b.run()
     }
 
+    // ---- Wi-Fi & Bluetooth: services/Wifi.qml (nmcli) and services/Bt.qml (BlueZ), as the island's pickers ----
+    // While the page shows, Wi-Fi scans and Bluetooth looks for devices nearby
+    readonly property bool networkShown: open && pageId === "network" && !query
+    onNetworkShownChanged: { Wifi.settingsLooking = networkShown; Bt.settingsLooking = networkShown }
+    readonly property var networkRows: {
+        const rows = [{ group: "Wi-Fi", title: "Wi-Fi", glyph: Wifi.enabled ? Theme.icons.wifi4 : Theme.icons.wifiOff,
+                        detail: !Wifi.enabled ? "Off" : Wifi.networks.find(n => n.inUse) ? "Connected to " + Wifi.networks.find(n => n.inUse).ssid : "Not connected",
+                        get: () => Wifi.enabled, set: v => Wifi.setEnabled(v) }]
+        if (Wifi.error) rows.push({ group: "Wi-Fi", kind: "info", title: Wifi.error, error: true, value: () => "" })
+        if (Wifi.enabled) {
+            for (const n of Wifi.networks) {
+                if (Wifi.asking === n.ssid) {
+                    rows.push({ group: "Wi-Fi", kind: "entry", id: "wifi-pass", title: n.ssid, glyph: Theme.wifiIcon(n.signal),
+                        detail: "Password", secret: true,
+                        submit: t => Wifi.submitPassword(t), cancel: () => { Wifi.asking = "" } })
+                    continue
+                }
+                const status = Wifi.connecting === n.ssid ? "Connecting…" : n.inUse ? "Connected" : n.saved ? "Saved" : n.secure ? "Needs a password" : "Open"
+                rows.push({ group: "Wi-Fi", kind: "buttons", id: "wifi:" + n.ssid, title: n.ssid, glyph: Theme.wifiIcon(n.signal),
+                    dim: !n.inUse, detail: status + "  ·  " + n.signal + "%",
+                    buttons: () => [{ label: n.inUse ? "Disconnect" : "Connect", run: () => Wifi.activate(Wifi.networks.indexOf(n)) }]
+                        .concat(n.saved ? [{ label: "Forget", danger: true, confirm: true, run: () => Wifi.forget(Wifi.networks.indexOf(n)) }] : []) })
+            }
+            rows.push({ group: "Wi-Fi", kind: "buttons", id: "wifi-scan", title: Wifi.scanning ? "Looking for networks…" : Wifi.networks.length + " networks nearby",
+                glyph: Theme.icons.search, dim: true, buttons: () => [{ label: "Look again", run: () => Wifi.rescan() }] })
+        }
+        if (!Bt.available) {
+            rows.push({ group: "Bluetooth", kind: "info", title: "Bluetooth", glyph: Theme.icons.btOff,
+                detail: "No adapter, or the bluetooth service isn't running (systemctl enable --now bluetooth)", value: () => "" })
+            return rows
+        }
+        rows.push({ group: "Bluetooth", title: "Bluetooth", glyph: !Bt.enabled ? Theme.icons.btOff : Bt.connected.length ? Theme.icons.btConnected : Theme.icons.bt,
+            detail: !Bt.enabled ? "Off" : Bt.connected.length ? "Connected to " + Bt.connected.map(d => Bt.label(d)).join(", ") : Bt.scanning ? "Looking for devices…" : "On",
+            get: () => Bt.enabled, set: v => Bt.setEnabled(v) })
+        if (Bt.error) rows.push({ group: "Bluetooth", kind: "info", title: Bt.error, error: true, value: () => "" })
+        if (Bt.enabled) {
+            const device = (d, group) => {
+                const state = Bt.pairing === d ? "Pairing…" : Bt.connecting === d ? "Connecting…" : Bt.busy(d) ? "…"
+                    : d.connected ? "Connected" + (d.batteryAvailable ? "  ·  " + Math.round(d.battery * 100) + "%" : "")
+                    : d.paired ? "Not connected" : "Not paired"
+                return { group, kind: "buttons", id: "bt:" + d.address, title: Bt.label(d), glyph: Bt.deviceIcon(d), dim: !d.connected, detail: state,
+                    buttons: () => [{ label: d.connected ? "Disconnect" : d.paired ? "Connect" : "Pair", run: () => Bt.use(d) }]
+                        .concat(d.paired ? [{ label: "Forget", danger: true, confirm: true, run: () => Bt.forgetDevice(d) }] : []) }
+            }
+            Bt.paired.forEach(d => rows.push(device(d, "My devices")))
+            Bt.nearby.forEach(d => rows.push(device(d, "Nearby")))
+            if (!Bt.nearby.length) rows.push({ group: "Nearby", kind: "info", title: Bt.scanning ? "Looking for devices…" : "Nothing nearby",
+                detail: "Put the device in pairing mode", value: () => "" })
+        }
+        return rows
+    }
+
+    // A command that needs root, in a terminal: it asks for the password there, and shows what happens
+    function inTerminal(title, cmd, after) {
+        Quickshell.execDetached(["alacritty", "--title", title, "-e", "bash", "-c",
+            cmd + "; echo; read -n1 -s -p 'Press any key to close'"])
+    }
+
+    // ---- Date & Time: the clock's format (Config), the time zone and syncing (timedatectl) ----
+    SystemClock { id: clock; precision: SystemClock.Seconds; enabled: root.open && root.pageId === "datetime" }
+    property var timeState: ({ zone: "", ntp: false, synced: false })
+    Process {
+        id: timeInfo
+        command: ["timedatectl", "show"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = {}
+                text.split("\n").forEach(l => { const i = l.indexOf("="); if (i > 0) f[l.slice(0, i)] = l.slice(i + 1) })
+                root.timeState = { zone: f.Timezone ?? "", ntp: f.NTP === "yes", synced: f.NTPSynchronized === "yes" }
+            }
+        }
+    }
+    // Back from the terminal: read again (the window comes back into focus)
+    Timer { interval: 4000; repeat: true; running: root.open && root.pageId === "datetime"; onTriggered: timeInfo.running = true }
+    // The date as its own string: it changes once a day, so the rows aren't rebuilt every second
+    readonly property string today: clock.date ? Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy") : ""
+    readonly property var datetimeRows: {
+        const zone = timeState.zone
+        return [
+            { group: "Now", kind: "info", title: today, glyph: Theme.icons.clock,
+              detail: zone, value: () => Qt.formatDateTime(clock.date, Config.clock24 ? "HH:mm:ss" : "h:mm:ss AP") },
+            { group: "Clock", key: "clock24", title: "24-hour clock", detail: Config.clock24 ? "14:05" : "2:05 PM" },
+            { group: "Time zone and syncing", title: "Set the time automatically",
+              detail: timeState.ntp ? (timeState.synced ? "From the internet, in sync" : "From the internet, not in sync yet") : "Off: the time is set by hand",
+              get: () => root.timeState.ntp,
+              set: v => root.inTerminal("Set the time automatically", "sudo timedatectl set-ntp " + (v ? "true" : "false")) },
+            // Every zone, searchable, in a terminal (fzf when it's there), then the password
+            { group: "Time zone and syncing", kind: "buttons", id: "tz", title: "Time zone", detail: zone || "Unknown",
+              buttons: () => [{ label: "Change", run: () => root.inTerminal("Time zone",
+                  'z=$(timedatectl list-timezones | if command -v fzf >/dev/null; then fzf --prompt="Time zone: " --height=20; '
+                  + 'else cat >/dev/null; read -rp "Time zone (like Europe/Paris): " z </dev/tty; echo "$z"; fi) && [ -n "$z" ] && sudo timedatectl set-timezone "$z" && echo "Now: $z"') }] },
+        ]
+    }
+
+    // ---- Storage: disks, and what can be cleaned up (scripts/storage) ----
+    property var storage: null
+    property bool measuring: false
+    Process {
+        id: storageList
+        command: [Quickshell.shellDir + "/scripts/storage", "list"]
+        stdout: StdioCollector { onStreamFinished: { try { root.storage = JSON.parse(text) } catch (e) {} root.measuring = false } }
+    }
+    function loadStorage() { if (!storageList.running) { measuring = true; storageList.running = true } }
+    Process {
+        id: storageClean
+        onExited: root.loadStorage()
+    }
+    function cleanMine(what) { storageClean.command = [Quickshell.shellDir + "/scripts/storage", "clean", what]; storageClean.running = true }
+    readonly property var storageRows: {
+        const s = storage
+        if (!s) return [{ group: "Disks", kind: "info", title: "Measuring…", value: () => "" }]
+        const names = { "/": "System", "/home": "Home", "/boot": "Boot" }
+        const rows = s.disks.map(d => ({ group: "Disks", kind: "meter", glyph: Theme.icons.storage, title: names[d.mount] ?? d.mount,
+            detail: bytes(d.free) + " free of " + bytes(d.size),
+            value: () => d.used / Math.max(1, d.used + d.free) }))
+        const clean = (title, size, detail, buttons) => rows.push({ group: "Clean up", kind: "buttons", id: "clean:" + title, title,
+            detail: detail, glyph: Theme.icons.delete ?? Theme.icons.close, dim: !size, size, buttons: () => size ? buttons : [] })
+        clean("Package cache", s.pkgcache, bytes(s.pkgcache) + "  ·  old versions of packages; keeps the one before each, for going back",
+            [{ label: "Clean", confirm: true, run: () => root.inTerminal("Clean the package cache", "sudo paccache -rk1 && sudo paccache -ruk0") }])
+        clean("Unused packages", s.orphans.count, s.orphans.count ? s.orphans.count + " packages, " + bytes(s.orphans.size) + "  ·  installed for something since removed" : "None",
+            [{ label: "Remove", confirm: true, run: () => root.inTerminal("Remove unused packages", "sudo pacman -Rns $(pacman -Qdtq)") }])
+        clean("Trash", s.trash, s.trash ? bytes(s.trash) : "Empty",
+            [{ label: "Empty", confirm: true, run: () => root.cleanMine("trash") }])
+        clean("System logs", s.journal, bytes(s.journal) + "  ·  keeps the last 200 MB",
+            [{ label: "Trim", confirm: true, run: () => root.inTerminal("Trim the system logs", "sudo journalctl --vacuum-size=200M") }])
+        clean("Thumbnails", s.thumbs, bytes(s.thumbs) + "  ·  made again when needed",
+            [{ label: "Clear", run: () => root.cleanMine("thumbs") }])
+        if (s.clipboard >= 0)
+            clean("Clipboard history", s.clipboard, s.clipboard + " items",
+                [{ label: "Clear", confirm: true, run: () => root.cleanMine("clipboard") }])
+        rows.push({ group: "Folders", kind: "buttons", id: "dl", title: "Downloads", glyph: Theme.icons.open, detail: bytes(s.downloads),
+            buttons: () => [{ label: "Open", run: () => { Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/Downloads"]); root.close() } }] })
+        rows.push({ group: "Folders", kind: "info", title: "App caches", glyph: Theme.icons.open, detail: "~/.cache: apps make these again; clear one by hand if it's big",
+            value: () => root.bytes(s.cache) })
+        rows.push({ group: "Folders", kind: "buttons", id: "measure", title: root.measuring ? "Measuring…" : "Measure again", glyph: Theme.icons.search, dim: true,
+            buttons: () => [{ label: "Measure", run: () => root.loadStorage() }] })
+        return rows
+    }
+
     // ---- Languages: coding languages and toolchains, their versions (scripts/langs) ----
     property var langs: []
     Process {
@@ -604,14 +760,29 @@ Singleton {
     property int soundIndex: 0
     property int appsIndex: 0
     property int langsIndex: 0
+    property int networkIndex: 0
+    property int datetimeIndex: 0
+    onDatetimeIndexChanged: { rowButton = 0; armed = "" }
+    property int storageIndex: 0
+    onStorageIndexChanged: { rowButton = 0; armed = "" }
+    property bool typing: false             // in a row's text field (a Wi-Fi password)
+    onNetworkIndexChanged: { rowButton = 0; armed = "" }
+    onNetworkRowsChanged: if (networkIndex >= networkRows.length) networkIndex = Math.max(0, networkRows.length - 1)
     onLangsIndexChanged: { rowButton = 0; armed = "" }
     onSoundRowsChanged: if (soundIndex >= soundRows.length) soundIndex = Math.max(0, soundRows.length - 1)
-    function rowsPage(id) { return ["island", "power", "sound", "apps", "langs"].includes(id) }
-    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : id === "sound" ? soundRows : id === "apps" ? appsRows : id === "langs" ? langsRows : [] }
-    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "sound" ? soundIndex : id === "apps" ? appsIndex : id === "langs" ? langsIndex : 0 }
+    function rowsPage(id) { return ["island", "power", "network", "sound", "datetime", "storage", "apps", "langs"].includes(id) }
+    function rowsOf(id) {
+        return id === "island" ? islandRows : id === "power" ? powerRows : id === "network" ? networkRows : id === "sound" ? soundRows
+             : id === "apps" ? appsRows : id === "langs" ? langsRows : id === "datetime" ? datetimeRows : id === "storage" ? storageRows : []
+    }
+    function rowIndex(id) {
+        return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "network" ? networkIndex : id === "sound" ? soundIndex
+             : id === "apps" ? appsIndex : id === "langs" ? langsIndex : id === "datetime" ? datetimeIndex : id === "storage" ? storageIndex : 0
+    }
     function setRowIndex(id, i) {
         if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i
-        else if (id === "sound") soundIndex = i; else if (id === "apps") appsIndex = i; else if (id === "langs") langsIndex = i
+        else if (id === "sound") soundIndex = i; else if (id === "apps") appsIndex = i; else if (id === "langs") langsIndex = i; else if (id === "network") networkIndex = i
+        else if (id === "datetime") datetimeIndex = i; else if (id === "storage") storageIndex = i
     }
     function rowGet(row) { return row.get ? row.get() : Config[row.key] }
     function rowSet(row, v) { if (row.disabled) return; if (row.set) row.set(v); else Config.set(row.key, v) }
@@ -619,6 +790,7 @@ Singleton {
     function stepRow(row, d, wrap) {
         if (!row || row.disabled || row.kind === "info") return
         if (row.kind === "buttons") { pressButton(row, rowButton); return }
+        if (row.kind === "entry") { typing = true; return }
         if (row.kind === "pick") { rowSet(row, true); return }
         if (row.kind === "slider") { rowSet(row, Math.max(0, Math.min(1, rowGet(row) + d * 0.05))); return }
         if (!row.options) { rowSet(row, !rowGet(row)); return }

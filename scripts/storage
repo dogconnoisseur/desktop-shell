@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Disk use and what can be cleaned up, for Settings' Storage page.
+
+  storage list            JSON: each disk (mount, size, used, free), and the size of each thing
+                          you can clean up
+  storage clean <what>    clean one of yours (no root needed): thumbs, trash, clipboard
+
+Cleaning the package cache, unused packages and the system logs needs root: Settings runs
+those in a terminal, where you see what goes and type your password.
+"""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+HOME = os.path.expanduser("~")
+THUMBS = [os.path.join(HOME, ".cache/thumbnails"), os.path.join(HOME, ".cache/islet/thumbs")]
+TRASH = os.path.join(HOME, ".local/share/Trash")
+
+
+def du(*paths):
+    """Bytes in these folders (what you can read of them)."""
+    paths = [p for p in paths if os.path.exists(p)]
+    if not paths:
+        return 0
+    r = subprocess.run(["du", "-sbc"] + paths, capture_output=True, text=True)
+    last = r.stdout.strip().splitlines()[-1:] or ["0"]
+    return int(last[0].split()[0])
+
+
+def run(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def disks():
+    out = []
+    for line in run(["df", "-B1", "-x", "tmpfs", "-x", "devtmpfs", "-x", "efivarfs", "-x", "overlay",
+                     "--output=target,size,used,avail,fstype"]).splitlines()[1:]:
+        f = line.split()
+        if len(f) == 5 and not f[0].startswith(("/run", "/sys", "/proc", "/dev")):
+            out.append({"mount": f[0], "size": int(f[1]), "used": int(f[2]), "free": int(f[3]), "fs": f[4]})
+    return out
+
+
+def orphans():
+    names = run(["pacman", "-Qdtq"]).split()
+    size = 0
+    if names:
+        for line in run(["pacman", "-Qi"] + names).splitlines():
+            if line.startswith("Installed Size"):
+                n, unit = line.split(":", 1)[1].split()
+                size += float(n) * {"B": 1, "KiB": 1024, "MiB": 1024 ** 2, "GiB": 1024 ** 3}.get(unit, 1)
+    return {"count": len(names), "size": int(size)}
+
+
+def journal():
+    # "Archived and active journals take up 1.2G in the file system."
+    text = run(["journalctl", "--disk-usage"])
+    for word in text.split():
+        if word[:-1].replace(".", "").isdigit() and word[-1] in "KMGT":
+            return int(float(word[:-1]) * 1024 ** "KMGT".index(word[-1]) * 1024)
+    return 0
+
+
+def listing():
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        jobs = {
+            "pkgcache": pool.submit(du, "/var/cache/pacman/pkg"),
+            "orphans": pool.submit(orphans),
+            "journal": pool.submit(journal),
+            "trash": pool.submit(du, TRASH),
+            "thumbs": pool.submit(du, *THUMBS),
+            "cache": pool.submit(du, os.path.join(HOME, ".cache")),
+            "downloads": pool.submit(du, os.path.join(HOME, "Downloads")),
+            "clipboard": pool.submit(lambda: len(run(["cliphist", "list"]).splitlines()) if shutil.which("cliphist") else -1),
+        }
+        out = {k: v.result() for k, v in jobs.items()}
+    out["disks"] = disks()
+    print(json.dumps(out))
+
+
+def clean(what):
+    if what == "thumbs":
+        for d in THUMBS:
+            shutil.rmtree(d, ignore_errors=True)
+    elif what == "trash":
+        for d in ("files", "info", "expunged"):
+            for p in glob.glob(os.path.join(TRASH, d, "*")) + glob.glob(os.path.join(TRASH, d, ".*")):
+                if os.path.isdir(p) and not os.path.islink(p):
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    os.remove(p)
+    elif what == "clipboard":
+        subprocess.run(["cliphist", "wipe"])
+    else:
+        sys.exit(__doc__.strip())
+
+
+def main():
+    a = sys.argv[1:]
+    if a == ["list"]:
+        listing()
+    elif len(a) == 2 and a[0] == "clean":
+        clean(a[1])
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

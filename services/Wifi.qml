@@ -31,6 +31,8 @@ Singleton {
     property string connecting: ""      // ssid being connected to
     property string asking: ""          // ssid whose password is being typed
     property string error: ""
+    property bool settingsLooking: false    // Settings shows the list (its Wi-Fi & Bluetooth page)
+    onSettingsLookingChanged: if (settingsLooking) { error = ""; asking = ""; refresh(false); rescan() }
 
     onNetworksChanged: if (selected >= networks.length) selected = Math.max(0, networks.length - 1)
 
@@ -103,8 +105,8 @@ Singleton {
     // Refresh while open as NetworkManager reports changes
     Connections {
         target: Network
-        function onConnectedTo() { if (root.open) root.refresh(false) }
-        function onDisconnected() { if (root.open) root.refresh(false) }
+        function onConnectedTo() { if (root.open || root.settingsLooking) root.refresh(false) }
+        function onDisconnected() { if (root.open || root.settingsLooking) root.refresh(false) }
     }
 
     // ---- actions ----

@@ -136,7 +136,7 @@ View {
                 }
                 // The island is the only clock, so keep the time visible while playing
                 Label {
-                    text: Qt.formatDateTime(mediaClock.date, "h:mm AP")
+                    text: Qt.formatDateTime(mediaClock.date, Config.timeFormat)
                     font.weight: Font.DemiBold
                 }
             }

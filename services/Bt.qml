@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth
+import qs.config
 
 // Bluetooth through BlueZ (the bluetooth service must be running): your devices and the ones
 // nearby, connect / disconnect / pair / forget, Bluetooth on/off. The picker is in the island
@@ -69,7 +70,7 @@ Singleton {
     function close() {
         open = false
         error = ""
-        scan(false)
+        scan(settingsLooking)
     }
     // Look for devices only while the picker is open: discovery costs power and radio time
     function scan(on) { if (adapter && adapter.enabled && adapter.discovering !== on) adapter.discovering = on }
@@ -106,6 +107,24 @@ Singleton {
         const d = entries[i ?? selected]?.dev
         if (d?.paired) d.forget()
     }
+    // The same, by device (Settings' Wi-Fi & Bluetooth page)
+    function use(d) { const i = entries.findIndex(e => e.dev === d); if (i >= 0) activate(i) }
+    function forgetDevice(d) { if (d?.paired) d.forget() }
+    // A device's kind, from the icon name BlueZ gives it
+    function deviceIcon(d) {
+        const i = d?.icon ?? ""
+        return /audio-head|headphone|headset/.test(i) ? Theme.icons.headphones
+             : /audio|speaker/.test(i) ? Theme.icons.speaker
+             : /keyboard/.test(i) ? Theme.icons.keyboard
+             : /mouse|tablet/.test(i) ? Theme.icons.mouse
+             : /gaming|joystick/.test(i) ? Theme.icons.game
+             : /phone/.test(i) ? Theme.icons.phone
+             : /computer/.test(i) ? Theme.icons.laptop
+             : Theme.icons.bt
+    }
+    // Look for devices while Settings shows its Bluetooth list too
+    property bool settingsLooking: false
+    onSettingsLookingChanged: if (!open) scan(settingsLooking)
 
     // BlueZ reports how a pair or connect went only through the device's state: watch it
     property var pairing: null

@@ -14,7 +14,7 @@ Card {
             Layout.alignment: Qt.AlignHCenter
             spacing: 6
             Label {
-                text: Qt.formatDateTime(clock.date, "h:mm")
+                text: Qt.formatDateTime(clock.date, Config.clock24 ? "HH:mm" : "h:mm")
                 font.pixelSize: 56
                 font.weight: Font.DemiBold
             }
@@ -22,7 +22,7 @@ Card {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 10
                 Label { text: Qt.formatDateTime(clock.date, "ss"); color: Theme.accentLight; font.pixelSize: 15; font.weight: Font.DemiBold }
-                Label { text: Qt.formatDateTime(clock.date, "AP"); color: Theme.fgDim; font.pixelSize: 15 }
+                Label { visible: !Config.clock24; text: Qt.formatDateTime(clock.date, "AP"); color: Theme.fgDim; font.pixelSize: 15 }
             }
         }
         Label {

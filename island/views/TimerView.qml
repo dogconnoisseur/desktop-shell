@@ -45,7 +45,7 @@ View {
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "h:mm AP")
+            text: Qt.formatDateTime(clock.date, Config.timeFormat)
             font.weight: Font.DemiBold
         }
     }

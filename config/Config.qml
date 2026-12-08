@@ -30,6 +30,9 @@ Singleton {
     property alias shotTimeout: island.shotTimeout      // screenshot preview
     property alias osdTimeout: island.osdTimeout
     property alias lowBattery: island.lowBattery
+    // The time as 14:05 rather than 2:05 PM (Settings, the Date & Time page)
+    property alias clock24: island.clock24
+    readonly property string timeFormat: clock24 ? "HH:mm" : "h:mm AP"
     // Apps left out of the launcher (desktop entry ids; Settings, the Apps page)
     property alias hiddenApps: island.hiddenApps
 
@@ -77,6 +80,7 @@ Singleton {
             property int osdTimeout: 1500
             property int lowBattery: 15
             property list<string> hiddenApps: []
+            property bool clock24: false
         }
     }
 

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 // Live status of Claude Code sessions, fed by hooks/claude-island.py
 // (registered in ~/.claude/settings.json). The latest event from any session wins.
@@ -235,7 +236,7 @@ Singleton {
         if (!epoch) return ""
         const d = new Date(epoch * 1000)
         const sameDay = d.toDateString() === new Date(now).toDateString()
-        return Qt.formatDateTime(d, sameDay ? "h:mm AP" : (long ? "ddd h AP" : "ddd h AP"))
+        return Qt.formatDateTime(d, sameDay ? Config.timeFormat : Config.clock24 ? "ddd HH:mm" : "ddd h AP")
     }
 
     function fmt(s) {
