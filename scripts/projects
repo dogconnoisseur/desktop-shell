@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Your projects that need a commit or a push, for the desktop gadget: each git repo in
-~/Documents/Projects (or the folder given), with its branch, how many files have changed, and
+"""Your projects that need a commit or a push, for the desktop gadget: each git repo anywhere
+under ~/Documents (or the folder given), nested ones included, with its branch, how many files have changed, and
 how many commits aren't pushed. Local only: no fetch, so "to push" is against what git last knew
 of the remote.
 
@@ -8,12 +8,19 @@ Prints a JSON list, most to do first: [{name, path, branch, changed, ahead, upst
 """
 import json, os, subprocess, sys
 
-root = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/Documents/Projects")
+root = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/Documents")
+# Folders never worth walking into: hidden ones (.git, .cache…) and build or dependency trees.
+SKIP = {"node_modules", "target", "build", "dist", "venv", "__pycache__", "site-packages"}
+
+def repos():
+    for dirpath, dirnames, _ in os.walk(root):
+        if os.path.isdir(os.path.join(dirpath, ".git")):
+            yield dirpath
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP)
+
 out = []
-for name in sorted(os.listdir(root)):
-    path = os.path.join(root, name)
-    if not os.path.isdir(os.path.join(path, ".git")):
-        continue
+for path in repos():
+    name = os.path.basename(path)
     try:
         r = subprocess.run(["git", "-C", path, "status", "--porcelain=v2", "--branch"],
                            capture_output=True, text=True, timeout=10)

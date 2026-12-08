@@ -5,8 +5,8 @@ import Quickshell.Io
 import qs.config
 import qs.components
 
-// Your projects that need a commit or a push (scripts/projects: each git repo in
-// ~/Documents/Projects, local only, no fetch): files changed, commits to push, or a branch
+// Your projects that need a commit or a push (scripts/projects: each git repo anywhere
+// under ~/Documents, local only, no fetch): files changed, commits to push, or a branch
 // that's never been pushed. Click one for a terminal there; its × (on hover) dismisses it for
 // good, and "N dismissed" at the bottom brings them all back. Every 5 minutes, and whenever the
 // gadgets come to the front (SUPER+G).
