@@ -37,6 +37,7 @@ Flickable {
         function onPowerIndexChanged() { if (page.pageId === "power") page.reveal(page.rowItems[page.current]) }
         function onSoundIndexChanged() { if (page.pageId === "sound") page.reveal(page.rowItems[page.current]) }
         function onAppsIndexChanged() { if (page.pageId === "apps") page.reveal(page.rowItems[page.current]) }
+        function onLangsIndexChanged() { if (page.pageId === "langs") page.reveal(page.rowItems[page.current]) }
     }
 
     // The rows by group, keeping each row's place in the whole list (the keyboard's index)
@@ -134,14 +135,22 @@ Flickable {
                                     onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.setRowIndex(page.pageId, row.at) }
                                     onClicked: if (row.kind === "switch" || row.kind === "pick") Settings.stepRow(row.spec, 1)
                                 }
+                                // A glyph instead of a picture (the Languages page)
+                                Icon {
+                                    visible: !!row.spec.glyph
+                                    anchors.centerIn: rowIcon
+                                    text: row.spec.glyph ?? ""
+                                    size: 24
+                                    color: row.spec.dim ? Theme.fgDim : Theme.accentLight
+                                }
                                 // The app's icon, on rows that have one
                                 Image {
                                     id: rowIcon
-                                    visible: !!row.spec.icon
+                                    visible: !!row.spec.icon || !!row.spec.glyph
                                     anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                                     width: visible ? 28 : 0
                                     height: 28
-                                    source: row.spec.icon ?? ""
+                                    source: row.spec.glyph ? "" : (row.spec.icon ?? "")
                                     sourceSize: Qt.size(56, 56)
                                     asynchronous: true
                                     cache: true

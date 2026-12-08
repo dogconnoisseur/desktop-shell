@@ -5,11 +5,12 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Eight pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Nine pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
 //               eza, Yazi, fastfetch, Hyprland's window border) and the wallpaper. scripts/theme
 //               does the work; the shell's own colours follow through config/Theme.qml.
+//   Languages   coding languages: what's installed and its version; install more.
 //   Apps        default apps (browser, files, images…), and each app: open, hide, uninstall.
 //   Sound       volume, mute, which speaker plays and which mic records, each app's volume.
 //   Display & Power  brightness, scale, night light, battery, when to dim, lock and sleep.
@@ -18,7 +19,7 @@ import qs.config
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme or a wallpaper     Enter   use it
 //   Tab                 themes / wallpapers             Esc     close
-//   1 – 8               Profile / Appearance / Island / Display & Power / Sound / Apps / Shortcuts / About    h at a page's left edge: the page list
+//   1 – 9               Profile / Appearance / Island / Display & Power / Sound / Apps / Languages / Shortcuts / About    h at a page's left edge: the page list
 Singleton {
     id: root
 
@@ -55,13 +56,14 @@ Singleton {
         { id: "power", name: "Display & Power", icon: "laptop" },
         { id: "sound", name: "Sound", icon: "speaker" },
         { id: "apps", name: "Apps", icon: "app" },
+        { id: "langs", name: "Languages", icon: "code" },
         { id: "shortcuts", name: "Shortcuts", icon: "keyboard" },
         { id: "about", name: "About", icon: "info" }
     ]
     property int page: 1
     readonly property string pageId: pages[page]?.id ?? ""
     function goTo(id) { const i = pages.findIndex(p => p.id === id); if (i >= 0) page = i }
-    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); editingName = false; armed = "" }
+    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true; editingName = false; armed = "" }
 
     function refresh() {
         loadProfile()
@@ -356,6 +358,9 @@ Singleton {
         add("Apps", "Default apps, and every installed app", "app", "apps", "apps applications programs installed default uninstall remove hide", () => { appsIndex = 0 })
         appsRows.forEach((row, i) => add(row.group === "Default apps" ? "Default: " + row.title : row.title,
             row.group === "Default apps" ? "Which app opens them" : row.detail, "app", "apps", "apps " + row.group, () => { appsIndex = i }))
+        // Languages
+        add("Languages", "Coding languages and their versions", "code", "langs", "languages coding programming compilers toolchains versions develop", () => { langsIndex = 0 })
+        langsRows.forEach((row, i) => add(row.title, row.group === "Installed" ? "Installed" : "Not installed", "code", "langs", "language coding " + row.group, () => { langsIndex = i }))
         // Shortcuts: each one; opening it scrolls to it and lights it up
         add("Shortcuts", "Every key binding", "keyboard", "shortcuts", "keys keyboard bindings hotkeys cheat sheet", () => {})
         Shortcuts.groups.forEach(g => g.items.forEach(it => add(it.text, it.keys.join(" + ") + "  ·  " + g.title, "keyboard", "shortcuts",
@@ -566,18 +571,47 @@ Singleton {
         b.run()
     }
 
-    // ---- rows pages (Island, Display & Power, Sound, Apps): which row is picked, and the keys ----
+    // ---- Languages: coding languages and toolchains, their versions (scripts/langs) ----
+    property var langs: []
+    Process {
+        id: langList
+        running: true                   // once at the start too, so search finds them
+        command: [Quickshell.shellDir + "/scripts/langs"]
+        stdout: StdioCollector { onStreamFinished: { try { root.langs = JSON.parse(text) } catch (e) {} } }
+    }
+    readonly property var langGlyphs: ({ python: "langPython", node: "langNode", typescript: "langTs", deno: "langTs", bun: "langNode",
+        go: "langGo", rust: "langRust", c: "langC", clang: "langCpp", java: "langJava", kotlin: "langKotlin", lua: "langLua",
+        luajit: "langLua", ruby: "langRuby", php: "langPhp", haskell: "langHaskell", dotnet: "langCsharp", r: "langR", bash: "langBash" })
+    readonly property var langsRows: {
+        const glyph = l => Theme.icons[langGlyphs[l.id]] ?? Theme.icons.code
+        const have = langs.filter(l => l.installed), not = langs.filter(l => !l.installed)
+        const rows = have.map(l => ({ group: "Installed", kind: "info", title: l.name, glyph: glyph(l),
+            detail: [l.manager, l.path].filter(x => x).join("  ·  "), value: () => l.version }))
+        if (!langs.length) rows.push({ group: "Installed", kind: "info", title: "Looking…", value: () => "" })
+        not.forEach(l => rows.push({ group: "More you can install", kind: "buttons", id: "lang-" + l.id, title: l.name,
+            glyph: glyph(l), dim: true, detail: "sudo pacman -S " + l.pkg,
+            buttons: () => [{ label: "Install", confirm: true, run: () => root.installLang(l) }] }))
+        return rows
+    }
+    function installLang(l) {
+        Quickshell.execDetached(["alacritty", "--title", "Install " + l.name, "-e", "bash", "-c",
+            "sudo pacman -S --needed " + l.pkg + "; echo; read -n1 -s -p 'Press any key to close'"])
+    }
+
+    // ---- rows pages (Island, Display & Power, Sound, Apps, Languages): which row is picked, and the keys ----
     property int islandIndex: 0
     property int powerIndex: 0
     property int soundIndex: 0
     property int appsIndex: 0
+    property int langsIndex: 0
+    onLangsIndexChanged: { rowButton = 0; armed = "" }
     onSoundRowsChanged: if (soundIndex >= soundRows.length) soundIndex = Math.max(0, soundRows.length - 1)
-    function rowsPage(id) { return ["island", "power", "sound", "apps"].includes(id) }
-    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : id === "sound" ? soundRows : id === "apps" ? appsRows : [] }
-    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "sound" ? soundIndex : id === "apps" ? appsIndex : 0 }
+    function rowsPage(id) { return ["island", "power", "sound", "apps", "langs"].includes(id) }
+    function rowsOf(id) { return id === "island" ? islandRows : id === "power" ? powerRows : id === "sound" ? soundRows : id === "apps" ? appsRows : id === "langs" ? langsRows : [] }
+    function rowIndex(id) { return id === "island" ? islandIndex : id === "power" ? powerIndex : id === "sound" ? soundIndex : id === "apps" ? appsIndex : id === "langs" ? langsIndex : 0 }
     function setRowIndex(id, i) {
         if (id === "island") islandIndex = i; else if (id === "power") powerIndex = i
-        else if (id === "sound") soundIndex = i; else if (id === "apps") appsIndex = i
+        else if (id === "sound") soundIndex = i; else if (id === "apps") appsIndex = i; else if (id === "langs") langsIndex = i
     }
     function rowGet(row) { return row.get ? row.get() : Config[row.key] }
     function rowSet(row, v) { if (row.disabled) return; if (row.set) row.set(v); else Config.set(row.key, v) }

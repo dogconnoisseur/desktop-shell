@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Coding languages and toolchains on this computer, for Settings' Languages page.
+
+  langs    JSON list: each language, whether it's installed, its version, where it is, its
+           package manager's version, and the Arch package that installs it
+
+Every version command runs at once (some, like Java's, take a moment), each with a time limit.
+"""
+import json
+import re
+import shutil
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+
+# id, name, command, version args, Arch package, package manager command (and its args)
+LANGS = [
+    ("python", "Python", "python", ["--version"], "python", ("pip", ["--version"])),
+    ("node", "Node.js", "node", ["--version"], "nodejs", ("npm", ["--version"])),
+    ("typescript", "TypeScript", "tsc", ["--version"], "typescript", None),
+    ("deno", "Deno", "deno", ["--version"], "deno", None),
+    ("bun", "Bun", "bun", ["--version"], "bun", None),
+    ("go", "Go", "go", ["version"], "go", None),
+    ("rust", "Rust", "rustc", ["--version"], "rustup", ("cargo", ["--version"])),
+    ("c", "C and C++ (GCC)", "gcc", ["--version"], "gcc", None),
+    ("clang", "C and C++ (Clang)", "clang", ["--version"], "clang", None),
+    ("java", "Java", "java", ["-version"], "jdk-openjdk", ("mvn", ["--version"])),
+    ("kotlin", "Kotlin", "kotlinc", ["-version"], "kotlin", None),
+    ("lua", "Lua", "lua", ["-v"], "lua", ("luarocks", ["--version"])),
+    ("luajit", "LuaJIT", "luajit", ["-v"], "luajit", None),
+    ("ruby", "Ruby", "ruby", ["--version"], "ruby", ("gem", ["--version"])),
+    ("php", "PHP", "php", ["--version"], "php", ("composer", ["--version"])),
+    ("perl", "Perl", "perl", ["-e", "print $^V"], "perl", None),
+    ("haskell", "Haskell", "ghc", ["--version"], "ghc", ("cabal", ["--version"])),
+    ("dotnet", "C# (.NET)", "dotnet", ["--version"], "dotnet-sdk", None),
+    ("zig", "Zig", "zig", ["version"], "zig", None),
+    ("julia", "Julia", "julia", ["--version"], "julia", None),
+    ("r", "R", "R", ["--version"], "r", None),
+    ("elixir", "Elixir", "elixir", ["--version"], "elixir", ("mix", ["--version"])),
+    ("dart", "Dart", "dart", ["--version"], "dart", None),
+    ("bash", "Bash", "bash", ["--version"], "bash", None),
+]
+VERSION = re.compile(r"\d+\.\d+(?:\.\d+)?(?:[-+._a-z0-9]*)?")
+
+
+def version(cmd, args):
+    path = shutil.which(cmd)
+    if not path:
+        return None, None
+    try:
+        r = subprocess.run([path] + args, capture_output=True, text=True, timeout=8,
+                           stdin=subprocess.DEVNULL)
+        out = (r.stdout + "\n" + r.stderr)
+    except (OSError, subprocess.TimeoutExpired):
+        out = ""
+    # Elixir and others print the runtime first: the line naming the language wins
+    lines = [l for l in out.splitlines() if l.strip()]
+    line = next((l for l in lines if cmd.lower() in l.lower() and VERSION.search(l)), None) \
+        or next((l for l in lines if VERSION.search(l)), "")
+    m = VERSION.search(line)
+    return (m.group(0).rstrip("-+._") if m else ""), path
+
+
+def one(lang):
+    id_, name, cmd, args, pkg, manager = lang
+    v, path = version(cmd, args)
+    item = {"id": id_, "name": name, "installed": path is not None, "version": v or "",
+            "path": path or "", "pkg": pkg, "manager": ""}
+    if path and manager:
+        mv, mpath = version(*manager)
+        if mpath:
+            item["manager"] = manager[0] + " " + mv if mv else manager[0]
+    return item
+
+
+def main():
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        print(json.dumps(list(pool.map(one, LANGS))))
+
+
+if __name__ == "__main__":
+    main()
