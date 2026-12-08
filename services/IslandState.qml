@@ -258,7 +258,8 @@ Singleton {
     }
 
     // ---------- Wiring ----------
-    // AI agents (Claude Code, Antigravity): say when one needs you, and when a longer turn is done.
+    // AI agents (Claude Code, Antigravity): say when one needs you, and when a turn is done,
+    // unless you're in its terminal already.
     // Time's up (stays up a while, and rings)
     Connections {
         target: Countdown
@@ -280,8 +281,9 @@ Singleton {
         }
         function onNeedsYou(project, what) {
             if (Claude.pending || !Config.showClaude) return
-            root.pushStatus({ key: "claude", icon: Claude.glyph, color: Theme.accentLight,
-                              title: Claude.agentShort + " needs you", subtitle: project })
+            const ev = { key: "claude", icon: Claude.glyph, color: Theme.accentLight,
+                         title: Claude.agentShort + " needs you", subtitle: project }
+            Hypr.whenAway(Claude.pids, Claude.zellij, () => root.pushStatus(ev))
         }
         function onUsageHigh(what, pct, resets) {
             if (!Config.showClaude) return
@@ -289,9 +291,11 @@ Singleton {
                               title: "Claude usage " + pct + "%", subtitle: resets ? "Resets " + resets : "" })
         }
         function onFinished(project, seconds) {
-            if (seconds >= 15 && Config.showClaude)
-                root.pushStatus({ key: "claude", icon: Claude.glyph, color: Theme.accentLight,
-                                  title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: project })
+            // Every turn, however short, unless you're in its terminal watching it end
+            if (!Config.showClaude) return
+            const ev = { key: "claude", icon: Claude.glyph, color: Theme.accentLight,
+                         title: Claude.phrase[1] + " for " + Claude.fmt(seconds), subtitle: project }
+            Hypr.whenAway(Claude.pids, Claude.zellij, () => root.pushStatus(ev))
         }
     }
     // Work shifts: a reminder an hour before and 15 minutes before (stays up a while)

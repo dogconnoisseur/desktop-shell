@@ -54,6 +54,31 @@ Singleton {
     // Focus the terminal window a program runs in: the window whose process is one of
     // `pids` (the program's ancestors), or, under zellij (whose server isn't an ancestor),
     // the window titled "<session> …".
+    // Runs fn unless the focused window is the terminal these pids run in (an agent's: you're
+    // watching it there, so a pop-up would only repeat it). Unsure: fn runs.
+    function whenAway(pids, zellij, fn) {
+        awayCheck.waiting = awayCheck.waiting.concat([{ pids: pids ?? [], zellij: zellij ?? "", fn }])
+        awayCheck.running = true
+    }
+    Process {
+        id: awayCheck
+        property var waiting: []
+        command: ["hyprctl", "activewindow", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let w = {}
+                try { w = JSON.parse(text) } catch (e) {}
+                const asks = awayCheck.waiting
+                awayCheck.waiting = []
+                for (const a of asks) {
+                    const here = (w.pid && a.pids.includes(w.pid))
+                              || (a.zellij !== "" && (w.title ?? "").startsWith(a.zellij + " "))
+                    if (!here) a.fn()
+                }
+            }
+        }
+    }
+
     function focusTerminal(pids, zellij) {
         termFinder.pids = pids ?? []
         termFinder.zellij = zellij ?? ""

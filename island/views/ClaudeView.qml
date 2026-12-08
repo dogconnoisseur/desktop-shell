@@ -20,11 +20,11 @@ View {
         y: (Theme.restHeight - height) / 2
         spacing: 8
 
-        // Fixed box (with a little more room after it than between the other parts) so the changing spinner characters (from fonts of different heights)
-        // never shift the row; the glyphs sit a little high, hence the offset.
+        // Fixed box so the changing spinner characters (from fonts of different heights) never
+        // shift the row; the glyphs sit a little high, hence the offset.
         Item {
             anchors.verticalCenter: parent.verticalCenter
-            width: 16       // the spinner centred in it: 2 px more each side
+            width: 14       // the spinner centred in it: a little room either side
             height: 14
             Text {
                 id: spark

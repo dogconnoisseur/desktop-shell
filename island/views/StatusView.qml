@@ -35,7 +35,8 @@ View {
         // A copy's clipboard: small and lavender, right by "Copied"
         Icon {
             visible: v.ev?.key !== "shift"
-            size: v.compact ? 12 : 16
+            // An agent's mark (✻, ◆) is a text character, so it reads smaller than an icon
+            size: v.compact ? 12 : v.ev?.key === "claude" ? 20 : 16
             text: v.ev?.icon ?? ""
             color: v.compact ? Theme.icon : Theme.tint(v.ev?.color ?? Theme.icon)
         }
