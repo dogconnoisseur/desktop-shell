@@ -12,6 +12,13 @@ The island shows, in order of priority:
 
 With two things going on at once (music, a timer, a recording, Claude Code), the second shows in a small bubble beside the island: a timer as a ring and the minutes left, a recording as its red dot, music as its cover. Claude Code always keeps the island itself while it works. Otherwise, click the bubble (or `qs ipc -p … call island swap`) to swap the two. It can be turned off in Settings → Island ("Split island").
 
+Around the island:
+- **Dashboard** (SUPER+D): battery, Wi-Fi, Bluetooth and sound tiles, media, Claude usage, your next shift, and GitHub reviews waiting for you. Click the date for the month calendar
+- **Launcher** (SUPER+Space): apps, a calculator, clipboard history (`>`), emoji (`:`), open windows (`/`), notes (`;`), timers and work shifts
+- **Desktop**: icons for `~/Desktop` you can drag, select, rename and trash, and **gadgets** on empty workspaces: GitHub contributions, projects to commit or push, what to wear today, and the daylight left. SUPER+G brings them forward; right-click the desktop → Gadgets… to add or remove them
+- **Lock screen** (SUPER+L): your wallpaper blurred, the time, and your password in the island's style
+- **Workspace overview** (SUPER+N), **cheat sheet** (SUPER+/) and a **Settings** app (SUPER+comma)
+
 ## Screenshots
 ![The island](docs/screenshots/island.webp)
 The island: at rest, an AI agent working, two things at once (the timer in the bubble), and a pop-up when the agent is done
@@ -20,7 +27,8 @@ The island: at rest, an AI agent working, two things at once (the timer in the b
 |---|---|
 | ![Dashboard](docs/screenshots/dashboard.webp) Dashboard (SUPER+D) | ![Launcher](docs/screenshots/launcher.webp) Launcher (SUPER+Space) |
 | ![Overview](docs/screenshots/overview.webp) Workspace overview (SUPER+N) | ![Settings](docs/screenshots/settings.webp) Settings: Appearance |
-| ![About](docs/screenshots/about.webp) Settings: About | |
+| ![About](docs/screenshots/about.webp) Settings: About | ![Calendar](docs/screenshots/calendar.webp) Month calendar with your shifts (click the dashboard's date) |
+| ![Gadgets](docs/screenshots/gadgets.webp) Desktop gadgets, on an empty workspace | ![Gadget gallery](docs/screenshots/gallery.webp) The gadget gallery (right-click the desktop → Gadgets…) |
 
 ![Keyboard shortcuts](docs/screenshots/cheatsheet.webp)
 Cheat sheet (SUPER+/)
