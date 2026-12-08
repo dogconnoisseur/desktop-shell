@@ -11,7 +11,7 @@ View {
     property real restWidth: Theme.idleWidth
     readonly property bool waiting: Claude.state === "waiting"
     // Hugs its contents (never narrower than the resting pill), so short phrases don't float
-    wantW: Math.min(400, Math.max(restWidth, line.implicitWidth + 32))
+    wantW: Math.min(400, Math.max(restWidth, line.implicitWidth + 20))
     wantH: Theme.restHeight
 
     Row {
