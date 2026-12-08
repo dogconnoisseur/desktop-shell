@@ -75,10 +75,6 @@ LazyLoader {
                 if (k === Qt.Key_I && Settings.pageId === "profile" && !Settings.inList && Settings.profileSection === 0) {
                     Settings.editingName = true; e.accepted = true; return
                 }
-                // The code preview has the cursor: 0 and $ go to the line's start and end, as in Neovim
-                const inPreview = Settings.pageId === "appearance" && Settings.section === 2 && !Settings.inList
-                if (inPreview && k === Qt.Key_0) { Settings.previewTo(Settings.previewLine, 1); e.accepted = true; return }
-                if (inPreview && k === Qt.Key_Dollar) { Settings.previewTo(Settings.previewLine, 999); e.accepted = true; return }
                 if (k === Qt.Key_Escape) Settings.close()
                 else if (k >= Qt.Key_1 && k < Qt.Key_1 + Math.min(9, Settings.pages.length)) Settings.page = k - Qt.Key_1
                 else if (k === Qt.Key_0 && Settings.pages.length >= 10) Settings.page = 9
@@ -705,11 +701,8 @@ LazyLoader {
                             // The theme and code colours under the pointer (or picked with the keyboard), as code
                             CodePreview {
                                 id: preview
-                                focused: !Settings.inList && Settings.section === 2
-                                line: Settings.previewLine
-                                col: Settings.previewCol
-                                onPicked: (l, c) => { Settings.inList = false; Settings.section = 2; Settings.previewTo(l, c) }
-                                Component.onCompleted: Settings.previewLengths = lengths
+                                picked: !Settings.inList && Settings.section === 2
+                                onHovered: { Settings.inList = false; Settings.section = 2 }
                                 readonly property var shownTheme: (Settings.section === 0 ? Settings.themes[Settings.themeIndex] : null) ?? Settings.themeNow
                                 readonly property var shownCode: (Settings.section === 1 ? Settings.codes[Settings.codeIndex] : null) ?? Settings.codeNow
                                 colors: Settings.combined(shownTheme, shownCode)

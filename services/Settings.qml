@@ -21,7 +21,6 @@ import qs.config
 //   Shortcuts   every key binding (config/Shortcuts.qml, which the cheat sheet shows too).
 //   About       the shell's version, and this computer's hardware and software (from fastfetch).
 //   h/j/k/l or arrows   pick a theme, code colours or a wallpaper     Enter   use it
-//                       (in the code preview: move its cursor, as in Neovim; 0 and $ too)
 //   Tab                 themes / code colours / code preview / wallpapers    Esc   close
 //   1 – 9, 0            the first ten pages (Profile … Languages), in the list's order    h at a page's left edge: the page list
 Singleton {
@@ -220,20 +219,9 @@ Singleton {
     }
 
     // ---- keyboard: which section, and which item in it ----
-    property int section: 0           // 0 themes, 1 code colours, 2 the code preview, 3 wallpapers
+    property int section: 0           // 0 themes, 1 code colours, 2 the code preview (one stop), 3 wallpapers
     property int themeIndex: 0
     property int codeIndex: 0
-    // The code preview's cursor, as in Neovim: line and column from 1; j/k keep the column you
-    // last moved to (previewWant) where the line is long enough. previewLengths: each line's length
-    property int previewLine: 9
-    property int previewCol: 3
-    property int previewWant: 3
-    property var previewLengths: []
-    function previewTo(line, col) {
-        previewLine = Math.max(1, Math.min(previewLengths.length || 1, line))
-        previewCol = Math.max(1, Math.min(previewLengths[previewLine - 1] || 1, col))
-        previewWant = previewCol
-    }
     property int wallIndex: 0
     onOpenChanged: if (open) Qt.callLater(syncIndexes)
     onThemesChanged: syncIndexes()
@@ -284,18 +272,10 @@ Singleton {
             else if (dy < 0 && row > 0) codeIndex -= cols
             else if (dy < 0) section = 0
         } else if (section === 2) {
-            if (dy) {
-                const line = previewLine + dy
-                if (line < 1) section = 1
-                else if (line > previewLengths.length) { if (wallpapers.length) section = 3; else pageEdge(dy) }
-                else {
-                    previewLine = line
-                    previewCol = Math.max(1, Math.min(previewWant, previewLengths[line - 1] || 1))
-                }
-            } else if (dx) {
-                previewCol = Math.max(1, Math.min(previewLengths[previewLine - 1] || 1, previewCol + dx))
-                previewWant = previewCol
-            }
+            if (dx < 0) inList = true
+            else if (dy < 0) section = 1
+            else if (dy > 0 && wallpapers.length) section = 3
+            else if (dy > 0) pageEdge(dy)
         } else {
             if (dx < 0 && wallIndex % wallColumns === 0) { inList = true; return }
             const i = wallIndex + dx + dy * wallColumns
@@ -1161,15 +1141,13 @@ Singleton {
         function setTheme(id: string): void { root.refresh(); root.applyTheme(id) }
         // Code colours from a script: qs ipc -p … call settings setCode tokyo-night
         function setCode(id: string): void { root.refresh(); root.applyCode(id) }
-        // Drive it as the keys do (scripts, testing): h, j, k, l, enter, 0, $
+        // Drive it as the keys do (scripts, testing): h, j, k, l, enter
         function key(name: string): void {
             const d = ({ h: [-1, 0], j: [0, 1], k: [0, -1], l: [1, 0] })[name]
             if (d) root.move(d[0], d[1])
             else if (name === "enter") root.activate()
-            else if (name === "0" && root.section === 2) root.previewTo(root.previewLine, 1)
-            else if (name === "$" && root.section === 2) root.previewTo(root.previewLine, 999)
         }
         // Where the keyboard is on the Appearance page, for scripts and testing
-        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, line: root.previewLine, col: root.previewCol, lines: root.previewLengths.length }) }
+        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, wallpaper: root.wallIndex }) }
     }
 }
