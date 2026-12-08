@@ -1042,9 +1042,35 @@ Singleton {
         return rows
     }
 
+    // ---- Settings as an app: in the launcher's app grid, and any other launcher ----
+    // Written at each start, so it always points at where the shell is (it opens Settings through
+    // IPC; the launcher's search finds it by these keywords too: "wallpaper", "battery", …).
+    readonly property string desktopEntry: [
+        "[Desktop Entry]",
+        "Type=Application",
+        "Name=Settings",
+        "GenericName=System Settings",
+        "Comment=Profile, theme, wallpaper, Wi-Fi, sound, display and more",
+        `Exec=qs ipc -p ${Quickshell.shellDir} call settings open`,
+        "Icon=preferences-system",
+        "Terminal=false",
+        "Categories=Settings;",
+        "Keywords=preferences;control;keyboard;touchpad;trackpad;mouse;layout;storage;disk;clean;date;time zone;languages;programming;coding;apps;default apps;uninstall;volume;display;power;brightness;scale;battery;sleep;lock;night light;island;popups;notifications;hot corner;shortcuts;keybindings;keys;profile;avatar;picture;name;account;about;system;info;version;appearance;theme;colours;colors;accent;wallpaper;background;wifi;bluetooth;sound;",
+        "StartupNotify=false",
+        ""
+    ].join("\n")
+    Process {
+        running: true
+        command: ["sh", "-c", 'f="$HOME/.local/share/applications/islet-settings.desktop"; ' +
+                  '[ "$(cat "$f" 2>/dev/null)" = "$1" ] || { mkdir -p "${f%/*}" && printf "%s\n" "$1" > "$f"; }',
+                  "sh", root.desktopEntry.replace(/\n$/, "")]
+    }
+
     IpcHandler {
         target: "settings"
         function toggle(): void { root.toggle() }
+        // Open (never closes it): what the Settings app in the launcher runs
+        function open(): void { root.show() }
         // Open on the About page
         function about(): void { root.show(); root.goTo("about") }
         function shortcuts(): void { root.show(); root.goTo("shortcuts") }
