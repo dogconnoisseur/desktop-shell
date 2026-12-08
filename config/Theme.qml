@@ -39,7 +39,18 @@ Singleton {
     readonly property color fg: "#f2f2f7"
     readonly property color fgDim: pal("grey6", "#8e8a9c")   // grey with the theme's tint, like the terminal's
     readonly property color fgFaint: Qt.rgba(1, 1, 1, 0.18)
-    readonly property color surface: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color fgSoft: Qt.rgba(1, 1, 1, 0.75)       // secondary text that stays white
+    // Layers of white on the dark: every fill, hover and line takes one of these, so they all
+    // match across the island, Settings, the widgets and the desktop
+    readonly property color well: Qt.rgba(1, 1, 1, 0.04)        // a group of rows (Settings' cards)
+    readonly property color fill: Qt.rgba(1, 1, 1, 0.06)        // fields and quiet chips
+    readonly property color hover: Qt.rgba(1, 1, 1, 0.08)       // the pointer on a bare row
+    readonly property color surface: Qt.rgba(1, 1, 1, 0.10)     // cards and buttons on the island
+    readonly property color selected: Qt.rgba(1, 1, 1, 0.12)    // the picked row, under the keyboard's selection
+    readonly property color track: Qt.rgba(1, 1, 1, 0.14)       // empty part of a slider, switch or progress bar
+    readonly property color surfaceHover: Qt.rgba(1, 1, 1, 0.16)  // the pointer on a card or button
+    readonly property color hairline: Qt.rgba(1, 1, 1, 0.08)    // borders and dividers
+    readonly property color sunken: Qt.rgba(0, 0, 0, 0.25)      // set into a card: output, an error, a code line
     readonly property color accent: pal("accent", "#8b6cf6")   // violet by default
     readonly property color accentPalest: pal("accentPalest", "#ded5ff")   // focus rings; Hyprland's window border
     readonly property color ink: pal("bg", "#26232e")   // the terminal's background: dark text on light chips
@@ -60,6 +71,18 @@ Singleton {
     readonly property color blue: "#6cb6e6"        // sky blue: Bluetooth connected
     readonly property color warning: "#f0a45a"     // amber: sits beside the violet without fighting it
     readonly property color selection: accent      // desktop drag-select box
+    readonly property color textSelection: Qt.alpha(accent, 0.45)
+    // Dark backings with the theme's tint: a blurred panel (overview, cheat sheet, widgets), and
+    // a menu or label that must read over anything
+    readonly property color panel: Qt.alpha(Qt.darker(island, 1.5), 0.6)
+    readonly property color popover: Qt.alpha(island, 0.94)
+
+    // Corners: small marks and thumbnails, rows and buttons, cards, whole panels. Pills use
+    // height / 2, and an outline inset in a card its radius minus the inset.
+    readonly property int radiusSmall: 6
+    readonly property int radiusMedium: 9
+    readonly property int radiusLarge: 14
+    readonly property int radiusPanel: 22
 
     // Fonts
     readonly property string font: "CaskaydiaCove Nerd Font Propo"   // proportional version of the terminal font

@@ -159,7 +159,7 @@ View {
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: 12
-            color: Qt.rgba(1, 1, 1, 0.18)
+            color: Theme.track
         }
         RestTime { anchors.verticalCenter: parent.verticalCenter; time: clock.date }
     }

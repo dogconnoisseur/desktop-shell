@@ -31,10 +31,10 @@ Item {
         id: preview
         width: parent.width
         height: 80
-        radius: 12
+        radius: Theme.radiusLarge
         color: card.c("bg", "#26232e")
         border.width: 2
-        border.color: card.picked ? Theme.accentPalest : Qt.rgba(1, 1, 1, 0.08)
+        border.color: card.picked ? Theme.accentPalest : Theme.hairline
         Behavior on border.color { ColorAnimation { duration: 120 } }
         scale: mouse.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: 100 } }
@@ -91,7 +91,7 @@ Item {
         anchors { top: preview.bottom; topMargin: 8; horizontalCenter: parent.horizontalCenter }
         text: card.name
         font.weight: card.current ? Font.DemiBold : Font.Normal
-        color: card.current ? Theme.fg : Qt.rgba(1, 1, 1, 0.7)
+        color: card.current ? Theme.fg : Theme.fgSoft
     }
 
     MouseArea {

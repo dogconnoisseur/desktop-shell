@@ -7,7 +7,7 @@ Rectangle {
     property bool on: false
     signal toggled()
     implicitWidth: 38; implicitHeight: 22; radius: 11
-    color: on ? Theme.accent : Qt.rgba(1, 1, 1, 0.16)
+    color: on ? Theme.accent : Theme.track
     Behavior on color { ColorAnimation { duration: 160 } }
     Rectangle {
         width: 18; height: 18; radius: 9; y: 2

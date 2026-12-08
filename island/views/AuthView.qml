@@ -45,7 +45,7 @@ View {
             Layout.fillWidth: true
             Layout.preferredHeight: 34
             radius: 17
-            color: Qt.rgba(1, 1, 1, 0.08)
+            color: Theme.surface
             border.width: 1
             border.color: v.flow?.supplementaryIsError ? Qt.alpha(Theme.red, 0.6)
                         : pass.activeFocus ? Qt.alpha(Theme.accentLight, 0.45) : "transparent"

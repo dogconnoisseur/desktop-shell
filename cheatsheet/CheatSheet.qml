@@ -48,8 +48,8 @@ LazyLoader {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 80, grid.implicitWidth + 44)
                 height: Math.min(parent.height - 80, col.implicitHeight + 40)
-                radius: 20
-                color: Qt.rgba(0.05, 0.05, 0.07, 0.55)   // translucent; the screen behind is blurred
+                radius: Theme.radiusPanel
+                color: Theme.panel   // translucent; the screen behind is blurred
                 clip: true
                 MouseArea { anchors.fill: parent }   // don't close when clicking the panel
 
@@ -96,7 +96,7 @@ LazyLoader {
                                         Label {
                                             Layout.fillWidth: true
                                             text: modelData.text
-                                            color: Qt.rgba(1, 1, 1, 0.85)
+                                            color: Theme.fgSoft
                                             font.pixelSize: Theme.fontSizeSmall + 1
                                         }
                                         Row {
@@ -107,10 +107,10 @@ LazyLoader {
                                                     required property string modelData
                                                     implicitWidth: keyLabel.implicitWidth + 10
                                                     implicitHeight: 17
-                                                    radius: 5
-                                                    color: Qt.rgba(1, 1, 1, 0.10)
+                                                    radius: Theme.radiusSmall
+                                                    color: Theme.surface
                                                     border.width: 1
-                                                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                                                    border.color: Theme.hairline
                                                     Label {
                                                         id: keyLabel
                                                         anchors.centerIn: parent

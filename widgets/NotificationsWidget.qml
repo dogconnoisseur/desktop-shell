@@ -46,7 +46,7 @@ Card {
             required property Notification modelData
             width: ListView.view.width
             implicitHeight: col.implicitHeight + 20
-            radius: 14
+            radius: Theme.radiusLarge
             color: Theme.surface
 
             ColumnLayout {

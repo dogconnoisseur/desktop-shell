@@ -135,8 +135,8 @@ View {
                     anchors.fill: parent
                     anchors.topMargin: 2
                     anchors.bottomMargin: 2
-                    radius: 9
-                    color: day.isToday ? Qt.alpha(Theme.accent, 0.12) : day.picked ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                    radius: Theme.radiusMedium
+                    color: day.isToday ? Qt.alpha(Theme.accent, 0.12) : day.picked ? Theme.hover : "transparent"
                     border.width: day.picked ? 1.5 : 0
                     border.color: Shifts.confirmRemove ? Qt.alpha(Theme.red, 0.8) : Qt.alpha(Theme.accentLight, 0.7)
                     Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -171,7 +171,7 @@ View {
                             y: 8
                             width: 1
                             height: line.height - 16
-                            color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.fill
                         }
                     }
 
@@ -190,7 +190,7 @@ View {
                             width: Math.max(6, (b - a) / (v.span.hi - v.span.lo) * line.width)
                             anchors.verticalCenter: parent.verticalCenter
                             height: 16
-                            radius: 8
+                            radius: Theme.radiusMedium
                             color: chosen && Shifts.confirmRemove ? Theme.red
                                  : done ? Qt.alpha(Theme.accent, 0.35) : Theme.accent
                             border.width: chosen && Shifts.dayShifts.length > 1 ? 2 : 0   // which one, on a day with two
@@ -244,7 +244,7 @@ View {
             Layout.fillWidth: true
             Layout.topMargin: 10
             implicitHeight: 38
-            radius: 12
+            radius: Theme.radiusLarge
             color: Shifts.confirmRemove ? Qt.alpha(Theme.red, 0.18) : Theme.surface
             Behavior on color { ColorAnimation { duration: 120 } }
             readonly property var s: Shifts.selectedShift

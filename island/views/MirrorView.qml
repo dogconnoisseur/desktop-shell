@@ -22,7 +22,7 @@ View {
         anchors.fill: parent
         anchors.margins: 8
         radius: 21
-        color: Qt.rgba(1, 1, 1, 0.06)
+        color: Theme.fill
 
         Loader {
             id: feed

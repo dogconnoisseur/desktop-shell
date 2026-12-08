@@ -80,8 +80,8 @@ View {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: msg.implicitHeight + 16
-            radius: 10
-            color: Qt.rgba(0, 0, 0, 0.3)
+            radius: Theme.radiusMedium
+            color: Theme.sunken
             Text {
                 id: msg
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 10 }
@@ -115,7 +115,7 @@ View {
                     implicitHeight: 30
                     radius: 15
                     color: modelData.main ? (btn.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent)
-                                          : (btn.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.10))
+                                          : (btn.containsMouse ? Theme.surfaceHover : Theme.surface)
                     Label {
                         anchors.centerIn: parent
                         // with the keyboard here, show each button's key

@@ -83,8 +83,8 @@ View {
             visible: !!v.ev?.badge
             implicitWidth: 28
             implicitHeight: 28
-            radius: 8
-            color: Qt.rgba(1, 1, 1, 0.14)
+            radius: Theme.radiusMedium
+            color: Theme.surface
             Label {
                 anchors.centerIn: parent
                 text: v.ev?.badge ?? ""
@@ -113,8 +113,8 @@ View {
             visible: (v.ev?.workspace ?? -1) > 0
             implicitWidth: 22
             implicitHeight: 22
-            radius: 7
-            color: Qt.rgba(1, 1, 1, 0.14)
+            radius: Theme.radiusSmall
+            color: Theme.surface
             Label {
                 anchors.centerIn: parent
                 text: v.ev?.workspace ?? ""
@@ -147,7 +147,7 @@ View {
             id: thumb
             implicitWidth: 96
             implicitHeight: 54
-            radius: 8
+            radius: Theme.radiusMedium
             color: Theme.surface
             // Dragged out as the file (into a chat, a browser, the file manager)
             Drag.active: thumbDrag.active

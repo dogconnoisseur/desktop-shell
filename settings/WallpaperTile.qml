@@ -21,7 +21,7 @@ Item {
 
     ClippingRectangle {
         anchors.fill: parent
-        radius: 12
+        radius: Theme.radiusLarge
         color: Theme.surface
         Image {
             id: img
@@ -40,10 +40,10 @@ Item {
     // Ring on top of the picture
     Rectangle {
         anchors.fill: parent
-        radius: 12
+        radius: Theme.radiusLarge
         color: "transparent"
         border.width: 2
-        border.color: tile.picked ? Theme.accentPalest : Qt.rgba(1, 1, 1, 0.08)
+        border.color: tile.picked ? Theme.accentPalest : Theme.hairline
         Behavior on border.color { ColorAnimation { duration: 120 } }
     }
     Rectangle {

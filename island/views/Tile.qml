@@ -16,7 +16,7 @@ Rectangle {
     Layout.fillWidth: true
     Layout.preferredWidth: 1            // equal widths when side by side
     implicitHeight: 56
-    radius: 14
+    radius: Theme.radiusLarge
     color: Theme.surface
 
     RowLayout {
@@ -27,8 +27,8 @@ Rectangle {
         Rectangle {
             implicitWidth: 34
             implicitHeight: 34
-            radius: 10
-            color: Qt.rgba(1, 1, 1, 0.08)
+            radius: Theme.radiusMedium
+            color: Theme.surface
             Icon {
                 anchors.centerIn: parent
                 size: 18

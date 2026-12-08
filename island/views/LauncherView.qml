@@ -89,7 +89,7 @@ View {
         visible: v.count > 0 || v.gridRows > 0
         anchors { top: header.bottom; left: parent.left; right: parent.right; leftMargin: 20; rightMargin: 20 }
         height: 1
-        color: Qt.rgba(1, 1, 1, 0.08)
+        color: Theme.hairline
     }
 
     // ---- results ----
@@ -100,9 +100,9 @@ View {
         Rectangle {
             width: parent.width
             height: v.rowH
-            radius: 12
+            radius: Theme.radiusLarge
             y: Launcher.selected * v.rowH
-            color: Qt.rgba(1, 1, 1, 0.12)
+            color: Theme.selected
             Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
         }
     }
@@ -128,8 +128,8 @@ View {
 
                 width: parent.width
                 height: v.rowH
-                radius: 12
-                color: !current && mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"   // the selection slides behind
+                radius: Theme.radiusLarge
+                color: !current && mouse.containsMouse ? Theme.hover : "transparent"   // the selection slides behind
 
                 RowLayout {
                     anchors.fill: parent
@@ -161,7 +161,7 @@ View {
                         Rectangle {
                             anchors.fill: parent
                             visible: row.isCalc
-                            radius: 9
+                            radius: Theme.radiusMedium
                             color: Theme.accentLight
                             Label {
                                 anchors.centerIn: parent
@@ -175,7 +175,7 @@ View {
                         Rectangle {
                             anchors.fill: parent
                             visible: row.isCmd
-                            radius: 9
+                            radius: Theme.radiusMedium
                             color: row.confirming ? Theme.red : Theme.accentLight
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Icon {
@@ -260,10 +260,10 @@ View {
         highlight: Rectangle {
             width: v.cellW
             height: v.cellH
-            radius: 14
+            radius: Theme.radiusLarge
             x: grid.currentItem?.x ?? 0
             y: grid.currentItem?.y ?? 0
-            color: Qt.rgba(1, 1, 1, 0.12)
+            color: Theme.selected
             Behavior on x { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
         }
@@ -278,8 +278,8 @@ View {
             readonly property bool current: index === Launcher.selected
             width: v.cellW
             height: v.cellH
-            radius: 14
-            color: !current && cellMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"   // the selection slides behind
+            radius: Theme.radiusLarge
+            color: !current && cellMouse.containsMouse ? Theme.hover : "transparent"   // the selection slides behind
 
             Column {
                 anchors.centerIn: parent

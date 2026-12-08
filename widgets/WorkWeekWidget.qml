@@ -141,9 +141,9 @@ Card {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 1
-                    radius: 14
-                    color: cellMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12)
-                         : working ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.03)
+                    radius: Theme.radiusLarge
+                    color: cellMouse.containsMouse ? Theme.surfaceHover
+                         : working ? Theme.fill : Theme.well
                     readonly property bool picked: card.keyboard && d.index === card.sel
                     border.width: picked ? 2 : d.isToday ? 1.5 : 0
                     border.color: picked ? Theme.accentLight : Qt.alpha(Theme.accentLight, 0.8)

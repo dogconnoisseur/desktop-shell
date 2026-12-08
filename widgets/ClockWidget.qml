@@ -28,7 +28,7 @@ Card {
         Label {
             Layout.alignment: Qt.AlignHCenter
             text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
-            color: Qt.rgba(1, 1, 1, 0.8)
+            color: Theme.fgSoft
             font.pixelSize: 14
         }
     }

@@ -346,7 +346,7 @@ PanelWindow {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 10
+                    radius: Theme.radiusMedium
                     color: icon.dropTarget ? Qt.alpha(Theme.accent, 0.6)
                          : icon.selected ? Qt.alpha(Theme.accent, 0.5)
                          : iconMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
@@ -388,7 +388,7 @@ PanelWindow {
                         visible: Desktop.isApp(icon.modelData)
                         anchors { left: parent.left; bottom: parent.bottom; leftMargin: -2; bottomMargin: -2 }
                         width: 16; height: 16; radius: 4
-                        color: "#f2f2f7"
+                        color: Theme.fg
                         Icon { anchors.centerIn: parent; size: 12; text: Theme.icons.open; color: Theme.ink }
                     }
                 }
@@ -399,7 +399,7 @@ PanelWindow {
                     anchors { horizontalCenter: name.horizontalCenter; top: name.top; topMargin: -2 }
                     width: name.contentWidth + 10
                     height: name.contentHeight + 4
-                    radius: 6
+                    radius: Theme.radiusSmall
                     color: Qt.rgba(0, 0, 0, icon.selected ? 0 : 0.38)
                 }
                 Text {
@@ -423,8 +423,8 @@ PanelWindow {
                     anchors { top: pic.bottom; topMargin: 4; horizontalCenter: parent.horizontalCenter }
                     width: win.cellW + 20
                     height: editor.contentHeight + 8
-                    radius: 6
-                    color: Qt.rgba(0.08, 0.07, 0.11, 0.92)
+                    radius: Theme.radiusSmall
+                    color: Theme.popover
                     border.width: 1
                     border.color: Theme.accent
                     z: 3
@@ -544,10 +544,10 @@ PanelWindow {
         z: 10
         width: 210
         height: list.implicitHeight + 10
-        radius: 12
-        color: Qt.rgba(0.07, 0.06, 0.10, 0.94)
+        radius: Theme.radiusLarge
+        color: Theme.popover
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.10)
+        border.color: Theme.hairline
 
         function close() { opacity = 0 }
         function openAt(px, py, item) {
@@ -604,12 +604,12 @@ PanelWindow {
                         visible: entry.modelData.sep === true
                         anchors.centerIn: parent
                         width: parent.width - 16; height: 1
-                        color: Qt.rgba(1, 1, 1, 0.10)
+                        color: Theme.hairline
                     }
                     Rectangle {
                         visible: !entry.modelData.sep
                         anchors.fill: parent
-                        radius: 8
+                        radius: Theme.radiusMedium
                         opacity: entry.modelData.enabled === false ? 0.4 : 1
                         color: entry.modelData.id === "empty" && menu.confirmEmpty ? Theme.red
                              : entryMouse.containsMouse ? (entry.modelData.danger ? Qt.alpha(Theme.red, 0.85) : Qt.alpha(Theme.accent, 0.55)) : "transparent"

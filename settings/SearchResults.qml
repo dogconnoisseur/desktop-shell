@@ -51,8 +51,8 @@ ListView {
         readonly property bool picked: index === Settings.resultIndex
         width: list.width - list.leftMargin - list.rightMargin
         height: 50
-        radius: 10
-        color: picked ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+        radius: Theme.radiusMedium
+        color: picked ? Theme.selected : "transparent"
         border.width: picked ? 2 : 0
         border.color: Theme.accentPalest
 
@@ -63,8 +63,8 @@ ListView {
             spacing: 12
             Rectangle {
                 implicitWidth: 30; implicitHeight: 30
-                radius: 9
-                color: Qt.rgba(1, 1, 1, 0.06)
+                radius: Theme.radiusMedium
+                color: Theme.fill
                 Icon {
                     anchors.centerIn: parent
                     text: Theme.icons[row.modelData.icon]

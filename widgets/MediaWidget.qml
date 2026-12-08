@@ -34,7 +34,7 @@ Card {
             ClippingRectangle {
                 implicitWidth: 76
                 implicitHeight: 76
-                radius: 12
+                radius: Theme.radiusLarge
                 color: Theme.surface
                 Image {
                     id: art
@@ -67,7 +67,7 @@ Card {
                 Label {
                     Layout.fillWidth: true
                     text: Media.artist || (Media.player?.identity ?? "")
-                    color: Qt.rgba(1, 1, 1, 0.7)
+                    color: Theme.fgSoft
                 }
             }
         }

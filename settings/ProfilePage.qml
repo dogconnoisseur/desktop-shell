@@ -70,8 +70,8 @@ Flickable {
                     readonly property bool picked: !Settings.inList && Settings.profileSection === 0
                     Layout.fillWidth: true
                     implicitHeight: 40
-                    radius: 10
-                    color: Settings.editingName ? Qt.rgba(1, 1, 1, 0.08) : nameMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                    radius: Theme.radiusMedium
+                    color: Settings.editingName ? Theme.surface : nameMouse.containsMouse ? Theme.hover : "transparent"
                     border.width: 2
                     border.color: Settings.editingName ? Theme.accentLight : picked ? Theme.accentPalest : "transparent"
                     Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -91,7 +91,7 @@ Flickable {
                         font.pixelSize: Theme.fontSizeLarge + 2 + Theme.uiFontBump
                         font.weight: Font.Bold
                         color: Theme.fg
-                        selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                        selectionColor: Theme.textSelection
                         selectedTextColor: Theme.fg
                         clip: true
                         maximumLength: 60
@@ -208,10 +208,10 @@ Flickable {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: rows.implicitHeight
-            radius: 14
-            color: Qt.rgba(1, 1, 1, 0.04)
+            radius: Theme.radiusLarge
+            color: Theme.well
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.06)
+            border.color: Theme.hairline
             Column {
                 id: rows
                 width: parent.width
@@ -232,7 +232,7 @@ Flickable {
                             visible: index > 0
                             anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
                             height: 1
-                            color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.hairline
                         }
                         UiLabel {
                             id: label

@@ -102,7 +102,7 @@ View {
                 Art {
                     anchors.fill: parent
                     size: 18
-                    radius: 5
+                    radius: Theme.radiusSmall
                     visible: !siteIcon.visible
                 }
             }
@@ -131,7 +131,7 @@ View {
                     anchors.verticalCenter: parent.verticalCenter
                     rightPadding: 9
                     text: Qt.formatDateTime(mediaClock.date, "ddd d MMM")
-                    color: Qt.rgba(1, 1, 1, 0.7)
+                    color: Theme.fgSoft
                 }
                 // The island is the only clock, so keep the time visible while playing
                 RestTime { anchors.verticalCenter: parent.verticalCenter; time: mediaClock.date }

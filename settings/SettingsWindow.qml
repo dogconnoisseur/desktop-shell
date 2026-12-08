@@ -99,7 +99,7 @@ LazyLoader {
                 x: win.sideWidth
                 width: 1
                 height: parent.height
-                color: Qt.rgba(1, 1, 1, 0.07)
+                color: Theme.hairline
                 z: 1
             }
 
@@ -147,7 +147,7 @@ LazyLoader {
                             width: Math.min(parent.width, 340)
                             height: 30
                             radius: 15
-                            color: search.activeFocus ? Qt.rgba(1, 1, 1, 0.09) : searchMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.05)
+                            color: search.activeFocus ? Theme.surface : searchMouse.containsMouse ? Theme.hover : Theme.fill
                             border.width: search.activeFocus ? 2 : 0
                             border.color: Theme.accentLight
                             Behavior on color { ColorAnimation { duration: 100 } }
@@ -165,7 +165,7 @@ LazyLoader {
                                 font.family: Theme.uiFont
                                 font.pixelSize: Theme.fontSize + Theme.uiFontBump
                                 color: Theme.fg
-                                selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                                selectionColor: Theme.textSelection
                                 clip: true
                                 text: Settings.query
                                 onTextEdited: Settings.query = text
@@ -307,8 +307,8 @@ LazyLoader {
                         y: target ? pagesCol.y + target.y : 0
                         width: target ? target.width : 0
                         height: target ? target.height : 0
-                        radius: 10
-                        color: Qt.rgba(1, 1, 1, 0.08)
+                        radius: Theme.radiusMedium
+                        color: Theme.selected
                         border.width: 2
                         border.color: Settings.inList ? Theme.accentPalest : "transparent"
                         Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -355,13 +355,13 @@ LazyLoader {
                                     Rectangle {
                                         anchors { left: sectionName.right; leftMargin: 8; right: parent.right; verticalCenter: parent.verticalCenter }
                                         height: 1
-                                        color: Qt.rgba(1, 1, 1, 0.08)
+                                        color: Theme.hairline
                                     }
                                 }
                                 implicitHeight: isProfile && !win.compact ? 52 : 36   // square in the narrow list
-                                radius: 10
+                                radius: Theme.radiusMedium
                                 // The picked page's highlight glides under it (above); this is just the hover
-                                color: !active && pageMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
+                                color: !active && pageMouse.containsMouse ? Theme.hover : "transparent"
                                 Behavior on color { ColorAnimation { duration: 100 } }
                                 RowLayout {
                                     anchors.fill: parent
@@ -418,7 +418,7 @@ LazyLoader {
                                     visible: isProfile
                                     anchors { top: parent.bottom; topMargin: 10; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
                                     height: 1
-                                    color: Qt.rgba(1, 1, 1, 0.08)
+                                    color: Theme.hairline
                                 }
                                 MouseArea {
                                     id: pageMouse

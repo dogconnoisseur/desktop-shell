@@ -79,7 +79,7 @@ Card {
                         Rectangle {
                             required property int modelData
                             width: 12; height: 12; radius: 3
-                            color: modelData === 0 ? Qt.rgba(1, 1, 1, 0.07)
+                            color: modelData === 0 ? Theme.fill
                                  : Qt.alpha(Theme.accent, [0, 0.35, 0.55, 0.78, 1][modelData])
                         }
                     }
@@ -102,8 +102,8 @@ Card {
                     Layout.fillWidth: true
                     implicitHeight: 26
                     radius: 13
-                    color: chip.containsMouse ? Qt.rgba(1, 1, 1, 0.16)
-                         : modelData.hot ? Qt.alpha(Theme.accent, 0.35) : Qt.rgba(1, 1, 1, 0.08)
+                    color: chip.containsMouse ? Theme.surfaceHover
+                         : modelData.hot ? Qt.alpha(Theme.accent, 0.35) : Theme.surface
                     Row {
                         anchors.centerIn: parent
                         spacing: 5
@@ -132,8 +132,8 @@ Card {
                 required property var modelData
                 width: ListView.view.width
                 height: 34
-                radius: 8
-                color: row.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                radius: Theme.radiusMedium
+                color: row.containsMouse ? Theme.hover : "transparent"
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 6

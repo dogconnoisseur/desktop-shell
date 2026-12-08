@@ -184,8 +184,8 @@ PanelWindow {
                 Rectangle {
                     anchors { fill: parent; margins: -2 }
                     z: 1
-                    radius: 24
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    radius: Theme.radiusPanel
+                    color: Theme.fill
                     border.width: 2
                     border.color: Qt.alpha(Theme.accentPalest, 0.9)
                     opacity: slot.picked ? 1 : 0

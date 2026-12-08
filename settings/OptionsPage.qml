@@ -49,7 +49,7 @@ Flickable {
         property bool glide: false
         opacity: shown ? 1 : 0
         visible: opacity > 0
-        radius: 11
+        radius: Theme.radiusLarge - 3
         color: Qt.rgba(1, 1, 1, 0.05)
         border.width: 2
         border.color: Theme.accentPalest
@@ -136,10 +136,10 @@ Flickable {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: list.implicitHeight
-                    radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.04)
+                    radius: Theme.radiusLarge
+                    color: Theme.well
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.06)
+                    border.color: Theme.hairline
 
                     Column {
                         id: list
@@ -167,7 +167,7 @@ Flickable {
                                     visible: row.index > 0
                                     anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
                                     height: 1
-                                    color: Qt.rgba(1, 1, 1, 0.06)
+                                    color: Theme.hairline
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -217,10 +217,10 @@ Flickable {
                                     Rectangle {
                                         width: parent.width
                                         height: 32
-                                        radius: 8
-                                        color: Qt.rgba(1, 1, 1, 0.06)
+                                        radius: Theme.radiusMedium
+                                        color: Theme.fill
                                         border.width: 1
-                                        border.color: pickField.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                        border.color: pickField.activeFocus ? Theme.accent : Theme.hairline
                                         TextInput {
                                             id: pickField
                                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -255,8 +255,8 @@ Flickable {
                                             readonly property bool on: picker.hi === index
                                             width: picker.width
                                             height: 30
-                                            radius: 8
-                                            color: on ? Qt.rgba(1, 1, 1, 0.09) : zoneMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                                            radius: Theme.radiusMedium
+                                            color: on ? Theme.selected : zoneMouse.containsMouse ? Theme.hover : "transparent"
                                             UiLabel {
                                                 anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                                                 text: modelData.split("/").pop().replace(/_/g, " ")
@@ -338,7 +338,7 @@ Flickable {
                                         Rectangle {
                                             anchors { left: parent.left; right: pct.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                                             height: 8; radius: 4
-                                            color: Qt.rgba(1, 1, 1, 0.1)
+                                            color: Theme.track
                                             Rectangle {
                                                 width: Math.max(height, parent.width * parent.parent.v)
                                                 height: parent.height; radius: 4
@@ -360,10 +360,10 @@ Flickable {
                                     Rectangle {
                                         visible: row.kind === "entry"
                                         anchors.fill: parent
-                                        radius: 8
-                                        color: Qt.rgba(1, 1, 1, 0.06)
+                                        radius: Theme.radiusMedium
+                                        color: Theme.fill
                                         border.width: 1
-                                        border.color: field.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                        border.color: field.activeFocus ? Theme.accent : Theme.hairline
                                         TextInput {
                                             id: field
                                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -398,8 +398,8 @@ Flickable {
                                         readonly property var opt: row.kind === "cycle" ? (row.spec.options.find(o => o.value === row.value) ?? null) : null
                                         width: cycleRow.width + 16
                                         height: 28
-                                        radius: 8
-                                        color: Qt.rgba(1, 1, 1, 0.05)
+                                        radius: Theme.radiusMedium
+                                        color: Theme.fill
                                         Row {
                                             id: cycleRow
                                             anchors.centerIn: parent
@@ -442,9 +442,9 @@ Flickable {
                                                 readonly property bool armed: Settings.armed === row.spec.id + ":" + modelData.label
                                                 width: btnLabel.implicitWidth + 18
                                                 height: 28
-                                                radius: 8
-                                                color: armed ? Theme.red : on || btnMouse.containsMouse ? (modelData.danger ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.3) : Theme.accent)
-                                                     : Qt.rgba(1, 1, 1, 0.07)
+                                                radius: Theme.radiusMedium
+                                                color: armed ? Theme.red : on || btnMouse.containsMouse ? (modelData.danger ? Qt.alpha(Theme.red, 0.3) : Theme.accent)
+                                                     : Theme.fill
                                                 Behavior on color { ColorAnimation { duration: 120 } }
                                                 UiLabel {
                                                     id: btnLabel
@@ -478,7 +478,7 @@ Flickable {
                                         visible: row.kind === "switch"
                                         anchors.fill: parent
                                         radius: height / 2
-                                        color: row.value === true ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                                        color: row.value === true ? Theme.accent : Theme.track
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                         Rectangle {
                                             width: 16; height: 16; radius: 8
@@ -500,8 +500,8 @@ Flickable {
                                                 readonly property bool on: row.value === modelData.value
                                                 width: optLabel.implicitWidth + 16
                                                 height: 26
-                                                radius: 8
-                                                color: on ? Theme.accent : optMouse.containsMouse && !row.off ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.05)
+                                                radius: Theme.radiusMedium
+                                                color: on ? Theme.accent : optMouse.containsMouse && !row.off ? Theme.hover : Theme.fill
                                                 Behavior on color { ColorAnimation { duration: 120 } }
                                                 UiLabel {
                                                     id: optLabel
@@ -531,7 +531,7 @@ Flickable {
                                             id: track
                                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                                             height: 6; radius: 3
-                                            color: Qt.rgba(1, 1, 1, 0.12)
+                                            color: Theme.track
                                             Rectangle {
                                                 width: Math.max(height, parent.width * parent.parent.v)
                                                 height: parent.height; radius: 3

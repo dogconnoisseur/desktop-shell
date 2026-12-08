@@ -74,10 +74,10 @@ Flickable {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: list.implicitHeight
-                    radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.04)
+                    radius: Theme.radiusLarge
+                    color: Theme.well
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.06)
+                    border.color: Theme.hairline
 
                     Column {
                         id: list
@@ -96,8 +96,8 @@ Flickable {
                                 Rectangle {
                                     anchors.fill: parent
                                     anchors.margins: 3
-                                    radius: 11
-                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    radius: Theme.radiusLarge - 3
+                                    color: Qt.alpha(Theme.accent, 0.22)
                                     opacity: row.lit ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: 400 } }
                                 }
@@ -105,7 +105,7 @@ Flickable {
                                     visible: row.index > 0
                                     anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
                                     height: 1
-                                    color: Qt.rgba(1, 1, 1, 0.06)
+                                    color: Theme.fill
                                 }
                                 UiLabel {
                                     id: what
@@ -133,10 +133,10 @@ Flickable {
                                             required property string modelData
                                             width: cap.implicitWidth + 14
                                             height: 24
-                                            radius: 7
-                                            color: Qt.rgba(1, 1, 1, 0.07)
+                                            radius: Theme.radiusSmall
+                                            color: Theme.fill
                                             border.width: 1
-                                            border.color: Qt.rgba(1, 1, 1, 0.1)
+                                            border.color: Theme.hairline
                                             Rectangle {   // the key's lower edge
                                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
                                                 height: 2

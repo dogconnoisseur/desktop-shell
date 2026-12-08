@@ -8,8 +8,8 @@ Rectangle {
     property real iconSize: 16
     implicitWidth: 30
     implicitHeight: 30
-    radius: 9
-    color: Qt.rgba(1, 1, 1, 0.08)
+    radius: Theme.radiusMedium
+    color: Theme.surface
     Icon {
         anchors.centerIn: parent
         text: parent.icon

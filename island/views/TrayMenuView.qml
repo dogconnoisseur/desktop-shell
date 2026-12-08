@@ -52,8 +52,8 @@ View {
         anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 14; leftMargin: 18; rightMargin: 18 }
         spacing: 10
         Rectangle {
-            implicitWidth: 34; implicitHeight: 34; radius: 10
-            color: Qt.rgba(1, 1, 1, 0.08)
+            implicitWidth: 34; implicitHeight: 34; radius: Theme.radiusMedium
+            color: Theme.surface
             IconImage { anchors.centerIn: parent; implicitSize: 20; source: Tray.item?.icon ?? "" }
         }
         ColumnLayout {
@@ -104,8 +104,8 @@ View {
             height: v.rowH
             y: list.currentItem?.y ?? 0
             visible: v.usable(list.currentIndex)
-            radius: 10
-            color: Qt.rgba(1, 1, 1, 0.12)
+            radius: Theme.radiusMedium
+            color: Theme.selected
             Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
 
@@ -121,7 +121,7 @@ View {
                 visible: row.e.isSeparator
                 anchors.centerIn: parent
                 width: parent.width - 24; height: 1
-                color: Qt.rgba(1, 1, 1, 0.1)
+                color: Theme.hairline
             }
 
             MouseArea {

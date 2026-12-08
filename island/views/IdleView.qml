@@ -42,7 +42,7 @@ View {
             anchors.verticalCenter: parent.verticalCenter
             rightPadding: 9
             text: Qt.formatDateTime(clock.date, "ddd d MMM")
-            color: Qt.rgba(1, 1, 1, 0.7)
+            color: Theme.fgSoft
         }
         RestTime {
             id: restTime
@@ -62,7 +62,7 @@ View {
                     height: parent.height
                     verticalAlignment: Text.AlignVCenter
                     text: Shifts.today ? Shifts.short(Shifts.today.start) + "–" + Shifts.short(Shifts.today.end) : ""
-                    color: Qt.rgba(1, 1, 1, 0.8)
+                    color: Theme.fgSoft
                 }
             }
         }
@@ -117,7 +117,7 @@ View {
                 enabled: v.powerOpen
                 // slides down into place as the date slides away
                 transform: Translate { y: (1 - v.powerShown) * -8 }
-                radius: 14
+                radius: Theme.radiusLarge
                 color: Theme.surface
 
                 // The highlighted button: the one asking, else the one hovered / keyboard-selected
@@ -148,9 +148,9 @@ View {
                     y: 4
                     width: powerBar.hiItem?.width ?? 0
                     height: parent.height - 8
-                    radius: 10
+                    radius: Theme.radiusMedium
                     opacity: powerBar.activeIndex >= 0 ? 1 : 0
-                    color: v.powerConfirm ? Qt.alpha(Theme.red, 0.22) : Qt.rgba(1, 1, 1, 0.12)
+                    color: v.powerConfirm ? Qt.alpha(Theme.red, 0.22) : Theme.selected
                     Behavior on opacity { NumberAnimation { duration: 140 } }
                     Behavior on color { ColorAnimation { duration: 120 } }
                 }
@@ -170,7 +170,7 @@ View {
                             readonly property bool open: powerBar.active === modelData
                             width: powerBar.segW
                             height: parent.height
-                            radius: 10
+                            radius: Theme.radiusMedium
                             color: "transparent"
                             scale: barMouse.pressed && open ? 0.94 : 1
                             Behavior on scale { NumberAnimation { duration: 100 } }
@@ -245,7 +245,7 @@ View {
             implicitWidth: notifRow.implicitWidth + 20
             implicitHeight: 24
             radius: 12
-            color: notifMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Theme.surface
+            color: notifMouse.containsMouse ? Theme.surfaceHover : Theme.surface
             Behavior on color { ColorAnimation { duration: 120 } }
 
             Row {
@@ -357,7 +357,7 @@ View {
             Layout.fillWidth: true
             Layout.topMargin: 8
             implicitHeight: 40
-            radius: 14
+            radius: Theme.radiusLarge
             color: Theme.surface
             property var hovered: null
             // The app under the pointer, or the keyboard's
@@ -374,8 +374,8 @@ View {
                         id: trayBtn
                         required property var modelData
                         readonly property var trayItem: modelData
-                        implicitWidth: 30; implicitHeight: 30; radius: 9
-                        color: trayMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        implicitWidth: 30; implicitHeight: 30; radius: Theme.radiusMedium
+                        color: trayMouse.containsMouse ? Theme.hover : "transparent"
                         Behavior on color { ColorAnimation { duration: 120 } }
                         scale: trayMouse.pressed ? 0.88 : 1
                         Behavior on scale { NumberAnimation { duration: 100 } }
@@ -421,7 +421,7 @@ View {
             Layout.fillWidth: true
             Layout.topMargin: 8
             implicitHeight: mediaCol.implicitHeight + 16
-            radius: 14
+            radius: Theme.radiusLarge
             color: Theme.surface
 
             ColumnLayout {
@@ -442,7 +442,7 @@ View {
                     implicitHeight: 40
                     ClippingRectangle {
                         anchors.fill: parent
-                        radius: 8
+                        radius: Theme.radiusMedium
                         color: Theme.surface
                         Image {
                             id: idleArt
@@ -467,8 +467,8 @@ View {
                         width: onCover ? 18 : 24; height: width
                         x: onCover ? parent.width - width + 5 : (parent.width - width) / 2
                         y: onCover ? parent.height - height + 5 : (parent.height - height) / 2
-                        radius: 6
-                        color: onCover ? Qt.rgba(0.08, 0.08, 0.1, 0.92) : "transparent"
+                        radius: Theme.radiusSmall
+                        color: onCover ? Theme.popover : "transparent"
                         Image {
                             id: siteBadge
                             anchors.centerIn: parent
@@ -525,7 +525,7 @@ View {
             Layout.fillWidth: true
             Layout.topMargin: 8
             implicitHeight: timerCol.implicitHeight + 22
-            radius: 14
+            radius: Theme.radiusLarge
             color: Theme.surface
 
             ColumnLayout {
@@ -582,7 +582,7 @@ View {
                             implicitHeight: 28
                             radius: 14
                             color: main ? (btn.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent)
-                                                  : (btn.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08))
+                                                  : (btn.containsMouse ? Theme.surfaceHover : Theme.surface)
                             Row {
                                 anchors.centerIn: parent
                                 spacing: 5
@@ -620,7 +620,7 @@ View {
             Layout.fillWidth: true
             Layout.topMargin: 8
             implicitHeight: diagCol.implicitHeight + 18
-            radius: 14
+            radius: Theme.radiusLarge
             color: Theme.surface
 
             ColumnLayout {
@@ -662,8 +662,8 @@ View {
                         required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: diagText.implicitHeight + 8
-                        radius: 8
-                        color: diagMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.2)
+                        radius: Theme.radiusMedium
+                        color: diagMouse.containsMouse ? Theme.surfaceHover : Theme.sunken
                         RowLayout {
                             id: diagText
                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
@@ -721,7 +721,7 @@ View {
             Layout.fillWidth: true
             Layout.topMargin: 8
             implicitHeight: gameCol.implicitHeight + 20
-            radius: 14
+            radius: Theme.radiusLarge
             color: Theme.surface
 
             ColumnLayout {
@@ -737,7 +737,7 @@ View {
                         icon: (Runner.error ? Theme.lang(Runner.error.file)?.icon : null)
                               ?? (Runner.isGame ? Theme.icons.game : Theme.icons.console)
                         iconColor: Runner.error ? Theme.red : Runner.running ? Theme.icon : Theme.fgDim
-                        color: Runner.error ? Qt.alpha(Theme.red, 0.16) : Qt.rgba(1, 1, 1, 0.08)
+                        color: Runner.error ? Qt.alpha(Theme.red, 0.16) : Theme.surface
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -770,8 +770,8 @@ View {
                     visible: Runner.lines.length > 0
                     Layout.fillWidth: true
                     implicitHeight: printed.implicitHeight + 10
-                    radius: 8
-                    color: Qt.rgba(0, 0, 0, 0.25)
+                    radius: Theme.radiusMedium
+                    color: Theme.sunken
                     Text {
                         id: printed
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
@@ -793,8 +793,8 @@ View {
             Layout.fillWidth: true
             Layout.topMargin: 8
             implicitHeight: claudeCol.implicitHeight + 18
-            radius: 14
-            color: claudeMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Theme.surface
+            radius: Theme.radiusLarge
+            color: claudeMouse.containsMouse ? Theme.surfaceHover : Theme.surface
 
             ColumnLayout {
                 id: claudeCol

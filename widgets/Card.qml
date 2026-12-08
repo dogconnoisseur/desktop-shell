@@ -9,8 +9,8 @@ Rectangle {
     property string title: ""
     default property alias content: inner.data
 
-    radius: 22
-    color: Qt.rgba(0.05, 0.05, 0.07, 0.62)
+    radius: Theme.radiusPanel
+    color: Theme.panel
 
     Label {
         id: titleLabel

@@ -33,7 +33,7 @@ View {
             Layout.alignment: Qt.AlignTop
             implicitWidth: 36
             implicitHeight: 36
-            radius: 10
+            radius: Theme.radiusMedium
             color: Theme.surface
             Image {
                 id: notifImg
@@ -117,7 +117,7 @@ View {
         implicitWidth: lbl.implicitWidth + 22
         implicitHeight: 26
         radius: 13
-        color: ma.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Theme.surface
+        color: ma.containsMouse ? Theme.surfaceHover : Theme.surface
         Label { id: lbl; anchors.centerIn: parent; font.pixelSize: Theme.fontSizeSmall + 1 }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: pill.clicked() }
     }

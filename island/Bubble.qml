@@ -117,7 +117,7 @@ Rectangle {
             Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
             Rectangle {
                 anchors.fill: parent
-                radius: 6
+                radius: Theme.radiusSmall
                 color: Theme.surface
                 clip: true
                 visible: !siteIcon.visible

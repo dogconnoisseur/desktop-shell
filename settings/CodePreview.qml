@@ -44,10 +44,10 @@ Rectangle {
     }
 
     implicitHeight: tabs.height + lines.height + status.height + 12
-    radius: 12
+    radius: Theme.radiusLarge
     color: c("bg", "#26232e")
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.08)
+    border.color: Theme.hairline
     clip: true
     Behavior on color { ColorAnimation { duration: 180 } }
 

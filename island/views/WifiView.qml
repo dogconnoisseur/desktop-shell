@@ -109,8 +109,8 @@ View {
             width: list.width
             height: list.currentItem?.height ?? v.rowH   // with its password field, when asking
             y: list.currentItem?.y ?? 0
-            radius: 12
-            color: Qt.rgba(1, 1, 1, 0.12)
+            radius: Theme.radiusLarge
+            color: Theme.selected
             Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
         }
@@ -165,8 +165,8 @@ View {
                 // Inside the selected row, lined up with its contents
                 anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: v.rowH - 2; leftMargin: 10; rightMargin: 10 }
                 height: v.askH - 10
-                radius: 9
-                color: Qt.rgba(0, 0, 0, 0.3)
+                radius: Theme.radiusMedium
+                color: Theme.sunken
                 border.width: 1
                 border.color: Qt.alpha(Theme.accent, 0.6)
                 TextInput {

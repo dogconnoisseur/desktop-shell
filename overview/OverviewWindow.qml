@@ -86,10 +86,10 @@ LazyLoader {
             anchors { top: parent.top; right: parent.right; topMargin: 8; rightMargin: 8 }
             width: grid.implicitWidth + 28
             height: header.height + grid.implicitHeight + 40
-            radius: 24
-            color: Qt.rgba(0.05, 0.05, 0.07, 0.55)   // translucent; blurred via hypr/shell.lua
+            radius: Theme.radiusPanel
+            color: Theme.panel   // translucent; blurred via hypr/shell.lua
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            border.color: Theme.hairline
 
             // Springs out of the corner
             transformOrigin: Item.TopRight
@@ -217,10 +217,10 @@ LazyLoader {
                                     // The window as a card: its app's icon, and its name when there's room
                                     Rectangle {
                                         anchors.fill: parent
-                                        radius: 6
+                                        radius: Theme.radiusSmall
                                         color: winMouse.containsMouse ? Qt.rgba(0.20, 0.17, 0.28, 0.95) : Qt.rgba(0.12, 0.11, 0.16, 0.92)
                                         border.width: 1
-                                        border.color: Qt.rgba(1, 1, 1, 0.10)
+                                        border.color: Theme.hairline
 
                                         Column {
                                             anchors.centerIn: parent
@@ -251,7 +251,7 @@ LazyLoader {
                                     }
                                     Rectangle {
                                         anchors.fill: parent
-                                        radius: 6
+                                        radius: Theme.radiusSmall
                                         color: "transparent"
                                         // Outlined only under the pointer, so it isn't mistaken for the selection
                                         border.width: 2
@@ -357,7 +357,7 @@ LazyLoader {
                 x: win.dragAt.x - width / 2
                 y: win.dragAt.y - height / 2
                 z: 10
-                radius: 8
+                radius: Theme.radiusMedium
                 color: Qt.alpha(Theme.accent, 0.55)
                 border.width: 1
                 border.color: Theme.accentLight

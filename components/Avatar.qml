@@ -18,7 +18,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: width / 2
-        color: img.status === Image.Ready ? Qt.rgba(1, 1, 1, 0.08) : Theme.accent
+        color: img.status === Image.Ready ? Theme.surface : Theme.accent
         Text {
             anchors.centerIn: parent
             visible: img.status !== Image.Ready

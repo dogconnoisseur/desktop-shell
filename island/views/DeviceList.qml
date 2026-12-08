@@ -35,8 +35,8 @@ ListView {
         height: list.rowH
         y: list.currentItem?.y ?? 0
         visible: !!list.entries[list.currentIndex]?.dev
-        radius: 12
-        color: Qt.rgba(1, 1, 1, 0.12)
+        radius: Theme.radiusLarge
+        color: Theme.selected
         Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
     }
 

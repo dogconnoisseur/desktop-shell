@@ -37,17 +37,17 @@ Flickable {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 76
-            radius: 14
-            color: Qt.rgba(1, 1, 1, 0.04)
+            radius: Theme.radiusLarge
+            color: Theme.well
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.06)
+            border.color: Theme.hairline
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 14
                 spacing: 14
                 Rectangle {
                     implicitWidth: 48; implicitHeight: 48
-                    radius: 14
+                    radius: Theme.radiusLarge
                     color: Theme.accent
                     Icon { anchors.centerIn: parent; text: Theme.icons.cog; size: 26; color: "white" }
                 }
@@ -104,10 +104,10 @@ Flickable {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: Math.max(44, list.implicitHeight)
-            radius: 14
-            color: Qt.rgba(1, 1, 1, 0.04)
+            radius: Theme.radiusLarge
+            color: Theme.well
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.06)
+            border.color: Theme.hairline
 
             UiLabel {
                 visible: !card.rows.length
@@ -129,7 +129,7 @@ Flickable {
                             visible: index > 0
                             anchors { left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
                             height: 1
-                            color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Theme.hairline
                         }
                         UiLabel {
                             id: label
