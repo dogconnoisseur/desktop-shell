@@ -443,6 +443,9 @@ Singleton {
         const sec = ms => (ms / 1000) + " s"
         const times = list => list.map(v => ({ value: v, label: sec(v) }))
         return [
+            { group: "Behaviour", key: "position", title: "Position", detail: "Where along the edge the island sits (SUPER+ALT+Left/Right a step)",
+              options: [["left", "Left"], ["center", "Centre"], ["right", "Right"]].map(([value, label]) => ({ value, label })) },
+            { group: "Behaviour", key: "bottom", title: "At the bottom", detail: "The island sits at the bottom edge and opens upward (SUPER+ALT+Down, Up to go back)" },
             { group: "Behaviour", key: "dotted", title: "Rest as a dot", detail: "The island shrinks to a dot when nothing's showing, so it covers nothing (SUPER+I)" },
             { group: "Behaviour", key: "hoverDelay", title: "Open on hover after", detail: "How long the pointer rests on it first",
               options: [{ value: 0, label: "At once" }].concat(times([150, 300, 600])) },

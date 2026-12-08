@@ -23,7 +23,6 @@ Singleton {
     }
 
     // Layout
-    readonly property int windowHeight: 640   // room for the island to expand downward (the dashboard with every card is tallest)
     readonly property int islandTop: 2
     readonly property int restHeight: 30      // resting island height (date/time and playing pills)
     readonly property int islandMaxRadius: 30

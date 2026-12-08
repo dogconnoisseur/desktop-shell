@@ -51,6 +51,19 @@ Item {
 
     width: pill.width
     height: pill.height
+    // At the bottom edge (Config.bottom) the pill grows upward: the resting row (the bubble,
+    // the privacy dots) sits at its bottom, and the squash hangs from there
+    readonly property bool atBottom: Config.bottom
+    readonly property real rowY: atBottom ? height - Theme.restHeight : 0
+    // How fast it's travelling to a new place (px/ms, set by IslandWindow), for the stretch
+    property real travelVx: 0
+    property real travelVy: 0
+    // Tell a waiting move (IslandState.move) when the pill has closed back to rest
+    Binding { target: IslandState; property: "islandAtRest"; value: !IslandState.expanded && pill.nearRest }
+    // Room the bubble and the privacy dots take right of the pill, so the window keeps them on
+    // screen when the island sits on the right. Eased, so the island slides over as they appear.
+    property real rightReserve: (bubble.shown ? bubble.width + 18 : 0) + (privacy.any ? privacy.width + 6 : 0)
+    Behavior on rightReserve { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
 
     // Clicking anywhere outside closes the launcher or mirror. The grab starts a moment after
     // opening: activating it in the same instant the island takes the keyboard clears it.
@@ -74,7 +87,7 @@ Item {
         shown: IslandState.bubbleActivity !== "" && !root.dot && !root.expanded && !Screenshot.capturing
             && ["idle", "media", "claude", "timer", "recording"].includes(root.mode)
         x: pill.visualRight + gap
-        y: (Theme.restHeight - height) / 2
+        y: root.rowY + (Theme.restHeight - height) / 2
     }
 
     // The colour behind the pill, the bubble and the neck between them. The island is solid,
@@ -93,7 +106,7 @@ Item {
             width: pill.width; height: pill.height
             radius: pill.radius
             color: backdrop.solid
-            transform: Scale { origin.x: pill.width / 2; origin.y: 0; xScale: squash.xScale; yScale: squash.yScale }
+            transform: Scale { origin.x: pill.width / 2; origin.y: squash.origin.y; xScale: squash.xScale; yScale: squash.yScale }
         }
         Rectangle {
             x: bubble.x + 60; y: bubble.y
@@ -115,7 +128,7 @@ Item {
             // Not as a hairline: thinner than ~1.5 px it reads as a stray line
             visible: bubble.visible && waist > 0.75 && pill.height < Theme.restHeight + 2
             preferredRendererType: Shape.CurveRenderer
-            readonly property real cy: Theme.restHeight / 2
+            readonly property real cy: root.rowY + Theme.restHeight / 2
             readonly property real rP: pill.height / 2
             readonly property real rB: bubble.height / 2 * bubble.scale
             readonly property real cP: pill.visualRight - rP          // the round ends' centres
@@ -156,7 +169,7 @@ Item {
         property real past: bubble.shown ? bubble.gap + bubble.width : 0
         Behavior on past { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
         x: pill.visualRight + past + 6
-        y: (Theme.restHeight - height) / 2
+        y: root.rowY + (Theme.restHeight - height) / 2
         width: dots.width + 12
         height: 17
         radius: height / 2
@@ -214,7 +227,7 @@ Item {
         Behavior on minH { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
         width: Math.max(minW, animW)
         height: Math.max(minH, animH)
-        y: root.dot ? 1 : 0
+        y: root.dot ? (root.atBottom ? -1 : 1) : 0
         Behavior on y { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
         radius: root.current.cornerRadius >= 0
             ? Math.min(height / 2, root.current.cornerRadius)
@@ -243,8 +256,10 @@ Item {
             lastH = animH; tH = t; still.restart()
         }
         Timer { id: still; interval: 60; onTriggered: { pill.vw = 0; pill.vh = 0 } }
-        readonly property real sx: Math.max(-0.05, Math.min(0.05, vw * 0.025))
-        readonly property real sy: Math.max(-0.06, Math.min(0.06, vh * 0.02))
+        // Travelling (up to ~8 px/ms on the spring) stretches it in proportion, fullest at its
+        // fastest and easing off as it slows to land
+        readonly property real sx: Math.max(-0.05, Math.min(0.05, vw * 0.025 + Math.abs(root.travelVx) * 0.007))
+        readonly property real sy: Math.max(-0.06, Math.min(0.06, vh * 0.02 + Math.abs(root.travelVy) * 0.007))
         property real stretchX: 1 + sx - sy * 0.5
         property real stretchY: 1 + sy - sx * 0.5
         Behavior on stretchX { NumberAnimation { duration: Theme.motionQuick } }
@@ -270,7 +285,7 @@ Item {
         transform: Scale {
             id: squash
             origin.x: pill.width / 2
-            origin.y: 0
+            origin.y: root.atBottom ? pill.height : 0
             xScale: pill.stretchX * pill.bump
             yScale: pill.stretchY * pill.bump
         }
@@ -279,8 +294,10 @@ Item {
 
         // Hidden (instantly) while a screenshot is taken.
         opacity: Screenshot.capturing ? 0 : 1
-        Behavior on animW { SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
-        Behavior on animH { SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
+        Behavior on animW { id: wSpring; SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
+        Behavior on animH { id: hSpring; SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
+        // Close to the size it's springing to (its long, still tail aside): a move waits for this
+        readonly property bool nearRest: Math.abs(animW - wSpring.targetValue) < 4 && Math.abs(animH - hSpring.targetValue) < 3
 
         // Only count as hovered after the pointer rests on the pill for a moment,
         // so passing over it on the way to a window's tab bar doesn't open it.

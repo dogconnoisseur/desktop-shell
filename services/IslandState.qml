@@ -215,6 +215,45 @@ Singleton {
         }
     }
 
+    // Move the island (SUPER+ALT+arrows). Anything open (the dashboard, a pop-up) closes
+    // first, and the island sets off once it has shrunk back to rest (islandAtRest, from the
+    // island; a second at most).
+    function move(where) {
+        const open = expanded || popups.some(p => p.open)
+        if (open) {
+            for (const p of popups) if (p.open) p.close()
+            peeking = false
+            collapse()
+        }
+        pendingMove = where
+        if (open) { moveWaited = 0; moveDelay.restart() }
+        else moveNow()
+    }
+    property string pendingMove: ""
+    property bool islandAtRest: true
+    property int moveWaited: 0
+    Timer {
+        id: moveDelay
+        interval: 40
+        repeat: true
+        onTriggered: {
+            root.moveWaited += interval
+            // A moment first, so the closing has begun before "at rest" counts
+            if (root.moveWaited >= 80 && root.islandAtRest || root.moveWaited >= 1000) { stop(); root.moveNow() }
+        }
+    }
+    function moveNow() {
+        const slots = ["left", "center", "right"]
+        const i = Math.max(0, slots.indexOf(Config.position))
+        const where = pendingMove
+        pendingMove = ""
+        if (where === "up") Config.bottom = false
+        else if (where === "down") Config.bottom = true
+        else if (where === "center") Config.position = "center"
+        else if (where === "left") Config.position = slots[Math.max(0, i - 1)]
+        else if (where === "right") Config.position = slots[Math.min(2, i + 1)]
+    }
+
     // Debug: `qs ipc -p <shell dir> call island focus <appId> <title>`
     IpcHandler {
         target: "island"
@@ -224,6 +263,9 @@ Singleton {
         function peek(open: bool): void { root.peeking = open }
         // Shrink the resting island to a dot, or bring it back (SUPER+I)
         function dot(): void { Config.dotted = !Config.dotted }
+        // Move the island a step left or right (SUPER+ALT+Left/Right: from the left, right brings
+        // it to the centre), or to the top or bottom edge (SUPER+ALT+Up/Down); center centres it
+        function move(where: string): void { root.move(where) }
         // The split island: swap the pill's activity with the bubble's
         function swap(): void { root.swapActivities() }
         // Open/close the dashboard with keyboard focus (SUPER+D).

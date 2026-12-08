@@ -80,6 +80,11 @@ hl.bind("SUPER + Y", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shifts t
 
 -- Shrink the resting island to a dot, or bring it back.
 hl.bind("SUPER + I", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dot"))
+-- Move the island a step left or right (left, centre, right), or to the top or bottom edge.
+hl.bind("SUPER + ALT + Left", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island move left"))
+hl.bind("SUPER + ALT + Up", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island move up"))
+hl.bind("SUPER + ALT + Down", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island move down"))
+hl.bind("SUPER + ALT + Right", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island move right"))
 
 -- Settings: the colour theme and the wallpaper.
 hl.bind("SUPER + comma", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call settings toggle"))

@@ -29,6 +29,8 @@ Singleton {
             { keys: ["SUPER", "C"], text: "Camera mirror" },
             { keys: ["SUPER", "D"], text: "Dashboard, or the run error (h/j/k/l, Enter, Esc)" },
             { keys: ["SUPER", "I"], text: "Shrink the island to a dot, or bring it back" },
+            { keys: ["SUPER", "ALT", "←/→"], text: "Move the island a step left or right" },
+            { keys: ["SUPER", "ALT", "↑/↓"], text: "Island at the top or the bottom" },
             { keys: ["SUPER", "Y"], text: "Work schedule · j/k day, h/l week, a add" },
             { keys: ["SUPER", "Tab"], text: "Switch window" },
             { keys: ["SUPER", "L"], text: "Lock screen" },

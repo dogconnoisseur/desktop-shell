@@ -11,6 +11,8 @@ Singleton {
 
     // ---- set in Settings: the island ----
     property alias dotted: island.dotted                // the resting island as a dot (SUPER+I)
+    property alias position: island.position            // "left", "center" or "right" (SUPER+ALT+Left/Right)
+    property alias bottom: island.bottom                // at the bottom edge, growing upward (SUPER+ALT+Down/Up)
     property alias hoverDelay: island.hoverDelay        // ms the pointer must rest on the island before it opens
     property alias hotCorner: island.hotCorner          // the top-right corner opens the overview
     property alias split: island.split                  // a second activity in a bubble beside the island
@@ -85,6 +87,8 @@ Singleton {
         JsonAdapter {
             id: island
             property bool dotted: false
+            property string position: "center"
+            property bool bottom: false
             property int hoverDelay: 300
             property bool hotCorner: true
             property bool split: true

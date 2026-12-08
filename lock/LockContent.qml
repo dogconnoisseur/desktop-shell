@@ -72,12 +72,15 @@ Item {
         Behavior on opacity { NumberAnimation { duration: root.leaving ? Theme.motionMedium : Theme.motionFast } }
         Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
 
-        // ---- the island, locked: where it always sits, with battery and Wi-Fi ----
+        // ---- the island, locked: where it sits (left, centre or right, at the top or the
+        // bottom, as SUPER+ALT+arrows put it), with battery and Wi-Fi ----
         Rectangle {
             id: island
-            anchors.horizontalCenter: parent.horizontalCenter
-            // Stays put when unlocking: the real island takes its place
-            y: root.arrived ? Theme.islandTop + 6 : -height
+            x: Config.position === "left" ? 12 : Config.position === "right" ? parent.width - width - 12
+                : (parent.width - width) / 2
+            // Slides in from its edge, and stays put when unlocking: the real island takes its place
+            y: Config.bottom ? (root.arrived ? parent.height - height - Theme.islandTop - 6 : parent.height)
+                : (root.arrived ? Theme.islandTop + 6 : -height)
             Behavior on y { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.easePop } }
             implicitWidth: status.implicitWidth + 32
             implicitHeight: 32
