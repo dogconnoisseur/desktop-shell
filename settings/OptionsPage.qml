@@ -114,7 +114,8 @@ Flickable {
                                 readonly property string kind: spec.kind ?? (spec.options ? (spec.cycle ? "cycle" : "choice") : "switch")
                                 readonly property bool off: !!spec.disabled
                                 width: list.width
-                                height: Math.max(48, texts.implicitHeight + 22, control.height + 16)
+                                height: kind === "picker" ? texts.implicitHeight + 30 + picker.height
+                                      : Math.max(48, texts.implicitHeight + 22, control.height + 16)
                                 Component.onCompleted: page.rowItems[at] = row
 
                                 // Picked with the keyboard or the pointer
@@ -159,9 +160,110 @@ Flickable {
                                     asynchronous: true
                                     cache: true
                                 }
+                                // Picker: a search box, and up to 8 of the items that match it (a time zone).
+                                // Its typing stays in here, so the rows aren't rebuilt as you type
+                                Column {
+                                    id: picker
+                                    visible: row.kind === "picker"
+                                    anchors { left: parent.left; right: parent.right; top: texts.bottom; leftMargin: 14; rightMargin: 14; topMargin: 10 }
+                                    height: visible ? implicitHeight : 0
+                                    spacing: 4
+                                    property int hi: 0
+                                    readonly property var matches: {
+                                        if (row.kind !== "picker") return []
+                                        const q = pickField.text.trim().toLowerCase().replace(/\s+/g, "_")
+                                        const all = row.spec.items ?? []
+                                        const hits = q ? all.filter(z => z.toLowerCase().includes(q)) : all
+                                        // Cities whose name starts with it first
+                                        return hits.sort((a, b) => (b.toLowerCase().split("/").pop().startsWith(q)) - (a.toLowerCase().split("/").pop().startsWith(q))).slice(0, 8)
+                                    }
+                                    onMatchesChanged: hi = 0
+                                    Rectangle {
+                                        width: parent.width
+                                        height: 32
+                                        radius: 8
+                                        color: Qt.rgba(1, 1, 1, 0.06)
+                                        border.width: 1
+                                        border.color: pickField.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                                        TextInput {
+                                            id: pickField
+                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            enabled: row.kind === "picker"
+                                            color: Theme.fg
+                                            selectionColor: Theme.accent
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.fontSize
+                                            clip: true
+                                            Component.onCompleted: if (row.kind === "picker") { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
+                                            Component.onDestruction: if (activeFocus) Settings.typing = false
+                                            onAccepted: { const z = picker.matches[picker.hi]; if (z) { Settings.typing = false; row.spec.pick(z) } }
+                                            Keys.onEscapePressed: e => { Settings.typing = false; row.spec.cancel(); e.accepted = true }
+                                            Keys.onDownPressed: picker.hi = Math.min(picker.matches.length - 1, picker.hi + 1)
+                                            Keys.onUpPressed: picker.hi = Math.max(0, picker.hi - 1)
+                                            Keys.onTabPressed: picker.hi = (picker.hi + 1) % Math.max(1, picker.matches.length)
+                                            Label {
+                                                visible: !pickField.text
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: row.spec.placeholder ?? ""
+                                                color: Theme.fgDim
+                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                            }
+                                        }
+                                    }
+                                    Repeater {
+                                        model: picker.matches
+                                        Rectangle {
+                                            required property string modelData
+                                            required property int index
+                                            readonly property bool on: picker.hi === index
+                                            width: picker.width
+                                            height: 30
+                                            radius: 8
+                                            color: on ? Qt.rgba(1, 1, 1, 0.09) : zoneMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                                            Label {
+                                                anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                                                text: modelData.split("/").pop().replace(/_/g, " ")
+                                                font.weight: parent.on ? Font.DemiBold : Font.Normal
+                                            }
+                                            Label {
+                                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                                text: modelData.includes("/") ? modelData.split("/").slice(0, -1).join(" / ").replace(/_/g, " ") : ""
+                                                color: Theme.fgDim
+                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                            }
+                                            MouseArea {
+                                                id: zoneMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onEntered: picker.hi = index
+                                                onClicked: { Settings.typing = false; row.spec.pick(modelData) }
+                                            }
+                                        }
+                                    }
+                                    Label {
+                                        visible: row.kind === "picker" && !picker.matches.length
+                                        text: (row.spec.items ?? []).length ? "No match" : "Loading…"
+                                        color: Theme.fgDim
+                                        leftPadding: 10
+                                    }
+                                    Label {
+                                        visible: row.kind === "picker"
+                                        text: "↑/↓ pick   Enter use it   Esc cancel"
+                                        color: Theme.fgDim
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        leftPadding: 10
+                                        topPadding: 2
+                                        bottomPadding: 4
+                                    }
+                                }
                                 ColumnLayout {
                                     id: texts
-                                    anchors { left: rowIcon.visible ? rowIcon.right : parent.left; leftMargin: rowIcon.visible ? 12 : 14; right: control.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                    anchors { left: rowIcon.visible ? rowIcon.right : parent.left; leftMargin: rowIcon.visible ? 12 : 14; right: control.left; rightMargin: 12 }
+                                    anchors.verticalCenter: row.kind === "picker" ? undefined : parent.verticalCenter
+                                    anchors.top: row.kind === "picker" ? parent.top : undefined
+                                    anchors.topMargin: 12
                                     spacing: 2
                                     Label {
                                         text: row.spec.title

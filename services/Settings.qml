@@ -69,7 +69,7 @@ Singleton {
     property int page: 1
     readonly property string pageId: pages[page]?.id ?? ""
     function goTo(id) { const i = pages.findIndex(p => p.id === id); if (i >= 0) page = i }
-    onPageIdChanged: { if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true;
+    onPageIdChanged: { zonePicking = false; if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true;
         if (pageId === "datetime") timeInfo.running = true; if (pageId === "storage") loadStorage(); editingName = false; armed = "" }
 
     function refresh() {
@@ -666,6 +666,19 @@ Singleton {
     }
     // Back from the terminal: read again (the window comes back into focus)
     Timer { interval: 4000; repeat: true; running: root.open && root.pageId === "datetime"; onTriggered: timeInfo.running = true }
+    // Changing the time zone or syncing: timedatectl asks polkit, and the island asks for your password
+    Process {
+        id: timedateSet
+        onExited: timeInfo.running = true
+    }
+    function timedate(args) { timedateSet.command = ["timedatectl"].concat(args); timedateSet.running = true }
+    property bool zonePicking: false
+    property var timezones: []
+    Process {
+        id: zoneList
+        command: ["timedatectl", "list-timezones"]
+        stdout: StdioCollector { onStreamFinished: root.timezones = text.trim().split("\n").filter(z => z) }
+    }
     // The date as its own string: it changes once a day, so the rows aren't rebuilt every second
     readonly property string today: clock.date ? Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy") : ""
     readonly property var datetimeRows: {
@@ -677,12 +690,14 @@ Singleton {
             { group: "Time zone and syncing", title: "Set the time automatically",
               detail: timeState.ntp ? (timeState.synced ? "From the internet, in sync" : "From the internet, not in sync yet") : "Off: the time is set by hand",
               get: () => root.timeState.ntp,
-              set: v => root.inTerminal("Set the time automatically", "sudo timedatectl set-ntp " + (v ? "true" : "false")) },
-            // Every zone, searchable, in a terminal (fzf when it's there), then the password
-            { group: "Time zone and syncing", kind: "buttons", id: "tz", title: "Time zone", detail: zone || "Unknown",
-              buttons: () => [{ label: "Change", run: () => root.inTerminal("Time zone",
-                  'z=$(timedatectl list-timezones | if command -v fzf >/dev/null; then fzf --prompt="Time zone: " --height=20; '
-                  + 'else cat >/dev/null; read -rp "Time zone (like Europe/Paris): " z </dev/tty; echo "$z"; fi) && [ -n "$z" ] && sudo timedatectl set-timezone "$z" && echo "Now: $z"') }] },
+              set: v => root.timedate(["set-ntp", v ? "true" : "false"]) },
+            // Change: a search box with the zones that match, here in the page
+            zonePicking
+                ? { group: "Time zone and syncing", kind: "picker", id: "tz", title: "Time zone", detail: "Now " + (zone || "unknown"),
+                    items: timezones, placeholder: "Search: a city, or a region like Europe",
+                    pick: z => { root.zonePicking = false; root.timedate(["set-timezone", z]) }, cancel: () => { root.zonePicking = false } }
+                : { group: "Time zone and syncing", kind: "buttons", id: "tz", title: "Time zone", detail: zone || "Unknown",
+                    buttons: () => [{ label: "Change", run: () => { root.zonePicking = true; zoneList.running = true } }] },
         ]
     }
 
@@ -837,7 +852,7 @@ Singleton {
     function stepRow(row, d, wrap) {
         if (!row || row.disabled || row.kind === "info") return
         if (row.kind === "buttons") { pressButton(row, rowButton); return }
-        if (row.kind === "entry") { typing = true; return }
+        if (row.kind === "entry" || row.kind === "picker") { typing = true; return }
         if (row.kind === "pick") { rowSet(row, true); return }
         if (row.kind === "slider") { rowSet(row, Math.max(0, Math.min(1, rowGet(row) + d * 0.05))); return }
         if (!row.options) { rowSet(row, !rowGet(row)); return }
