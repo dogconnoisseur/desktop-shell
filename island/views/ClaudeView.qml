@@ -117,11 +117,7 @@ View {
             height: 12
             color: Qt.rgba(1, 1, 1, 0.18)
         }
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, Config.timeFormat)
-            font.weight: Font.DemiBold
-        }
+        RestTime { anchors.verticalCenter: parent.verticalCenter; time: clock.date }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 

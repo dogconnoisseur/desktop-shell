@@ -37,17 +37,17 @@ View {
             }
         }
 
+        // The date dimmer than the time, with room between them, so the pill reads as the time
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            rightPadding: 5
+            rightPadding: 9
             text: Qt.formatDateTime(clock.date, "ddd d MMM")
-            color: Qt.rgba(1, 1, 1, 0.8)
+            color: Qt.rgba(1, 1, 1, 0.7)
         }
-        Label {
+        RestTime {
             id: restTime
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, Config.timeFormat)
-            font.weight: Font.DemiBold
+            time: clock.date
         }
         // A work day: a briefcase and today's hours ("2–10:30"), until the shift ends
         Reveal {

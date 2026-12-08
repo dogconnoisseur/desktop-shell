@@ -128,15 +128,13 @@ View {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !v.showTitle
                 Label {
-                    rightPadding: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    rightPadding: 9
                     text: Qt.formatDateTime(mediaClock.date, "ddd d MMM")
-                    color: Qt.rgba(1, 1, 1, 0.8)
+                    color: Qt.rgba(1, 1, 1, 0.7)
                 }
                 // The island is the only clock, so keep the time visible while playing
-                Label {
-                    text: Qt.formatDateTime(mediaClock.date, Config.timeFormat)
-                    font.weight: Font.DemiBold
-                }
+                RestTime { anchors.verticalCenter: parent.verticalCenter; time: mediaClock.date }
             }
         }
     }
