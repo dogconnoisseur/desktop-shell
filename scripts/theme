@@ -83,6 +83,8 @@ def save_state(**changes):
 def render(template, colors):
     def sub(m):
         name, form = m.group(1), m.group(2)
+        if name == "folder" and name not in colors:
+            name = "accentPale"         # folders: a theme without its own colour for them
         if name not in colors:
             raise KeyError(f"{template}: no colour named {name!r} in the theme")
         hexa = colors[name]

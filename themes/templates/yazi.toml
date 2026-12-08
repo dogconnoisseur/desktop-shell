@@ -99,6 +99,6 @@ rules = [
 	{ url = "*", is = "exec", fg = "#9cc5a1" },
 	{ url = "*", is = "dummy", fg = "#ff6b80", underline = true },
 	{ url = "*/", is = "dummy", fg = "#ff6b80", underline = true },
-	{ url = "*/", fg = "{{accentLight}}", bold = true },
+	{ url = "*/", fg = "{{folder}}", bold = true },
 	{ url = "*", fg = "{{textBright}}" },
 ]

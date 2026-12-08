@@ -7,7 +7,7 @@ colourful: true
 
 filekinds:
   normal: { foreground: "{{textBright}}" }
-  directory: { foreground: "{{accentLight}}", is_bold: true }
+  directory: { foreground: "{{folder}}", is_bold: true }
   symlink: { foreground: "#6cb6e6" }
   pipe: { foreground: "#f0a45a" }
   block_device: { foreground: "#f0a45a" }

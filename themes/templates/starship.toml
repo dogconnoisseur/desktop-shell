@@ -26,4 +26,4 @@ style = "{{accentPale}}"
 format = "[$hostname]($style)"
 
 [directory]
-style = "bold {{accentLight}}"
+style = "bold {{folder}}"
