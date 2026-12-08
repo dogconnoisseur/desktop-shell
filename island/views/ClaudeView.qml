@@ -60,65 +60,92 @@ View {
         // side, each whole letter one colour (never a letter cut in half). While a tool runs, the
         // whole label flashes instead, also as in the terminal. The sweep starts and ends past
         // the text's edges (no jump mid-word), and fades in and out with thinking.
-        // Stepped, ~7 redraws a second, not every frame.
+        // Drawn cheaply: the label is laid out once; the highlight is lighter copies of it, each
+        // seen through a window a whole number of letters wide (the font is monospaced), and a
+        // step only moves the windows. Stepped, ~5 a second, not every frame.
         Label {
             id: shimmer
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, 220)
-            textFormat: Text.StyledText
+            textFormat: Text.PlainText
+            text: Claude.label
             // A deeper lavender than the spinner's, so the white highlight stands out, as in the
             // terminal (halfway between the theme's accent and its light accent)
             color: Qt.rgba((Theme.accent.r + Theme.accentLight.r) / 2, (Theme.accent.g + Theme.accentLight.g) / 2,
                            (Theme.accent.b + Theme.accentLight.b) / 2, 1)
             font.weight: v.waiting ? Font.DemiBold : Font.Normal
 
-            readonly property string plain: Claude.label
+            // The label's colour lifted toward white by w (0..1)
+            function lift(w) {
+                const c = color
+                return Qt.rgba(c.r + (1 - c.r) * w, c.g + (1 - c.g) * w, c.b + (1 - c.b) * w, 1)
+            }
+            FontMetrics { id: metrics; font: shimmer.font }
+            readonly property real cw: metrics.advanceWidth("M")   // one letter
+
+            readonly property int letters: [...text].length
             readonly property bool moving: Claude.state === "thinking" && v.visible
-            readonly property real radius: 3          // letters either side of the highlight it reaches
+            readonly property int radius: 3           // letters either side of the highlight it reaches
             // The highlight's centre, in letters. It runs right to left, from past the end
-            property real pos: plain.length + radius
+            property int pos: letters + radius
             // 0..1: fades the highlight in and out with thinking
             property real strength: moving ? 1 : 0
             Behavior on strength { NumberAnimation { duration: 400; easing.type: Easing.InOutSine } }
             readonly property bool lit: strength > 0.01
-            onMovingChanged: if (moving && !lit) pos = plain.length + radius   // a fresh sweep from the end
+            onMovingChanged: if (moving && !lit) pos = letters + radius   // a fresh sweep from the end
 
             // While a tool runs, as in the terminal: no sweep, the whole label flashes instead
             readonly property bool flashing: Claude.state === "working" && v.visible
             property bool flashOn: false
             onFlashingChanged: flashOn = false
-            Timer {
-                running: shimmer.flashing
-                interval: 500
-                repeat: true
-                onTriggered: shimmer.flashOn = !shimmer.flashOn
-            }
-
-            Timer {
-                running: shimmer.lit
-                interval: 150
-                repeat: true
-                onTriggered: shimmer.pos = shimmer.pos < -shimmer.radius
-                    ? shimmer.plain.length + shimmer.radius : shimmer.pos - 1
-            }
-
-            function esc(c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c }
-            function hex(c) { return "#" + [c.r, c.g, c.b].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("") }
-            text: {
-                const flash = flashing && flashOn ? 0.7 : 0
-                if (!lit && flash === 0) return plain.replace(/[&<>]/g, esc)   // plain, escaped
-                const base = color, chars = [...plain]
-                let out = ""
-                for (let i = 0; i < chars.length; i++) {
-                    const d = Math.abs(i - pos)
-                    // Hard steps, as in the terminal: a white core three letters wide, then two
-                    // fainter steps either side
-                    const w = Math.max(flash, strength * (d <= 1 ? 1 : d === 2 ? 0.6 : d === 3 ? 0.3 : 0))
-                    const ch = esc(chars[i])
-                    out += w < 0.04 ? ch
-                        : `<font color="${hex(Qt.rgba(base.r + (1 - base.r) * w, base.g + (1 - base.g) * w, base.b + (1 - base.b) * w, 1))}">${ch}</font>`
+            // Both step on the spinner's own ticks, so they change in the same redraw as it (each
+            // redraw of the island costs about the same, whatever changed): the sweep about every
+            // 150–200 ms, the flash about every 500 ms
+            readonly property int tick: Claude.agentInfo.interval
+            readonly property int sweepEvery: Math.max(1, Math.round(150 / tick))
+            readonly property int flashEvery: Math.max(1, Math.round(500 / tick))
+            property int ticks: 0
+            Connections {
+                target: Claude
+                enabled: shimmer.lit || shimmer.flashing
+                function onFrameChanged() {
+                    const n = ++shimmer.ticks
+                    if (shimmer.flashing && n % shimmer.flashEvery === 0) shimmer.flashOn = !shimmer.flashOn
+                    if (shimmer.lit && n % shimmer.sweepEvery === 0)
+                        shimmer.pos = shimmer.pos < -shimmer.radius ? shimmer.letters + shimmer.radius : shimmer.pos - 1
                 }
-                return out
+            }
+
+            // Hard steps, as in the terminal: 0.3 three letters out, 0.6 two out, white for the
+            // core three (widest window first, so the brighter ones cover it)
+            Repeater {
+                model: [{ r: 3, w: 0.3 }, { r: 2, w: 0.6 }, { r: 1, w: 1 }]
+                Item {
+                    required property var modelData
+                    visible: shimmer.lit
+                    opacity: shimmer.strength
+                    clip: true
+                    x: Math.max(0, (shimmer.pos - modelData.r) * shimmer.cw)
+                    width: Math.max(0, Math.min(shimmer.width, (shimmer.pos + modelData.r + 1) * shimmer.cw) - x)
+                    height: shimmer.height
+                    Label {
+                        x: -parent.x
+                        width: shimmer.width
+                        textFormat: Text.PlainText
+                        text: shimmer.text
+                        font: shimmer.font
+                        color: shimmer.lift(parent.modelData.w)
+                    }
+                }
+            }
+            // The flash: the whole label at once
+            Label {
+                visible: shimmer.flashing && shimmer.flashOn
+                width: shimmer.width
+                textFormat: Text.PlainText
+                text: shimmer.text
+                font: shimmer.font
+                color: shimmer.lift(0.7)
             }
         }
         Label {

@@ -76,8 +76,9 @@ View {
         anchors.horizontalCenter: parent.horizontalCenter
         width: v.expandedWidth - 32       // fixed: gets clipped while shrinking, never squeezed
         spacing: 2
-        // Text and icons a little whiter in the hover view
-        layer.enabled: true
+        // Text and icons a little whiter in the hover view. Only while it shows: hidden, the
+        // effect would still redraw it all at every tick of what's inside (the agent spinner)
+        layer.enabled: opacity > 0
         layer.effect: MultiEffect { brightness: 0.15 }
         opacity: v.expanded ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeMs } }
