@@ -19,8 +19,9 @@ PanelWindow {
 
     WlrLayershell.namespace: "islet"
     WlrLayershell.layer: WlrLayer.Top
-    // Take the keyboard only while the launcher is open.
-    WlrLayershell.keyboardFocus: Auth.open || Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Take the keyboard only while something in the island uses it: the launcher, a pop-up,
+    // the dashboard (from SUPER+D, or from hover just for Esc)
+    WlrLayershell.keyboardFocus: Auth.open || Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard || island.escCloses ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // Only the island takes input; everything else passes through.
     mask: Region {

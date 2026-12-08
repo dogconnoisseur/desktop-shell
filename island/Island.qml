@@ -23,6 +23,21 @@ Item {
     // (clock, battery/Wi-Fi, media card), so `view` can differ from `mode`.
     readonly property string view: IslandState.dashboard && mode !== "approval" && mode !== "auth" ? "idle"
         : (mode === "media" || mode === "claude" || mode === "timer") && expanded ? "idle" : mode
+    // Opened by hover or a click (not SUPER+D): the island takes the keyboard, for Esc only
+    readonly property bool escCloses: ["idle", "notification", "status"].includes(view)
+        && expanded && !IslandState.keyboard
+    onEscClosesChanged: if (escCloses) escKeys.forceActiveFocus()
+    Item {
+        id: escKeys
+        focus: root.escCloses
+        Keys.onEscapePressed: {
+            if (root.view === "idle" && idleView.powerOpen) { idleView.powerOpen = false; return }   // the buttons first
+            if (root.view === "notification") IslandState.dismissCurrent()
+            else if (root.view === "status") statusView.done()
+            // Close once nothing is left, so the dashboard doesn't open under the pointer
+            if (!IslandState.currentNotif && !IslandState.currentStatus || root.view === "idle") IslandState.collapse()
+        }
+    }
     readonly property Item current: ({
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView.item, mirror: mirrorView.item,
