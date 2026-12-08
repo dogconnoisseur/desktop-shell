@@ -54,54 +54,70 @@ View {
             }
         }
         // As in the terminal: what it's doing in the spinner's colour, then how long, dimmed.
-        // Only while thinking, a lighter band steps along the word a character at a time; tool
-        // steps and waiting stay still. Stepped, not animated: ~7 redraws a second, not every frame.
-        Item {
-            id: textBox
+        // While thinking, a highlight steps along the words a letter at a time, right to left,
+        // like Claude Code's shimmer: a white core three letters wide with fainter steps either
+        // side, each whole letter one colour (never a letter cut in half). While a tool runs, the
+        // whole label flashes instead, also as in the terminal. The sweep starts and ends past
+        // the text's edges (no jump mid-word), and fades in and out with thinking.
+        // Stepped, ~7 redraws a second, not every frame.
+        Label {
+            id: shimmer
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(base.implicitWidth, 220)
-            height: base.implicitHeight
-            readonly property bool moving: Claude.state === "thinking" && v.visible
-            readonly property real cw: metrics.averageCharacterWidth
-            property real pos: -cw * 3          // the band's centre, in pixels
-            onMovingChanged: if (moving) pos = -cw * 3   // each time, from the start of the word
+            width: Math.min(implicitWidth, 220)
+            textFormat: Text.StyledText
+            // A deeper lavender than the spinner's, so the white highlight stands out, as in the
+            // terminal (halfway between the theme's accent and its light accent)
+            color: Qt.rgba((Theme.accent.r + Theme.accentLight.r) / 2, (Theme.accent.g + Theme.accentLight.g) / 2,
+                           (Theme.accent.b + Theme.accentLight.b) / 2, 1)
+            font.weight: v.waiting ? Font.DemiBold : Font.Normal
 
-            FontMetrics { id: metrics; font: base.font }
+            readonly property string plain: Claude.label
+            readonly property bool moving: Claude.state === "thinking" && v.visible
+            readonly property real radius: 3          // letters either side of the highlight it reaches
+            // The highlight's centre, in letters. It runs right to left, from past the end
+            property real pos: plain.length + radius
+            // 0..1: fades the highlight in and out with thinking
+            property real strength: moving ? 1 : 0
+            Behavior on strength { NumberAnimation { duration: 400; easing.type: Easing.InOutSine } }
+            readonly property bool lit: strength > 0.01
+            onMovingChanged: if (moving && !lit) pos = plain.length + radius   // a fresh sweep from the end
+
+            // While a tool runs, as in the terminal: no sweep, the whole label flashes instead
+            readonly property bool flashing: Claude.state === "working" && v.visible
+            property bool flashOn: false
+            onFlashingChanged: flashOn = false
             Timer {
-                running: textBox.moving
+                running: shimmer.flashing
+                interval: 500
+                repeat: true
+                onTriggered: shimmer.flashOn = !shimmer.flashOn
+            }
+
+            Timer {
+                running: shimmer.lit
                 interval: 150
                 repeat: true
-                onTriggered: textBox.pos = textBox.pos > textBox.width + textBox.cw * 6
-                    ? -textBox.cw * 3 : textBox.pos + textBox.cw
+                onTriggered: shimmer.pos = shimmer.pos < -shimmer.radius
+                    ? shimmer.plain.length + shimmer.radius : shimmer.pos - 1
             }
 
-            Label {
-                id: base
-                width: parent.width
-                text: Claude.label
-                color: Theme.accentLight   // the spinner's lavender
-                font.weight: v.waiting ? Font.DemiBold : Font.Normal
-            }
-            // The band: a soft outer edge and a bright core, each the same text clipped to a strip
-            Repeater {
-                // Lavender washed toward white: a soft edge, then a near-white core
-                model: [{ chars: 5, color: Qt.tint(base.color, Qt.rgba(1, 1, 1, 0.55)) },
-                        { chars: 3, color: "white" }]
-                Item {
-                    required property var modelData
-                    visible: textBox.moving
-                    width: textBox.cw * modelData.chars
-                    x: Math.round(textBox.pos - width / 2)
-                    height: parent.height
-                    clip: true
-                    Label {
-                        x: -parent.x
-                        width: textBox.width
-                        text: base.text
-                        color: parent.modelData.color
-                        font.weight: base.font.weight
-                    }
+            function esc(c) { return c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c }
+            function hex(c) { return "#" + [c.r, c.g, c.b].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("") }
+            text: {
+                const flash = flashing && flashOn ? 0.7 : 0
+                if (!lit && flash === 0) return plain.replace(/[&<>]/g, esc)   // plain, escaped
+                const base = color, chars = [...plain]
+                let out = ""
+                for (let i = 0; i < chars.length; i++) {
+                    const d = Math.abs(i - pos)
+                    // Hard steps, as in the terminal: a white core three letters wide, then two
+                    // fainter steps either side
+                    const w = Math.max(flash, strength * (d <= 1 ? 1 : d === 2 ? 0.6 : d === 3 ? 0.3 : 0))
+                    const ch = esc(chars[i])
+                    out += w < 0.04 ? ch
+                        : `<font color="${hex(Qt.rgba(base.r + (1 - base.r) * w, base.g + (1 - base.g) * w, base.b + (1 - base.b) * w, 1))}">${ch}</font>`
                 }
+                return out
             }
         }
         Label {

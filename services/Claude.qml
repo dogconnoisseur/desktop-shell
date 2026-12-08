@@ -99,12 +99,22 @@ Singleton {
         ["Discombobing", "Discombobed"], ["Flummoxing", "Flummoxed"], ["Gobsmacking", "Gobsmacked"],
         ["Wibbling", "Wibbled"], ["Fandangling", "Fandangled"]
     ]
-    property var phrase: phrases[0]
+    // Dealt from a shuffled deck, one per turn: none comes back until all the others have been
+    // shown (plain random picks repeated often). A random one to start, not always the first.
+    property var phrase: phrases[Math.floor(Math.random() * phrases.length)]
     readonly property string thinkingText: phrase[0] + "…"
+    property var deck: []
     function newPhrase() {
-        let next = phrase
-        while (next === phrase) next = phrases[Math.floor(Math.random() * phrases.length)]
-        phrase = next
+        if (deck.length === 0) {
+            const d = phrases.filter(p => p !== phrase)          // a fresh deck, shuffled
+            for (let i = d.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [d[i], d[j]] = [d[j], d[i]]
+            }
+            deck = d
+        }
+        phrase = deck[deck.length - 1]
+        deck = deck.slice(0, -1)
     }
 
     function handle(ev) {
