@@ -13,6 +13,9 @@ The island shows, in order of priority:
 With two things going on at once (music, a timer, a recording, Claude Code), the second shows in a small bubble beside the island: a timer as a ring and the minutes left, a recording as its red dot, music as its cover. Claude Code always keeps the island itself while it works. Otherwise, click the bubble (or `qs ipc -p … call island swap`) to swap the two. It can be turned off in Settings → Island ("Split island").
 
 ## Screenshots
+![The island](docs/screenshots/island.webp)
+The island: at rest, an AI agent working, two things at once (the timer in the bubble), and a pop-up when the agent is done
+
 | | |
 |---|---|
 | ![Dashboard](docs/screenshots/dashboard.webp) Dashboard (SUPER+D) | ![Launcher](docs/screenshots/launcher.webp) Launcher (SUPER+Space) |
