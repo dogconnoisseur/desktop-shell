@@ -17,6 +17,7 @@ Item {
     readonly property int pad: 14
     default property alias content: body.data
     readonly property bool dragging: drag.active
+    readonly property bool closeShown: hover.hovered && !dragging   // GadgetHeader yields its detail
 
     width: w + pad * 2
     height: h + pad * 2
@@ -61,7 +62,7 @@ Item {
         width: 22; height: 22
         radius: width / 2
         color: closeMouse.containsMouse ? Theme.dangerFill : Theme.surface
-        opacity: hover.hovered && !g.dragging ? 1 : 0
+        opacity: g.closeShown ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
         Icon {
