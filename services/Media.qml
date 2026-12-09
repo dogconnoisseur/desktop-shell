@@ -87,11 +87,15 @@ Singleton {
     // Where the progress bars are: from each sample it runs on, evenly, to where the next one
     // should land, so a bar glides instead of stepping once a second. A seek, a pause or a
     // sample that lands elsewhere puts it right back on the real position.
+    // Only while the dashboard shows the bar: hidden, a glide still ran every frame the whole
+    // time music played, keeping the shell awake for nothing (on a laptop, battery)
     property real shownPosition: 0
+    readonly property bool barShown: IslandState.expanded
+    onBarShownChanged: aim()
     function aim() {
         glide.stop()
         shownPosition = position
-        if (!playing) return
+        if (!playing || !barShown) return
         glide.from = position
         glide.to = length > 0 ? Math.min(length, position + 1) : position + 1
         glide.start()
