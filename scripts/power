@@ -5,6 +5,10 @@
                 (dim, screen off, lock, suspend), then restart hypridle
   power scale   write ~/.config/hypr/islet-display.lua (read by hypr/shell.lua) with the
                 screen scale from system.json, and apply it now
+  power saver on|off
+                battery saver: on writes ~/.config/hypr/islet-saver.lua (blur and shadows off,
+                read by hypr/shell.lua) and applies it; off removes it and puts back the values
+                Hyprland had before (kept in ~/.local/share/islet/saver.json)
 
 Before replacing hypridle.conf the first time, a copy goes to
 ~/.local/share/islet/theme-backup/.config/hypr/hypridle.conf.
@@ -23,6 +27,9 @@ DISPLAY = os.path.join(HOME, ".config/hypr/islet-display.lua")
 # islet's lock screen; hyprlock when the shell isn't running, so the screen still locks
 LOCK = ("qs ipc -p " + os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
         + " call lock lock || pidof hyprlock || hyprlock")
+SAVER = os.path.join(HOME, ".config/hypr/islet-saver.lua")
+SAVER_STATE = os.path.join(DATA, "saver.json")
+SAVER_OFF = "hl.config({ decoration = { blur = { enabled = false }, shadow = { enabled = false } } })"
 DPMS = "hyprctl dispatch 'hl.dsp.dpms({action = \"%s\"})'"
 
 
@@ -98,12 +105,52 @@ def scale():
     subprocess.run(["hyprctl", "eval", rule], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
 
 
+def option(name):
+    """A Hyprland bool option as it is now, or None."""
+    try:
+        out = subprocess.run(["hyprctl", "getoption", name, "-j"], capture_output=True, text=True, timeout=5).stdout
+        d = json.loads(out)
+        return bool(d.get("bool", d.get("int")))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def saver(on):
+    if on:
+        # What they were before, once: on again (a restart while unplugged) keeps the first values
+        if not os.path.exists(SAVER_STATE):
+            before = {"blur": option("decoration:blur:enabled"), "shadow": option("decoration:shadow:enabled")}
+            write(SAVER_STATE, json.dumps(before) + "\n")
+        write(SAVER, "-- Written by islet/scripts/power: the battery saver (Settings, Display & Power) while\n"
+                     "-- unplugged. Removed when plugged in.\n" + SAVER_OFF + "\n")
+        rule = SAVER_OFF
+    else:
+        if not os.path.exists(SAVER_STATE) and not os.path.exists(SAVER):
+            return
+        try:
+            with open(SAVER_STATE) as f:
+                before = json.load(f)
+        except (OSError, ValueError):
+            before = {}
+        lua = lambda v: "false" if v is False else "true"
+        rule = ("hl.config({ decoration = { blur = { enabled = %s }, shadow = { enabled = %s } } })"
+                % (lua(before.get("blur")), lua(before.get("shadow"))))
+        for path in (SAVER, SAVER_STATE):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    subprocess.run(["hyprctl", "eval", rule], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+
+
 def main():
     args = sys.argv[1:]
     if args == ["idle"]:
         idle()
     elif args == ["scale"]:
         scale()
+    elif args in (["saver", "on"], ["saver", "off"]):
+        saver(args[1] == "on")
     else:
         sys.exit(__doc__.strip())
 

@@ -311,14 +311,29 @@ View {
             spacing: 8
 
             Tile {
+                id: batteryTile
                 visible: Battery.available
                 icon: Theme.batteryIcon(Battery.percent, Battery.charging)
                 iconColor: Battery.charging ? Theme.icon
                          : Battery.percent <= Config.lowBattery ? Theme.red : Theme.icon
                 title: Battery.percent + "%"
-                subtitle: Battery.charging ? "Charging" : Battery.full ? "Full" : "On battery"
+                // The power mode, when there's one to switch (the icon tells charging), else the state.
+                // Plugged in at the charge limit it's neither charging nor on battery.
+                readonly property bool switches: Power.hasProfiles && Power.profiles.length > 1
+                readonly property string charge: Battery.charging ? "Charging" : Battery.full ? "Full"
+                    : Battery.pluggedIn ? "Plugged in" : "On battery"
+                subtitle: switches && Power.profile
+                    ? Power.profileName(Power.profile) + (Battery.charging ? " · Charging" : "")
+                    : charge
                 progress: Battery.percent / 100
                 progressColor: iconColor
+                // Click: the next power mode (Saver, Balanced, Performance)
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: batteryTile.switches
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Power.cycleProfile()
+                }
             }
             Tile {
                 id: wifiTile
@@ -1024,8 +1039,11 @@ View {
         const chips = []
         if (Notifs.count > 0) chips.push({ item: notifChip, press: () => Notifs.clearAll() })
         if (chips.length) rows.push(chips)
-        // The Wi-Fi tile opens the network picker
-        rows.push([{ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } }])
+        // The battery tile steps the power mode; the Wi-Fi tile opens the network picker
+        const r = []
+        if (batteryTile.visible && batteryTile.switches) r.push({ item: batteryTile, press: () => Power.cycleProfile() })
+        r.push({ item: wifiTile, press: () => { IslandState.collapse(); Wifi.show() } })
+        rows.push(r)
         rows.push([{ item: btTile, press: () => { IslandState.collapse(); Bt.show() } },
                    { item: soundTile, press: () => { IslandState.collapse(); Sound.show() } }])
         // Tray icons: Enter opens the app's menu (where "Open" usually is), or the app if it has none

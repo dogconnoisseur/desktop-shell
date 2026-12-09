@@ -32,6 +32,7 @@ Singleton {
     function show() {
         if (open || openWait.running) return
         refresh()
+        Power.detect()                // power-profiles-daemon just installed, say
         section = 0
         profileSection = 0
         page = 1                      // Appearance
@@ -638,7 +639,6 @@ Singleton {
         const min = s => s ? (s >= 3600 ? (s / 3600) + " h" : (s / 60) + " min") : "Never"
         const after = list => list.map(v => ({ value: v, label: min(v) }))
         const cfg = key => ({ key, get: () => Config[key], set: v => Config.set(key, v) })
-        const names = { "low-power": "Saver", "balanced": "Balanced", "performance": "Performance" }
         const rows = [
             Brightness.available
                 ? { group: "Display", title: "Brightness", kind: "slider", get: () => Brightness.value, set: v => Brightness.set(v) }
@@ -660,10 +660,14 @@ Singleton {
                 rows.push({ group: "Battery", title: "Health", kind: "info", detail: "What it holds now, against new", value: () => Power.health + "%" })
             if (Power.profiles.length)
                 rows.push({ group: "Battery", title: "Power mode", disabled: !Power.hasProfiles,
-                    detail: Power.hasProfiles ? "Saver for battery life, Performance for speed" : "Switching needs power-profiles-daemon: sudo pacman -S power-profiles-daemon",
+                    detail: Power.hasProfiles ? "Saver for battery life, Performance for speed. The battery tile in the dashboard switches it too" : "Switching needs power-profiles-daemon: sudo pacman -S power-profiles-daemon",
                     get: () => Power.profile, set: v => Power.setProfile(v),
-                    options: Power.profiles.map(p => ({ value: p, label: names[p] ?? p })) })
+                    options: Power.profiles.map(p => ({ value: p, label: Power.profileName(p) })) })
         }
+        if (Battery.available)
+            rows.push(Object.assign(cfg("batterySaver"), { group: "Battery", title: "Battery saver",
+                detail: "While unplugged: the power-saver mode" + (Power.hasProfiles ? "" : " (needs power-profiles-daemon)")
+                    + ", no blur or shadows, and a still Claude spinner. All back when you plug in" }))
         rows.push(
             Object.assign(cfg("idleDim"), { group: "Screen and sleep", title: "Dim the screen after", options: after([0, 120, 300, 600]) }),
             Object.assign(cfg("idleScreenOff"), { group: "Screen and sleep", title: "Turn the screen off after", options: after([0, 300, 600, 900, 1800]) }),

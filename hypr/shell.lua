@@ -15,6 +15,9 @@ ISLET_COLORS = okColors and type(colors) == "table" and colors or {}
 -- The screen's scale, when set in Settings (Display & Power): written by scripts/power,
 -- read after hyprland.lua's own monitor rule so it wins.
 pcall(dofile, os.getenv("HOME") .. "/.config/hypr/islet-display.lua")
+-- Battery saver (Settings, Display & Power): blur and shadows off while unplugged. Written by
+-- scripts/power saver, gone when plugged in.
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/islet-saver.lua")
 
 -- Keyboard, touchpad and pointer, when set in Settings (Keyboard & Touchpad): written by
 -- scripts/input. Read once the whole config has loaded, so it comes after hyprland.lua's input.

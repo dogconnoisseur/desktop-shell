@@ -84,7 +84,7 @@ View {
             readonly property real cw: metrics.advanceWidth("M")   // one letter
 
             readonly property int letters: [...text].length
-            readonly property bool moving: Claude.state === "thinking" && v.visible
+            readonly property bool moving: Claude.state === "thinking" && v.visible && !Power.saving   // battery saver: still
             readonly property int radius: 1           // letters either side of the highlight's centre
             // The highlight's centre, in letters. It runs right to left, from past the end
             property int pos: letters + radius
@@ -95,7 +95,7 @@ View {
             onMovingChanged: if (moving && !lit) pos = letters + radius   // a fresh sweep from the end
 
             // While a tool runs, as in the terminal: no sweep, the whole label flashes instead
-            readonly property bool flashing: Claude.state === "working" && v.visible
+            readonly property bool flashing: Claude.state === "working" && v.visible && !Power.saving
             property bool flashOn: false
             onFlashingChanged: flashOn = false
             // Both step on the spinner's own ticks, so they change in the same redraw as it (each

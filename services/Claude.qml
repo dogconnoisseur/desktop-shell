@@ -36,9 +36,9 @@ Singleton {
     readonly property string glyph: agentInfo.glyph        // the agent's mark, standing still
     readonly property var frames: agentInfo.frames
     property int frame: 0
-    readonly property string spark: state === "waiting" ? glyph : frames[frame % frames.length]
+    readonly property string spark: state === "waiting" || Power.saving ? glyph : frames[frame % frames.length]
     Timer {
-        running: root.state !== "" && root.state !== "waiting"
+        running: root.state !== "" && root.state !== "waiting" && !Power.saving
         interval: root.agentInfo.interval
         repeat: true
         onTriggered: root.frame = (root.frame + 1) % root.frames.length

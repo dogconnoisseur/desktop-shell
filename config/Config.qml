@@ -53,6 +53,8 @@ Singleton {
     property alias idleScreenOff: system.idleScreenOff
     property alias idleLock: system.idleLock
     property alias idleSuspend: system.idleSuspend
+    // On battery: power-saver mode, no blur or shadows, no spinner (services/Power.qml)
+    property alias batterySaver: system.batterySaver
 
     // Keyboard, touchpad and pointer (written to ~/.config/hypr/islet-input.lua by scripts/input)
     property alias kbLayout: system.kbLayout            // xkb layout, like "us"
@@ -129,6 +131,7 @@ Singleton {
             property int idleScreenOff: 0
             property int idleLock: 1800
             property int idleSuspend: 3600
+            property bool batterySaver: true
             // Hyprland's own defaults, and this computer's natural_scroll = false
             property string kbLayout: "us"
             property string kbLayout2: ""

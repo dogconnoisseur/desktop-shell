@@ -14,11 +14,19 @@ Singleton {
     readonly property string script: Quickshell.shellDir + "/scripts/power"
 
     // ---- what's installed ----
+    // power-profiles-daemon over D-Bus (busctl, part of systemd): it starts on the first ask even
+    // when its service isn't enabled, and powerprofilesctl needs python-gobject, often missing.
+    // Asked again each time Settings opens, so installing it shows without a restart.
+    readonly property var ppd: ["busctl", "--system", "org.freedesktop.UPower.PowerProfiles",
+        "/org/freedesktop/UPower/PowerProfiles", "org.freedesktop.UPower.PowerProfiles", "ActiveProfile"]
     property bool hasSunset: false
     property bool hasProfiles: false
+    function detect() { if (!detector.running) detector.running = true }
     Process {
+        id: detector
         running: true
-        command: ["sh", "-c", "command -v hyprsunset >/dev/null && echo sunset; command -v powerprofilesctl >/dev/null && echo profiles"]
+        command: ["sh", "-c", 'command -v hyprsunset >/dev/null && echo sunset; busctl --system get-property "$@" >/dev/null 2>&1 && echo profiles',
+                  "sh"].concat(root.ppd.slice(2))
         stdout: StdioCollector {
             onStreamFinished: {
                 root.hasSunset = text.includes("sunset")
@@ -49,6 +57,7 @@ Singleton {
     property string profile: ""
     property var profiles: []
     FileView {
+        id: profileFile
         path: "/sys/firmware/acpi/platform_profile"
         watchChanges: true
         printErrors: false
@@ -62,8 +71,43 @@ Singleton {
     }
     function setProfile(p) {
         if (!hasProfiles) return
+        profile = p                       // show it at once; the file confirms it a moment later
         // The firmware says low-power; power-profiles-daemon says power-saver
-        Quickshell.execDetached(["powerprofilesctl", "set", p === "low-power" ? "power-saver" : p])
+        setter.command = [ppd[0], ppd[1], "set-property"].concat(ppd.slice(2), ["s", p === "low-power" ? "power-saver" : p])
+        setter.running = true
+    }
+    Process { id: setter; onExited: profileFile.reload() }   // sysfs may not say it changed
+    // The next mode along, round to the first (the dashboard's battery tile)
+    function cycleProfile() {
+        const i = profiles.indexOf(profile)
+        if (profiles.length) setProfile(profiles[(i + 1) % profiles.length])
+    }
+    readonly property var profileNames: ({ "low-power": "Saver", "balanced": "Balanced", "performance": "Performance" })
+    function profileName(p) { return profileNames[p] ?? p }
+
+    // ---- battery saver: while unplugged (Config.batterySaver) ----
+    // The power-saver mode, then back to the one before on plugging in (unless you changed it
+    // meanwhile); Hyprland's blur and shadows off (scripts/power saver); the Claude spinner and
+    // shimmer still (Claude.qml, ClaudeView.qml)
+    readonly property bool saving: Config.batterySaver && Battery.available && !Battery.pluggedIn
+    property string profileBefore: ""
+    onSavingChanged: saverApply.restart()
+    // A moment after a change, and after startup's reads (the profile, power-profiles-daemon)
+    Timer {
+        id: saverApply
+        interval: 1500
+        running: true
+        onTriggered: {
+            Quickshell.execDetached([root.script, "saver", root.saving ? "on" : "off"])
+            if (!root.hasProfiles || !root.profile) return
+            if (root.saving && root.profile !== "low-power") {
+                root.profileBefore = root.profile
+                root.setProfile("low-power")
+            } else if (!root.saving && root.profileBefore) {
+                if (root.profile === "low-power") root.setProfile(root.profileBefore)
+                root.profileBefore = ""
+            }
+        }
     }
 
     // ---- night light: hyprsunset runs while it's on ----
