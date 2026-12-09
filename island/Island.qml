@@ -225,7 +225,10 @@ Item {
         property real minH: root.dot ? dotH : Theme.restHeight * 0.9
         Behavior on minW { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
         Behavior on minH { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
-        width: Math.max(minW, animW)
+        // Even whole pixels: centred on the screen, its left edge then lands on a whole pixel,
+        // and so does content centred inside it (anchors round centred items). An odd or
+        // fractional width while the spring runs made the content hop a pixel each frame.
+        width: Math.round(Math.max(minW, animW) / 2) * 2
         height: Math.max(minH, animH)
         y: root.dot ? (root.atBottom ? -1 : 1) : 0
         Behavior on y { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
@@ -236,7 +239,7 @@ Item {
         clip: true
 
         // ---- Squash and stretch ----
-        // While the spring resizes it, the pill stretches a little more the way it's moving and
+        // While the spring resizes it, the pill's backdrop stretches a little more the way it's moving and
         // thins the other way, like something soft; at rest it's exactly its size. Scaled from
         // the top, where it hangs.
         property real vw: 0                      // px/ms, measured from the spring's frames
@@ -282,12 +285,20 @@ Item {
             target: Claude
             function onPendingChanged() { if (Claude.pending) pill.poke() }
         }
-        transform: Scale {
+        // The squash shapes the backdrop only. On the pill it scaled the content too, and the
+        // text and tiles wobbled with every frame of the spring; the content keeps just the bump.
+        readonly property Scale squashScale: Scale {
             id: squash
             origin.x: pill.width / 2
             origin.y: root.atBottom ? pill.height : 0
             xScale: pill.stretchX * pill.bump
             yScale: pill.stretchY * pill.bump
+        }
+        transform: Scale {
+            origin.x: squash.origin.x
+            origin.y: squash.origin.y
+            xScale: pill.bump
+            yScale: pill.bump
         }
         // Where the right edge appears, stretched: the bubble and privacy dots keep their distance
         readonly property real visualRight: x + width / 2 * (1 + squash.xScale)
