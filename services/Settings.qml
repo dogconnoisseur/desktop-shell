@@ -30,7 +30,7 @@ Singleton {
     property bool open: false
     function toggle() { open ? close() : show() }
     function show() {
-        if (open) return
+        if (open || openWait.running) return
         refresh()
         section = 0
         profileSection = 0
@@ -39,9 +39,26 @@ Singleton {
         editingName = false
         query = ""
         aboutInfo.running = true      // so About's details can be searched
-        open = true
+        // From the launcher, the island is still springing shut: mapping the window then (Hyprland
+        // tiling it in, the other windows moving over) made that animation stutter. Show it once
+        // the island has settled, and never later than a moment.
+        if (IslandState.islandAtRest && !Launcher.open) open = true
+        else { openWaited = 0; openWait.restart() }
     }
-    function close() { open = false }
+    function close() { openWait.stop(); open = false }
+    property int openWaited: 0
+    Timer {
+        id: openWait
+        interval: 16
+        repeat: true
+        onTriggered: {
+            root.openWaited += interval
+            if (root.openWaited >= 80 && IslandState.islandAtRest && !Launcher.open || root.openWaited >= 600) {
+                stop()
+                root.open = true
+            }
+        }
+    }
 
     readonly property string script: Quickshell.shellDir + "/scripts/theme"
     readonly property string pictures: Quickshell.env("HOME") + "/Pictures"
@@ -192,14 +209,17 @@ Singleton {
         id: themeList
         command: [root.script, "list"]
         stdout: StdioCollector {
-            onStreamFinished: { try { root.themes = JSON.parse(text) } catch (e) {} }
+            // Unchanged since the last open: keep the list, or every theme card is built again
+            property string last
+            onStreamFinished: { if (text === last) return; last = text; try { root.themes = JSON.parse(text) } catch (e) {} }
         }
     }
     Process {
         id: codeList
         command: [root.script, "codes"]
         stdout: StdioCollector {
-            onStreamFinished: { try { root.codes = JSON.parse(text) } catch (e) {} }
+            property string last
+            onStreamFinished: { if (text === last) return; last = text; try { root.codes = JSON.parse(text) } catch (e) {} }
         }
     }
     Process {
@@ -238,7 +258,11 @@ Singleton {
             + 'list() { find "$1" -maxdepth 1 -type f -iregex ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)" | sed "s|^|$2 |"; }; '
             + 'list "$d" W; list "$p" P', "sh", root.pictures, root.wallpaperDirSet]
         stdout: StdioCollector {
+            // The same pictures as last time: keep the grids (and their loaded thumbnails) as they are
+            property string last
             onStreamFinished: {
+                if (text === last) return
+                last = text
                 const rows = text.split("\n").filter(l => l.length > 2)
                 const of = k => rows.filter(l => l[0] === k).map(l => l.slice(2)).sort((a, b) => a.localeCompare(b))
                 root.wallpaperDir = of("D")[0] ?? root.pictures
