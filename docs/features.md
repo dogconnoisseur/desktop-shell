@@ -8,6 +8,10 @@ Most windows can also be opened over IPC: `qs ipc -p <islet folder> call <target
 
 - **Split island:** with two things going on, the second shows in a bubble beside the island: a timer as a ring with the minutes left, a recording as a red dot, music as its cover. Claude Code always keeps the main island while it works. Click the bubble, or `call island swap`, to swap them. Turn it off in Settings → Island.
 - **Clipboard:** copying briefly shows what you copied (text, an image thumbnail or files). Passwords flagged by a password manager show as "hidden".
+- **Downloads:** while Firefox or Chromium downloads into `~/Downloads`, the bubble shows an arrow and how much has come (click it for the folder). When it's done, "Downloaded" pops up: click it to open the file (`scripts/downloads`).
+- **Apps asking for attention:** when a window wants you (a terminal bell, a browser or chat asking for focus), the island says so with the app's icon, the window title and its workspace. Click it to go there. Not for the window you're already in.
+- **From scripts:** `scripts/island "Backup done" "12 GB" --icon storage --color green` shows a pop-up from anything: a script, cron, a git hook, `make && island Built`. `--away` shows it only when you're not in the terminal it ran from. `scripts/island --help` lists the options, or call `island status '<json>'` directly.
+- **Finished commands:** `source <islet folder>/scripts/island-hook.sh` in `~/.bashrc` (or `~/.zshrc`) says when a command that ran 10 seconds or more is done, or failed, unless you're looking at its terminal. Ctrl+C and programs you sit in (Neovim, ssh, htop…) don't report. Set `ISLET_ISLAND_AFTER` and `ISLET_ISLAND_IGNORE` to change those, or turn it off in Settings → Island.
 - **Position:** left, centre or right, at the top or bottom. `SUPER+ALT+Left/Right` moves it a step, `SUPER+ALT+Up/Down` moves it to the top or bottom, or use `call island move left|right|up|down|center`.
 
 ## Launcher (`SUPER+Space`)

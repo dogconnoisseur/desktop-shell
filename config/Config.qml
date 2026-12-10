@@ -27,6 +27,9 @@ Singleton {
     property alias showCaptures: island.showCaptures    // screenshot and recording previews
     property alias showClaude: island.showClaude        // Claude Code needs you, is done, usage
     property alias showShifts: island.showShifts        // work shift reminders
+    property alias showCommands: island.showCommands    // a long terminal command finished (scripts/island-hook.sh)
+    property alias showDownloads: island.showDownloads  // browser downloads: progress in the bubble, finished
+    property alias showAttention: island.showAttention  // an app asks for attention (a terminal bell, a browser)
     // How long things stay up (ms), and when the battery counts as low (percent)
     property alias notifTimeout: island.notifTimeout
     property alias statusTimeout: island.statusTimeout
@@ -104,6 +107,9 @@ Singleton {
             property bool showCaptures: true
             property bool showClaude: true
             property bool showShifts: true
+            property bool showCommands: true
+            property bool showDownloads: true
+            property bool showAttention: true
             property int notifTimeout: 5000
             property int statusTimeout: 2500
             property int shotTimeout: 4000

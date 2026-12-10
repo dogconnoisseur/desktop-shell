@@ -24,7 +24,7 @@ Rectangle {
     readonly property real restGap: 6
 
     readonly property real size: Theme.restHeight
-    readonly property Item content: ({ media: media, timer: timer, recording: rec, claude: claude, code: code })[kind] ?? null
+    readonly property Item content: ({ media: media, timer: timer, recording: rec, claude: claude, code: code, download: download })[kind] ?? null
     // A short pill even when it holds only an icon, never a circle
     width: Math.max(size * 1.8, (content ? content.implicitWidth : 0) + 28)
     height: size
@@ -88,11 +88,15 @@ Rectangle {
         NumberAnimation { target: inner; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
     }
 
-    // Clickable when it can swap (not while Claude holds the pill), or for Neovim's problems,
-    // which opens the dashboard with their list
-    readonly property bool clickable: IslandState.canSwap || kind === "code"
+    // Clickable when it can swap (not while Claude holds the pill), for Neovim's problems,
+    // which opens the dashboard with their list, or for a download, which opens the folder
+    readonly property bool clickable: IslandState.canSwap || kind === "code" || kind === "download"
     HoverHandler { id: hover; cursorShape: b.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor }
-    TapHandler { onTapped: b.kind === "code" ? IslandState.pinned = true : IslandState.swapActivities() }
+    TapHandler {
+        onTapped: b.kind === "code" ? IslandState.pinned = true
+                : b.kind === "download" ? Downloads.openFolder()
+                : IslandState.swapActivities()
+    }
     // Slightly lighter under the pointer, so it reads as something to click
     Rectangle {
         anchors.fill: parent
@@ -227,6 +231,34 @@ Rectangle {
                 text: claude.on ? Claude.spark : ""
                 color: Claude.state === "waiting" ? Theme.orange : Theme.icon
                 font.pixelSize: Theme.iconMedium
+            }
+        }
+
+        // ---- a browser download: an arrow and how much has come (×2 with more than one) ----
+        Row {
+            id: download
+            readonly property bool on: b.kind === "download"
+            anchors.centerIn: parent
+            spacing: 5
+            opacity: on ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Theme.icons.download
+                size: Theme.iconSmall
+                SequentialAnimation on anchors.verticalCenterOffset {
+                    running: download.on && b.shown
+                    loops: Animation.Infinite
+                    NumberAnimation { from: -1.5; to: 1.5; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+                    NumberAnimation { from: 1.5; to: -1.5; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+                }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: !download.on || !Downloads.current ? ""
+                    : Downloads.size(Downloads.current.size) + (Downloads.active.length > 1 ? "  ×" + Downloads.active.length : "")
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
             }
         }
 

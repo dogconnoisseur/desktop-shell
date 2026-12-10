@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Watch the Downloads folder for browser downloads and report them, one JSON object a line:
+
+    {"active": [{"name": "foo.zip", "size": 35651584, "speed": 4194304}, ...]}   while any run
+    {"active": []}                                                              when they stop
+    {"done": "/home/you/Downloads/foo.zip"}                                     one finished
+
+A download is a file being written beside its final name: Firefox's `name.part`, Chromium's
+`name.crdownload`. When it goes, the download finished if a file took its place (its name, or
+the newest file that appeared in the last few seconds: Chromium's names change), else it was cancelled.
+Polls once a second, only the folder itself (no subfolders).
+"""
+import json, os, subprocess, sys, time
+
+SUFFIXES = (".part", ".crdownload")
+
+
+def folder():
+    try:
+        d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=3).stdout.strip()
+    except Exception:
+        d = ""
+    return d if d and os.path.isdir(d) else os.path.expanduser("~/Downloads")
+
+
+def say(obj):
+    print(json.dumps(obj), flush=True)
+
+
+def final_name(f):
+    for s in SUFFIXES:
+        if f.endswith(s):
+            n = f[: -len(s)]
+            return n[len("Unconfirmed "):] if n.startswith("Unconfirmed ") else n
+    return f
+
+
+def scan(d):
+    parts, others = {}, {}
+    try:
+        with os.scandir(d) as it:
+            for e in it:
+                try:
+                    if not e.is_file(follow_symlinks=False):
+                        continue
+                    st = e.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                if e.name.endswith(SUFFIXES):
+                    parts[e.name] = st.st_size
+                elif not e.name.startswith("."):
+                    others[e.name] = (st.st_size, st.st_mtime)
+    except OSError:
+        pass
+    return parts, others
+
+
+def main():
+    d = sys.argv[1] if len(sys.argv) > 1 else folder()
+    seen = {}          # part name -> {"size", "speed"}
+    was_active = False
+    had = set()        # files (not empty) there at the last look
+    while True:
+        parts, others = scan(d)
+        now = time.time()
+        for name in list(seen):
+            if name in parts:
+                continue
+            del seen[name]
+            target = final_name(name)
+            got = None
+            if others.get(target, (0, 0))[0] > 0:
+                got = target
+            else:
+                recent = [(m, n) for n, (s, m) in others.items() if s > 0 and n not in had and now - m < 5]
+                if recent:
+                    got = max(recent)[1]
+            if got:
+                say({"done": os.path.join(d, got)})
+        for name, size in parts.items():
+            old = seen.get(name)
+            speed = 0 if old is None else max(0, size - old["size"]) * 0.5 + old["speed"] * 0.5
+            seen[name] = {"size": size, "speed": speed}
+        if seen or was_active:
+            say({"active": [{"name": final_name(n), "size": v["size"], "speed": int(v["speed"])}
+                            for n, v in sorted(seen.items())]})
+        was_active = bool(seen)
+        had = {n for n, (s, _) in others.items() if s > 0}
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, BrokenPipeError):
+        sys.exit(0)

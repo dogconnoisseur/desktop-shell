@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import qs.config
 
@@ -49,13 +50,13 @@ Singleton {
     readonly property string mainActivity: claudeFirst ? "claude"
         : activities.includes(preferred) ? preferred : (activities[0] ?? "")
     // Paused music isn't worth a bubble (its pill is the plain clock). With nothing else for it,
-    // the bubble shows Neovim's errors and warnings ("code"): the only place they show, so even
+    // the bubble shows a browser download's progress ("download"), or else Neovim's errors and warnings ("code"): the only place they show, so even
     // with the split island turned off. They never take the pill: clicking opens the dashboard.
     readonly property string bubbleActivity: {
         const other = Config.split ? activities.find(a => a !== mainActivity && (a !== "media" || Media.playing)) : undefined
-        return other ?? (Nvim.hasProblems ? "code" : "")
+        return other ?? (Downloads.running ? "download" : Nvim.hasProblems ? "code" : "")
     }
-    readonly property bool canSwap: bubbleActivity !== "" && bubbleActivity !== "code" && !claudeFirst
+    readonly property bool canSwap: bubbleActivity !== "" && bubbleActivity !== "code" && bubbleActivity !== "download" && !claudeFirst
     function swapActivities() { if (canSwap) preferred = bubbleActivity }
 
     // Hover expands; click pins open (cleared by clicking elsewhere).
@@ -281,6 +282,28 @@ Singleton {
         function clearNotifs(): void { Notifs.clearAll() }
         // Show the charging pop-up without plugging in.
         function charge(): void { root.showCharging() }
+        // A pop-up from anything outside the shell (scripts/island wraps this). One JSON object:
+        //   { title, subtitle, icon, color, timeout, key, away: { pids, zellij } }
+        // icon: a name from Theme.icons (check, git, hammer…) or any glyph. color: red, green,
+        // orange, yellow, blue, accent, dim or "#rrggbb". timeout in ms. With away, it shows only
+        // if none of those pids' windows (the terminal it came from) has focus.
+        function status(json: string): void { root.external(json) }
+    }
+
+    readonly property var namedColors: ({ red: Theme.red, green: Theme.green, orange: Theme.orange,
+        yellow: Theme.yellow, blue: Theme.blue, accent: Theme.accentLight, dim: Theme.fgDim })
+    function external(json) {
+        let a = {}
+        try { a = JSON.parse(json) } catch (e) { return }
+        if (!a.title) return
+        if (a.key === "command" && !Config.showCommands) return
+        const ev = { key: String(a.key || "ext:" + a.title),
+                     icon: Theme.icons[a.icon] ?? a.icon ?? Theme.icons.info,
+                     color: namedColors[a.color] ?? a.color ?? Theme.fgDim,
+                     title: String(a.title), subtitle: String(a.subtitle ?? "") }
+        if (a.timeout > 0) ev.timeout = a.timeout
+        if (a.away) Hypr.whenAway(a.away.pids, a.away.zellij, () => root.pushStatus(ev))
+        else pushStatus(ev)
     }
 
     function showFocus(appId, title, workspace) {
@@ -389,6 +412,32 @@ Singleton {
     Connections {
         target: Audio
         function onChanged() { root.showOsd("volume") }
+    }
+    Connections {
+        target: Downloads
+        function onFinished(path) {
+            root.pushStatus({ key: "download", icon: Theme.icons.download, color: Theme.green, path: path,
+                              title: "Downloaded", subtitle: path.split("/").pop() })
+        }
+    }
+    // An app asks for attention (Hyprland marks its window urgent): a terminal's bell, a browser
+    // or chat that wants you. Not the window you're in. Click the pop-up to go to it.
+    Connections {
+        target: Hyprland
+        enabled: Config.showAttention
+        function onRawEvent(event) {
+            if (event.name !== "urgent") return
+            const addr = event.data.startsWith("0x") ? event.data : "0x" + event.data
+            const t = Hyprland.toplevels.values.find(w => ("0x" + String(w.address).replace(/^0x/, "")) === addr)
+            if (!t || t === Hyprland.activeToplevel) return
+            const appId = t.wayland?.appId || t.lastIpcObject?.class || ""
+            const entry = WindowApp.find(appId, t.title ?? "")
+            root.pushStatus({ key: "urgent:" + addr, address: addr, color: Theme.fg,
+                              icon: Theme.icons.bell,
+                              image: entry.icon ? Quickshell.iconPath(entry.icon, true) : "",
+                              title: (entry.name || appId || "A window") + " wants you", subtitle: t.title ?? "",
+                              workspace: t.workspace?.id ?? -1, timeout: 6000 })
+        }
     }
     Connections {
         target: Brightness

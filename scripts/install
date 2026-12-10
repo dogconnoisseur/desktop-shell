@@ -159,6 +159,8 @@ else:
 # ---- extras ----
 print(bold("\nOptional"))
 print(f"  Claude Code on the island: merge what  scripts/install --claude  prints into ~/.claude/settings.json")
+print(f"  Finished terminal commands on the island: add to ~/.bashrc or ~/.zshrc")
+print(f"    source {HERE}/scripts/island-hook.sh")
 print(f"  Neovim diagnostics on the island (lazy.nvim):")
 print(f'    {{ dir = "{HERE}/nvim", name = "islet", event = "VeryLazy", config = function() require("islet").setup() end }}')
 

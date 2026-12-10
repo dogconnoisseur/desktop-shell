@@ -10,10 +10,12 @@ View {
     readonly property var ev: IslandState.currentStatus
     readonly property bool hasImage: (ev?.image ?? "") !== ""
 
-    // Focus changes drop down into a wider pill.
-    readonly property bool focusEvent: ev?.key === "focus"
-    readonly property bool clickable: ev?.key === "shot" || ev?.key === "rec"   // click to open
-    readonly property bool shotEvent: clickable || (ev?.key === "clip" && hasImage)   // image preview
+    // Focus changes and apps asking for attention drop down into a wider pill.
+    readonly property bool attention: (ev?.key ?? "").startsWith("urgent:")
+    readonly property bool focusEvent: ev?.key === "focus" || attention
+    // Click to open (a capture, a download) or to go to the window asking for you
+    readonly property bool clickable: ev?.key === "shot" || ev?.key === "rec" || ev?.key === "download" || attention
+    readonly property bool shotEvent: ev?.key === "shot" || ev?.key === "rec" || (ev?.key === "clip" && hasImage)   // image preview
     // A plain status is as wide as its text needs (290–460); longer text gets "…"
     readonly property real textW: 14 + 16 + 10 + statusTitle.implicitWidth + 24 + statusSub.implicitWidth + 16
     // A copy: the text right after "Copied", the pill only as wide as both
@@ -210,7 +212,8 @@ View {
         visible: v.clickable
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            Screenshot.open(v.ev.path)
+            if (v.attention) Hypr.dispatch(`hl.dsp.focus({ window = "address:${v.ev.address}" })`)
+            else Screenshot.open(v.ev.path)
             v.done()
         }
     }
