@@ -1,0 +1,658 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import qs.config
+import qs.services
+import qs.components
+import qs.settings
+
+// The Software app (services/Store.qml): an ordinary window like Settings, tiled by Hyprland.
+// Pages down the left (every package, the installed ones, updates), the list beside them; the
+// search filters the page (Packages: the AUR's matches join in). Enter shows a package in full.
+//   j/k or arrows   move            Enter or l   details       h   back; from the list, the pages
+//   i   install     x twice   remove     o   open the app     w   its website
+//   /   search      Tab or 1–3   pages    u   update everything (Updates)       Esc   back, close
+//   In the pages:   j/k   pick one      l, Enter or Esc   back to the list
+LazyLoader {
+    loading: true
+
+    FloatingWindow {
+        id: win
+        title: "Software"
+        implicitWidth: 960
+        implicitHeight: 680
+        minimumSize: Qt.size(360, 300)
+        readonly property bool compact: width < 760
+        // The page list's width, margins included (the line beside it sits there)
+        readonly property real sideMargin: compact ? 10 : 14
+        readonly property real sideWidth: compact ? 36 + 2 * sideMargin : 188 + 2 * sideMargin
+        color: Theme.ink
+        visible: Store.open
+        onVisibleChanged: if (!visible) Store.close(); else content.forceActiveFocus()
+
+        Connections {
+            target: Store
+            function onIndexChanged() { Store.armed = ""; list.reveal() }
+            function onDetailChanged() { Store.armed = ""; detailFlick.contentY = 0 }
+            function onNavKey(name) { content.key(name) }
+        }
+
+        HoverHandler {
+            property point last: Qt.point(-1, -1)
+            onPointChanged: {
+                const p = point.scenePosition
+                if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 2) {
+                    if (last.x >= 0) Store.keyboardNav = false
+                    last = p
+                }
+            }
+        }
+
+        Item {
+            id: content
+            anchors.fill: parent
+            focus: true
+
+            function key(k) {
+                const p = Store.detail ?? Store.current
+                Store.keyboardNav = true
+                if (Store.inSide) {                    // the page list: j/k pick, l/Enter/Esc back
+                    if (k === "j") Store.pageBy(1)
+                    else if (k === "k") Store.pageBy(-1)
+                    else if (k === "tab" || k === "backtab") Store.pageBy(k === "tab" ? 1 : -1)
+                    else if (k === "enter" || k === "esc") Store.inSide = false
+                    return
+                }
+                if (k === "j") { if (Store.detail) detailFlick.scroll(70); else Store.move(1) }
+                else if (k === "k") { if (Store.detail) detailFlick.scroll(-70); else Store.move(-1) }
+                else if (k === "g") Store.index = 0
+                else if (k === "G") Store.index = Store.flat.length - 1
+                else if (k === "enter") { if (!Store.detail) Store.showDetail(Store.current); else { const a = Store.action(p); if (a.run) a.run() } }
+                else if (k === "back") { if (Store.detail) Store.detail = null; else Store.inSide = true }
+                else if (k === "i") { if (p && !Store.state(p)) Store.install(p) }
+                else if (k === "x") Store.removeKey(p)
+                else if (k === "o") { if (p && Store.state(p) === "installed") Store.openApp(p) }
+                else if (k === "w") Store.website(p)
+                else if (k === "u") { if (Store.page === "updates" && Store.updates.length) Store.upgradeAll() }
+                else if (k === "r") Store.refresh()
+                else if (k === "hide") Store.toggleHideInstalled()
+                else if (k === "tab" || k === "backtab") Store.pageBy(k === "tab" ? 1 : -1)
+                else if (k === "esc") {
+                    if (Store.armed) Store.armed = ""
+                    else if (Store.detail) Store.detail = null
+                    else if (Store.query) Store.query = ""
+                    else Store.close()
+                }
+            }
+            Keys.onPressed: e => {
+                const k = e.key, ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier
+                if (k === Qt.Key_Slash || (ctrl && k === Qt.Key_F)) { search.forceActiveFocus(); e.accepted = true; return }
+                if (ctrl && k === Qt.Key_H) { Store.toggleHideInstalled(); e.accepted = true; return }
+                const name = k === Qt.Key_J || k === Qt.Key_Down ? "j"
+                    : k === Qt.Key_K || k === Qt.Key_Up ? "k"
+                    : k === Qt.Key_G ? (shift ? "G" : "g")
+                    : k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_L || k === Qt.Key_Right ? "enter"
+                    : k === Qt.Key_H || k === Qt.Key_Left || k === Qt.Key_Backspace ? "back"
+                    : k === Qt.Key_I ? "i" : k === Qt.Key_X ? "x" : k === Qt.Key_O ? "o" : k === Qt.Key_W ? "w"
+                    : k === Qt.Key_U ? "u" : k === Qt.Key_R ? "r"
+                    : k === Qt.Key_Tab ? "tab" : k === Qt.Key_Backtab ? "backtab" : k === Qt.Key_Escape ? "esc" : ""
+                if (k >= Qt.Key_1 && k < Qt.Key_1 + Store.pages.length) { Store.inSide = false; Store.page = Store.pages[k - Qt.Key_1].id }
+                else if (name) key(name)
+                else return
+                e.accepted = true
+            }
+
+            Rectangle { x: win.sideWidth; width: 1; height: parent.height; color: Theme.hairline; z: 1 }
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                // ---- header: the app, the search, what's being installed, close ----
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 56
+                    Row {
+                        id: titleRow
+                        x: win.compact ? (win.sideWidth - width) / 2 : win.sideMargin + 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 9
+                        // The app's icon from the icon theme, as the launcher shows it
+                        Image {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 24; height: 24
+                            source: Quickshell.iconPath("system-software-install", true)
+                            sourceSize: Qt.size(48, 48)
+                        }
+                        UiLabel { visible: !win.compact; anchors.verticalCenter: parent.verticalCenter; text: "Software"; font.pixelSize: Theme.fontBody; font.weight: Font.Bold }
+                    }
+                    Row {
+                        id: rightRow
+                        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        spacing: 12
+                        UiLabel {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Store.isLoading("search") || Store.isLoading("featured") || Store.isLoading("installed")
+                            text: "Loading…"; color: Theme.fgDim; font.pixelSize: Theme.fontSmall
+                        }
+                        Rectangle {
+                            width: 24; height: 24; radius: 12; color: "transparent"
+                            Icon { anchors.centerIn: parent; text: Theme.icons.close; size: Theme.iconSmall; color: closeMouse.containsMouse ? Theme.fg : Theme.fgDim }
+                            MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Store.close() }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 0
+
+                    // ---- pages, and what's being installed ----
+                    ColumnLayout {
+                        Layout.preferredWidth: win.sideWidth - 2 * win.sideMargin
+                        Layout.maximumWidth: win.sideWidth - 2 * win.sideMargin
+                        Layout.minimumWidth: win.sideWidth - 2 * win.sideMargin
+                        Layout.fillHeight: true
+                        Layout.margins: win.sideMargin
+                        spacing: 4
+                        Repeater {
+                            model: Store.pages
+                            Rectangle {
+                                id: pageItem
+                                required property var modelData
+                                required property int index
+                                readonly property bool active: Store.page === modelData.id
+                                readonly property int count: modelData.id === "updates" ? (Store.updatesLoaded ? Store.updates.length : Updates.count)
+                                                           : modelData.id === "installed" ? Store.installed.length : 0
+                                Layout.fillWidth: true
+                                implicitHeight: 36
+                                radius: Theme.radiusMedium
+                                color: active ? Theme.selected : pageMouse.containsMouse ? Theme.hover : "transparent"
+                                // The ring: the keyboard is in the page list
+                                border.width: active && Store.inSide ? Theme.focusWidth : 0
+                                border.color: Theme.focusRing
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: win.compact ? 0 : 10; rightMargin: win.compact ? 0 : 10 }
+                                    spacing: 10
+                                    Icon {
+                                        text: Theme.icons[pageItem.modelData.icon]; size: Theme.iconLarge
+                                        color: pageItem.active ? Theme.accentLight : Theme.fgDim
+                                        Layout.preferredWidth: win.compact ? -1 : 20
+                                        Layout.fillWidth: win.compact
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                    UiLabel {
+                                        visible: !win.compact
+                                        text: pageItem.modelData.name
+                                        font.weight: pageItem.active ? Font.DemiBold : Font.Normal
+                                        Layout.fillWidth: true
+                                    }
+                                    UiLabel {
+                                        visible: !win.compact && pageItem.count > 0
+                                        text: pageItem.count
+                                        mono: true
+                                        color: pageItem.modelData.id === "updates" ? Theme.accentLight : Theme.fgDim
+                                        font.pixelSize: Theme.fontSmall
+                                    }
+                                }
+                                MouseArea {
+                                    id: pageMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { Store.inSide = false; Store.page = pageItem.modelData.id; content.forceActiveFocus() }
+                                }
+                            }
+                        }
+                        Item { Layout.fillHeight: true }
+                        // The job under way, and how many wait
+                        Rectangle {
+                            visible: Store.busy && !win.compact
+                            Layout.fillWidth: true
+                            implicitHeight: jobCol.implicitHeight + 20
+                            radius: Theme.radiusLarge
+                            color: Theme.well
+                            border.width: 1
+                            border.color: Theme.hairline
+                            ColumnLayout {
+                                id: jobCol
+                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+                                spacing: 2
+                                UiLabel {
+                                    Layout.fillWidth: true
+                                    text: Store.job ? (Store.job.action === "install" ? "Installing " : "Removing ") + Store.job.title : ""
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                UiLabel {
+                                    Layout.fillWidth: true
+                                    text: Store.job?.aur ? "In the terminal" : Store.jobLine || "Waiting for your password"
+                                    color: Theme.fgDim
+                                    font.pixelSize: Theme.fontSmall
+                                    elide: Text.ElideRight
+                                }
+                                UiLabel {
+                                    visible: Store.queue.length > 0
+                                    text: Store.queue.length + " more waiting"
+                                    color: Theme.fgDim
+                                    font.pixelSize: Theme.fontSmall
+                                }
+                            }
+                        }
+                        // No AppStream catalog: plain package names and no icons for apps not installed
+                        Rectangle {
+                            visible: !Store.appstream && !win.compact && !Store.busy
+                            Layout.fillWidth: true
+                            implicitHeight: hintCol.implicitHeight + 20
+                            radius: Theme.radiusLarge
+                            color: Theme.well
+                            border.width: 1
+                            border.color: Theme.hairline
+                            ColumnLayout {
+                                id: hintCol
+                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+                                spacing: 6
+                                UiLabel {
+                                    Layout.fillWidth: true
+                                    text: "Get app names, icons and screenshots"
+                                    font.weight: Font.DemiBold
+                                    wrapMode: Text.Wrap
+                                }
+                                UiLabel {
+                                    Layout.fillWidth: true
+                                    text: "From Arch's app catalog (archlinux-appstream-data, 21 MB)"
+                                    color: Theme.fgDim
+                                    font.pixelSize: Theme.fontSmall
+                                    wrapMode: Text.Wrap
+                                }
+                                Rectangle {
+                                    implicitWidth: catLabel.implicitWidth + 18
+                                    implicitHeight: 26
+                                    radius: Theme.radiusMedium
+                                    color: catMouse.containsMouse ? Theme.accent : Theme.fill
+                                    UiLabel { id: catLabel; anchors.centerIn: parent; text: "Install"; font.pixelSize: Theme.fontLabel; color: catMouse.containsMouse ? Theme.onAccent : Theme.fg }
+                                    MouseArea { id: catMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: Store.install({ name: "archlinux-appstream-data", title: "App catalog", repo: "extra" }) }
+                                }
+                            }
+                        }
+                    }
+
+                    // ---- the list: built as it scrolls (Packages has every package) ----
+                    ColumnLayout {
+                        visible: !Store.detail
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 0
+                        readonly property int pad: win.compact ? 14 : 24
+                        // The page's title, and how many
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: parent.pad
+                            Layout.rightMargin: parent.pad
+                            Layout.topMargin: 18
+                            Layout.bottomMargin: 10
+                            spacing: 6
+                            UiLabel {
+                                text: Store.pages.find(x => x.id === Store.page)?.name ?? ""
+                                font.pixelSize: Theme.fontHeading
+                                font.weight: Font.DemiBold
+                            }
+                          RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            UiLabel {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                color: Theme.fgDim
+                                font.pixelSize: Theme.fontLabel
+                                readonly property int n: Store.flat.length
+                                readonly property string count: n.toLocaleString(Qt.locale(), "f", 0) + (n === 1 ? " package" : " packages")
+                                text: Store.page === "packages"
+                                    ? (Store.isLoading("all") && !Store.all.length ? "Loading every package…"
+                                       : Store.words.length ? count + (Store.isLoading("aur") ? " · searching the AUR…" : Store.aurOffline ? " · the AUR couldn't be reached" : " · the AUR's included")
+                                       : count + (Store.hideInstalled ? " not installed" : " in the repos") + " · search to bring in the AUR")
+                                    : Store.page === "installed" ? (Store.words.length ? count : count + " you installed yourself, apps first · x twice removes one")
+                                    : Store.isLoading("updates") ? "Checking…"
+                                    : Store.updates.length ? count + " to update · they install together, in a terminal"
+                                    : "Everything's up to date"
+                            }
+                            // Packages: leave out what's installed (Ctrl+H)
+                            Rectangle {
+                                visible: Store.page === "packages"
+                                implicitWidth: hideRow.implicitWidth + 18
+                                implicitHeight: 26
+                                radius: 13
+                                color: Store.hideInstalled ? Qt.alpha(Theme.accent, 0.25) : hideMouse.containsMouse ? Theme.hover : Theme.fill
+                                border.width: Store.hideInstalled ? 1 : 0
+                                border.color: Theme.accent
+                                Row {
+                                    id: hideRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Icon { anchors.verticalCenter: parent.verticalCenter; visible: Store.hideInstalled; text: Theme.icons.check; size: Theme.iconSmall; color: Theme.accentLight }
+                                    UiLabel { anchors.verticalCenter: parent.verticalCenter; text: "Hide installed"; font.pixelSize: Theme.fontSmall; color: Store.hideInstalled ? Theme.fg : Theme.fgDim }
+                                    UiLabel { anchors.verticalCenter: parent.verticalCenter; visible: !win.compact; text: "^H"; mono: true; font.pixelSize: Theme.fontCaption; color: Theme.fgDim; opacity: 0.7 }
+                                }
+                                MouseArea { id: hideMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Store.toggleHideInstalled() }
+                            }
+                          }
+                            Rectangle {
+                                visible: Store.page === "updates" && Store.updates.length > 0
+                                implicitWidth: updLabel.implicitWidth + 24
+                                implicitHeight: 30
+                                radius: Theme.radiusMedium
+                                color: updMouse.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
+                                UiLabel { id: updLabel; anchors.centerIn: parent; text: Updates.upgrading ? "Updating…" : "Update everything  (u)"; color: Theme.onAccent; font.weight: Font.DemiBold; font.pixelSize: Theme.fontLabel }
+                                MouseArea { id: updMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Store.upgradeAll() }
+                            }
+                        }
+                        ListView {
+                            id: list
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.leftMargin: parent.pad
+                            Layout.rightMargin: parent.pad
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            model: Store.flat
+                            currentIndex: Store.index
+                            highlightFollowsCurrentItem: false
+                            cacheBuffer: 600
+                            ScrollThumb { flick: list }
+                            function reveal() { if (Store.keyboardNav) positionViewAtIndex(Store.index, ListView.Contain) }
+                            onModelChanged: positionViewAtBeginning()
+                            delegate: PackageRow {
+                                required property var modelData
+                                required property int index
+                                width: list.width - 12
+                                pkg: modelData
+                                at: index
+                                first: index === 0
+                                compact: win.compact
+                            }
+                        }
+                        Rectangle {
+                            id: searchBox
+                            // Under the list, as in fzf: type and the list above narrows
+                            Layout.fillWidth: true
+                            Layout.leftMargin: parent.pad
+                            Layout.rightMargin: parent.pad
+                            Layout.topMargin: 8
+                            Layout.bottomMargin: 10
+                            implicitHeight: 36
+                            radius: Theme.radiusLarge
+                            color: search.activeFocus ? Theme.surface : searchMouse.containsMouse ? Theme.hover : Theme.fill
+                            border.width: search.activeFocus ? Theme.focusWidth : 0
+                            border.color: Theme.focusRing
+                            Icon {
+                                id: searchIcon
+                                anchors { left: parent.left; leftMargin: 11; verticalCenter: parent.verticalCenter }
+                                text: Theme.icons.search; size: Theme.iconMedium
+                                color: search.activeFocus ? Theme.accentLight : Theme.fgDim
+                            }
+                            TextInput {
+                                id: search
+                                anchors { left: searchIcon.right; leftMargin: 8; right: matchCount.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                font.family: Theme.uiFont
+                                font.pixelSize: Theme.fontBody + Theme.uiFontBump
+                                color: Theme.fg
+                                selectionColor: Theme.textSelection
+                                clip: true
+                                text: Store.query
+                                onTextEdited: Store.query = text
+                                Keys.onPressed: e => {
+                                    const k = e.key, ctrl = e.modifiers & Qt.ControlModifier
+                                    if (ctrl && k === Qt.Key_H) Store.toggleHideInstalled()
+                                    else if (k === Qt.Key_Escape) { if (Store.query) Store.query = ""; else content.forceActiveFocus() }
+                                    // As in fzf: arrows (or Ctrl+j/k) move the list while you type, Enter opens the picked one
+                                    else if (k === Qt.Key_Down || (ctrl && (k === Qt.Key_J || k === Qt.Key_N))) { Store.keyboardNav = true; Store.move(1) }
+                                    else if (k === Qt.Key_Up || (ctrl && (k === Qt.Key_K || k === Qt.Key_P))) { Store.keyboardNav = true; Store.move(-1) }
+                                    else if (k === Qt.Key_Return || k === Qt.Key_Enter) { Store.keyboardNav = true; content.forceActiveFocus(); Store.showDetail(Store.current) }
+                                    else if (k === Qt.Key_Tab) { Store.keyboardNav = true; content.forceActiveFocus() }
+                                    else return
+                                    e.accepted = true
+                                }
+                                Text {
+                                    visible: !search.text
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Store.page === "packages" ? "Search packages, the AUR too" : "Search " + Store.page
+                                    font: search.font
+                                    color: Theme.fgDim
+                                }
+                            }
+                            // How many match, of how many: 8/15618 (and "/" to get here, while it's empty)
+                            UiLabel {
+                                id: matchCount
+                                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                mono: true
+                                font.pixelSize: Theme.fontSmall
+                                color: Theme.fgDim
+                                text: Store.words.length ? Store.flat.length + "/" + (Store.base.length + Store.aurResults.length)
+                                    : search.activeFocus ? String(Store.base.length) : "/"
+                            }
+                            MouseArea {
+                                id: searchMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.IBeamCursor
+                                onClicked: search.forceActiveFocus()
+                            }
+                        }
+                    }
+
+                    // ---- one package in full ----
+                    Flickable {
+                        id: detailFlick
+                        visible: !!Store.detail
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        contentHeight: detailBody.implicitHeight + 48
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollThumb { flick: detailFlick }
+                        function scroll(dy) { contentY = Math.max(0, Math.min(contentHeight - height, contentY + dy)) }
+                        readonly property var p: Store.detail ?? ({})
+                        readonly property var act: Store.action(p)
+
+                        ColumnLayout {
+                            id: detailBody
+                            readonly property int pad: win.compact ? 16 : 30
+                            x: pad; y: 16
+                            width: detailFlick.width - pad * 2
+                            spacing: 12
+
+                            // Back
+                            Item {
+                              implicitWidth: backRow.implicitWidth
+                              implicitHeight: backRow.implicitHeight
+                              Row {
+                                id: backRow
+                                spacing: 4
+                                Icon { anchors.verticalCenter: parent.verticalCenter; text: Theme.icons.chevronLeft; size: Theme.iconMedium; color: backMouse.containsMouse ? Theme.fg : Theme.fgDim }
+                                UiLabel { anchors.verticalCenter: parent.verticalCenter; text: "Back"; color: backMouse.containsMouse ? Theme.fg : Theme.fgDim; font.pixelSize: Theme.fontLabel }
+                              }
+                                MouseArea { id: backMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Store.detail = null }
+                            }
+
+                            RowLayout {
+                                spacing: 18
+                                Layout.fillWidth: true
+                                PackageIcon { pkg: detailFlick.p; size: 72; Layout.alignment: Qt.AlignTop }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    UiLabel {
+                                        text: detailFlick.p.title || detailFlick.p.name || ""
+                                        font.pixelSize: Theme.fontHeading + 4
+                                        font.weight: Font.Bold
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                    }
+                                    UiLabel {
+                                        text: detailFlick.p.desc ?? ""
+                                        color: Theme.fgDim
+                                        wrapMode: Text.Wrap
+                                        Layout.fillWidth: true
+                                    }
+                                    UiLabel {
+                                        visible: !!detailFlick.p.developer
+                                        text: "By " + (detailFlick.p.developer ?? "")
+                                        color: Theme.fgDim
+                                        font.pixelSize: Theme.fontSmall
+                                    }
+                                    // Buttons: the main one (Install, Open…), Remove, the website
+                                    Row {
+                                        Layout.topMargin: 8
+                                        spacing: 8
+                                        StoreButton {
+                                            label: detailFlick.act.label
+                                            accent: !!detailFlick.act.accent || detailFlick.act.label === "Open"
+                                            dim: !!detailFlick.act.busy || !!detailFlick.act.dim
+                                            onClicked: if (detailFlick.act.run) detailFlick.act.run()
+                                            hint: detailFlick.act.label === "Open" ? "o" : detailFlick.act.accent ? "i" : ""
+                                        }
+                                        StoreButton {
+                                            visible: Store.state(detailFlick.p) === "installed"
+                                            label: Store.armed === detailFlick.p.name ? "Sure? Remove" : "Remove"
+                                            danger: true
+                                            armedState: Store.armed === detailFlick.p.name
+                                            hint: "x"
+                                            onClicked: Store.removeKey(detailFlick.p)
+                                        }
+                                        StoreButton {
+                                            visible: !!(detailFlick.p.homepage || detailFlick.p.url)
+                                            label: "Website"
+                                            hint: "w"
+                                            onClicked: Store.website(detailFlick.p)
+                                        }
+                                    }
+                                }
+                            }
+
+                            // The AUR: built on this computer from a script anyone can submit
+                            Rectangle {
+                                visible: detailFlick.p.repo === "aur" && !detailFlick.p.installed
+                                Layout.fillWidth: true
+                                implicitHeight: aurNote.implicitHeight + 20
+                                radius: Theme.radiusMedium
+                                color: Qt.alpha(Theme.warning, 0.12)
+                                UiLabel {
+                                    id: aurNote
+                                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
+                                    wrapMode: Text.Wrap
+                                    font.pixelSize: Theme.fontLabel
+                                    color: Theme.warning
+                                    text: "From the AUR: built here from a script its users wrote, not checked by Arch. yay opens in a terminal, where you can read the script before it builds."
+                                        + (detailFlick.p.outOfDate ? " Marked out of date." : "")
+                                }
+                            }
+
+                            // Facts, as chips
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Repeater {
+                                    model: [
+                                        detailFlick.p.repo === "aur" ? "AUR" : detailFlick.p.repo ? "Arch · " + detailFlick.p.repo : "",
+                                        detailFlick.p.installed && detailFlick.p.installed !== detailFlick.p.version ? "Installed " + detailFlick.p.installed + " · new " + detailFlick.p.version
+                                            : detailFlick.p.version ? "Version " + detailFlick.p.version : "",
+                                        detailFlick.p.size ? Store.sizeText(detailFlick.p.size) + (detailFlick.p.installed ? " installed" : " once installed") : "",
+                                        detailFlick.p.download && !detailFlick.p.installed ? Store.sizeText(detailFlick.p.download) + " download" : "",
+                                        detailFlick.p.licenses && detailFlick.p.licenses !== "None" ? detailFlick.p.licenses : "",
+                                        detailFlick.p.votes !== undefined ? detailFlick.p.votes + " votes" : "",
+                                        detailFlick.p.maintainer ? "Maintained by " + detailFlick.p.maintainer : "",
+                                        detailFlick.p.packager ? "Packaged by " + detailFlick.p.packager : ""
+                                    ].filter(t => t)
+                                    Rectangle {
+                                        required property string modelData
+                                        implicitWidth: chipText.implicitWidth + 16
+                                        implicitHeight: 24
+                                        radius: 12
+                                        color: Theme.fill
+                                        UiLabel { id: chipText; anchors.centerIn: parent; text: parent.modelData; font.pixelSize: Theme.fontSmall; color: Theme.fgDim }
+                                    }
+                                }
+                            }
+
+                            // A screenshot (AppStream), from the app's own site
+                            Rectangle {
+                                visible: !!detailFlick.p.shot && shot.status !== Image.Error
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: visible ? Math.min(420, width * (shot.implicitHeight > 0 ? shot.implicitHeight / shot.implicitWidth : 0.6)) : 0
+                                radius: Theme.radiusLarge
+                                color: Theme.well
+                                clip: true
+                                Image {
+                                    id: shot
+                                    anchors.fill: parent
+                                    source: detailFlick.p.shot ?? ""
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    sourceSize.width: 1200
+                                }
+                                UiLabel { anchors.centerIn: parent; visible: shot.status === Image.Loading; text: "Loading the screenshot…"; color: Theme.fgDim; font.pixelSize: Theme.fontSmall }
+                            }
+
+                            UiLabel {
+                                visible: !!detailFlick.p.about
+                                text: detailFlick.p.about ?? ""
+                                wrapMode: Text.Wrap
+                                lineHeight: 1.15
+                                Layout.fillWidth: true
+                            }
+                            UiLabel {
+                                visible: Store.detailLoading
+                                text: "Loading details…"
+                                color: Theme.fgDim
+                                font.pixelSize: Theme.fontLabel
+                            }
+
+                            // What it needs: click one to see it
+                            UiLabel {
+                                visible: (detailFlick.p.depends ?? []).length > 0
+                                text: "Needs"
+                                color: Theme.accentLight
+                                font.weight: Font.Bold
+                                Layout.topMargin: 6
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Repeater {
+                                    model: detailFlick.p.depends ?? []
+                                    Rectangle {
+                                        required property string modelData
+                                        implicitWidth: depText.implicitWidth + 16
+                                        implicitHeight: 24
+                                        radius: 12
+                                        color: depMouse.containsMouse ? Theme.hover : Theme.fill
+                                        UiLabel { id: depText; anchors.centerIn: parent; text: parent.modelData; mono: true; font.pixelSize: Theme.fontSmall; color: Theme.fgDim }
+                                        MouseArea { id: depMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: Store.showDetail({ name: parent.modelData, title: "", desc: "", repo: "", icon: "" }) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Keys, along the bottom
+                UiLabel {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: win.sideWidth + 24
+                    Layout.bottomMargin: 10
+                    visible: !win.compact
+                    text: Store.detail ? "Enter  main button    x  remove    w  website    h  back"
+                        : Store.inSide ? "j/k  pick a page    l  back to the list"
+                        : "j/k  move    Enter  details    i  install    o  open    x  remove    /  search    h  pages"
+                    color: Theme.fgDim
+                    font.pixelSize: Theme.fontSmall
+                    elide: Text.ElideRight
+                }
+            }
+        }
+
+    }
+}

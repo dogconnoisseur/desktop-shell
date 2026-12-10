@@ -27,6 +27,7 @@ When two things are going on at once (music, a timer, a recording, Claude Code),
 | `SUPER+G` | Desktop gadgets: GitHub contributions, unpushed projects, what to wear, daylight |
 | `SUPER+L` | Lock screen |
 | `SUPER+,` | Settings |
+| `SUPER+A` | Software: find, install and remove apps from the repos and the AUR |
 | `SUPER+/` | Cheat sheet of every shortcut |
 
 The desktop also has `~/Desktop` icons you can drag, rename and trash.

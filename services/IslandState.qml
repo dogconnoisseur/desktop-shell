@@ -54,9 +54,9 @@ Singleton {
     // with the split island turned off. They never take the pill: clicking opens the dashboard.
     readonly property string bubbleActivity: {
         const other = Config.split ? activities.find(a => a !== mainActivity && (a !== "media" || Media.playing)) : undefined
-        return other ?? (Downloads.running ? "download" : Nvim.hasProblems ? "code" : "")
+        return other ?? (Store.busy ? "store" : Downloads.running ? "download" : Nvim.hasProblems ? "code" : "")
     }
-    readonly property bool canSwap: bubbleActivity !== "" && bubbleActivity !== "code" && bubbleActivity !== "download" && !claudeFirst
+    readonly property bool canSwap: bubbleActivity !== "" && bubbleActivity !== "code" && bubbleActivity !== "download" && bubbleActivity !== "store" && !claudeFirst
     function swapActivities() { if (canSwap) preferred = bubbleActivity }
 
     // Hover expands; click pins open (cleared by clicking elsewhere).

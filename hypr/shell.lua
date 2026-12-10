@@ -47,6 +47,17 @@ end)
 if not okRule then
 	print("islet: settings window rule failed: " .. tostring(errRule))
 end
+-- The Software app, the same way.
+local okStore, errStore = pcall(function()
+	hl.window_rule({
+		name = "islet-software",
+		match = { class = "^org\\.quickshell$", title = "^Software$" },
+		tile = true,
+	})
+end)
+if not okStore then
+	print("islet: software window rule failed: " .. tostring(errStore))
+end
 
 -- Screenshots (handled by the shell: saved to ~/Pictures/Screenshots and copied).
 local shot = "qs ipc -p " .. shellDir .. " call screenshot "
@@ -92,6 +103,9 @@ hl.bind("SUPER + ALT + Right", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " cal
 
 -- Settings: the colour theme and the wallpaper.
 hl.bind("SUPER + comma", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call settings toggle"))
+
+-- Software: find, install and remove apps (the repos and the AUR).
+hl.bind("SUPER + A", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call store toggle"))
 
 -- Shortcut cheat sheet.
 hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shortcuts toggle"))

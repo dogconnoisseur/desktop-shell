@@ -26,6 +26,7 @@ Singleton {
             { keys: ["SUPER", "."], text: "Emoji picker" },
             { keys: ["SUPER", "SHIFT", "N"], text: "Notes" },
             { keys: ["SUPER", "G"], text: "Desktop gadgets to the front" },
+            { keys: ["SUPER", "A"], text: "Software: install and remove apps" },
             { keys: ["SUPER", "C"], text: "Camera mirror" },
             { keys: ["SUPER", "D"], text: "Dashboard, or the run error (h/j/k/l, Enter, Esc)" },
             { keys: ["SUPER", "I"], text: "Shrink the island to a dot, or bring it back" },

@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Package lists for the Software app (services/Store.qml). Each command prints JSON.
+
+  store all             every package in the repos (pacman -Ss), apps first
+  store aur <words>     the AUR's matches (its web API), most popular first
+  store installed       packages you installed yourself (not ones pulled in as dependencies)
+  store updates         pending updates: the repos (checkupdates) and the AUR (yay -Qua)
+  store info <name>     one package in full
+  store icons           convert every AppStream icon to PNG ahead of time (once; quick after)
+
+A package: { name, title, desc, version, repo ("core", "extra", …, or "aur"), installed (its
+version, or ""), app (a desktop entry id, once installed), icon (a file or an icon name),
+votes and popularity (AUR) }.
+
+With archlinux-appstream-data installed, apps get their real names, summaries, categories and
+icons (converted from JPEG XL with djxl into ~/.cache/islet/store-icons: `all` uses the ones
+already converted, `icons` converts the rest), and info adds the
+long description, homepage and a screenshot. The AppStream index is cached in
+~/.cache/islet/appstream.json and rebuilt when the catalog changes.
+"""
+import glob, gzip, json, os, re, subprocess, sys, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(HOME, ".cache/islet")
+ICONS = os.path.join(CACHE, "store-icons")
+SWCAT = os.environ.get("ISLET_SWCATALOG", "/usr/share/swcatalog")   # (the override: for testing)
+AUR = "https://aur.archlinux.org/rpc/v5"
+LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+
+def run(cmd, timeout=60):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+# ---------- AppStream ----------
+def appstream():
+    files = sorted(glob.glob(SWCAT + "/xml/*.xml.gz"))
+    if not files:
+        return {}
+    stamp = [int(os.path.getmtime(f)) for f in files]
+    cached = os.path.join(CACHE, "appstream.json")
+    try:
+        c = json.load(open(cached))
+        if c.get("stamp") == stamp:
+            return c["apps"]
+    except Exception:
+        pass
+    apps = {}
+    for f in files:
+        repo = os.path.basename(f).split(".")[0]
+        try:
+            root = ET.parse(gzip.open(f)).getroot()
+        except Exception:
+            continue
+        origin = root.get("origin", "archlinux-arch-" + repo)
+        for c in root.iter("component"):
+            if c.get("type") not in ("desktop-application", "desktop", "console-application"):
+                continue
+            pkg = c.findtext("pkgname")
+            if not pkg or pkg in apps:
+                continue
+            plain = lambda tag: next((e.text or "" for e in c.findall(tag) if e.get(LANG) is None), "")
+            desc = next((e for e in c.findall("description") if e.get(LANG) is None), None)
+            paras = []
+            if desc is not None:
+                for p in desc:
+                    if p.get(LANG) is not None:
+                        continue
+                    if p.tag == "p":
+                        paras.append(" ".join("".join(p.itertext()).split()))
+                    elif p.tag in ("ul", "ol"):
+                        paras.append("\n".join("• " + " ".join("".join(li.itertext()).split()) for li in p if li.get(LANG) is None))
+            icon, stock = "", ""
+            for i in c.findall("icon"):
+                if i.get("type") == "cached" and i.get("width") == "64":
+                    icon = f"{origin}/64x64/{i.text}"
+                elif i.get("type") == "stock":
+                    stock = i.text or ""
+            shot = ""
+            for s in c.iter("screenshot"):
+                img = next((im.text for im in s.findall("image") if im.get("type") == "source"), None) \
+                    or next((im.text for im in s.findall("image")), None)
+                if img:
+                    shot = img.strip()
+                    if s.get("type") == "default":
+                        break
+            homepage = next((u.text for u in c.findall("url") if u.get("type") == "homepage"), "")
+            apps[pkg] = {"title": plain("name"), "summary": plain("summary"), "about": "\n\n".join(paras[:4]),
+                         "icon": icon, "stock": stock, "categories": [x.text for x in c.iter("category")],
+                         "homepage": homepage or "", "shot": shot,
+                         "developer": c.findtext("developer_name") or c.findtext("developer/name") or "",
+                         "desktop": (c.findtext("launchable") or "").removesuffix(".desktop")}
+    os.makedirs(CACHE, exist_ok=True)
+    json.dump({"stamp": stamp, "apps": apps}, open(cached, "w"))
+    return apps
+
+
+def icon_file(rel, convert=True):
+    """An AppStream icon as a PNG Qt can show (the catalog's are JPEG XL). Without convert, only
+    one converted already."""
+    src = os.path.join(SWCAT, "icons", rel)
+    if not os.path.exists(src):
+        return ""
+    if not src.endswith(".jxl"):
+        return src
+    out = os.path.join(ICONS, os.path.basename(src)[:-4] + ".png")
+    if not os.path.exists(out) and not convert:
+        return ""
+    if not os.path.exists(out):
+        os.makedirs(ICONS, exist_ok=True)
+        try:
+            subprocess.run(["djxl", src, out], capture_output=True, timeout=10)
+        except Exception:
+            return ""
+    return out if os.path.exists(out) else ""
+
+
+# ---------- this computer ----------
+def local():
+    """Installed packages: { name: { version, desc, size, explicit } }, and which desktop entry each
+    package installs (its icon too). Read from pacman's database directly: it's quick."""
+    pkgs, apps = {}, {}
+    for d in glob.glob("/var/lib/pacman/local/*/"):
+        try:
+            blocks = open(d + "desc").read().split("\n\n")
+            f = {b.split("\n", 1)[0].strip("%"): b.split("\n", 1)[1].strip() for b in blocks if "\n" in b}
+            name = f["NAME"]
+            pkgs[name] = {"version": f.get("VERSION", ""), "desc": f.get("DESC", ""),
+                          "size": int(f.get("SIZE", 0) or 0), "explicit": f.get("REASON", "0") != "1",
+                          "date": int(f.get("INSTALLDATE", 0) or 0)}
+            for line in open(d + "files"):
+                if line.startswith("usr/share/applications/") and line.endswith(".desktop\n"):
+                    apps.setdefault(name, []).append("/" + line.strip())
+        except (OSError, KeyError, ValueError, IndexError):
+            pass
+    entries = {}
+    for name, files in apps.items():
+        for path in files:
+            icon, hidden = "", False
+            try:
+                for line in open(path, errors="replace"):
+                    if line.startswith("[") and line.strip() != "[Desktop Entry]":
+                        break
+                    if line.startswith("Icon="):
+                        icon = line[5:].strip()
+                    elif line.strip() in ("NoDisplay=true", "Hidden=true"):
+                        hidden = True
+            except OSError:
+                continue
+            if not hidden:
+                entries[name] = {"app": os.path.basename(path)[:-8], "icon": icon}
+                break
+    return pkgs, entries
+
+
+def foreign():
+    return set(run(["pacman", "-Qmq"]).split())
+
+
+def parse_info(text):
+    """pacman -Si / -Qi output: one dict per package."""
+    out = []
+    for block in text.strip().split("\n\n"):
+        d, key = {}, None
+        for line in block.split("\n"):
+            m = re.match(r"^([A-Za-z][A-Za-z ]+?)\s*: (.*)$", line)
+            if m:
+                key = m.group(1)
+                d[key] = m.group(2).strip()
+            elif key and line.startswith(" "):
+                d[key] += "\n" + line.strip()
+        if d.get("Name"):
+            out.append(d)
+    return out
+
+
+def size_bytes(s):
+    m = re.match(r"([\d.]+)\s*(B|KiB|MiB|GiB)", s or "")
+    if not m:
+        return 0
+    return int(float(m.group(1)) * {"B": 1, "KiB": 1 << 10, "MiB": 1 << 20, "GiB": 1 << 30}[m.group(2)])
+
+
+def aur_get(path, params):
+    url = AUR + path + ("?" + urllib.parse.urlencode(params, doseq=True) if params else "")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "islet-software"}), timeout=8) as r:
+            return json.load(r)
+    except Exception:
+        return {"results": [], "error": "offline"}
+
+
+# ---------- one package, dressed for the app ----------
+class Ctx:
+    def __init__(self):
+        self.pkgs, self.entries = local()
+        self.stream = appstream()
+
+
+def dress(ctx, name, version="", desc="", repo="", extra=None, convert=True):
+    a = ctx.stream.get(name, {})
+    have = ctx.pkgs.get(name)
+    entry = ctx.entries.get(name)
+    icon = ""
+    if entry and entry["icon"]:
+        icon = entry["icon"]
+    elif a.get("icon"):
+        icon = icon_file(a["icon"], convert)
+    if not icon:
+        icon = a.get("stock", "")
+    p = {"name": name, "title": a.get("title") or "", "desc": a.get("summary") or desc, "version": version,
+         "repo": repo, "installed": have["version"] if have else "", "app": entry["app"] if entry else "",
+         "icon": icon, "isApp": bool(a or entry)}
+    p.update(extra or {})
+    return p
+
+
+def all_packages():
+    ctx = Ctx()
+    out = []
+    lines = run(["pacman", "-Ss"]).split("\n")
+    for i, line in enumerate(lines):
+        m = re.match(r"^(\S+)/(\S+) (\S+)", line)
+        if m:
+            repo, name, version = m.groups()
+            desc = lines[i + 1].strip() if i + 1 < len(lines) else ""
+            out.append(dress(ctx, name, version, desc, repo, convert=False))
+    out.sort(key=lambda p: (not p["isApp"], (p["title"] or p["name"]).lower()))
+    print(json.dumps({"packages": out, "appstream": bool(ctx.stream)}))
+
+
+def aur(words):
+    words = [w.lower() for w in words if w.strip()]
+    if not words:
+        print(json.dumps({"results": []}))
+        return
+    ctx = Ctx()
+    r = aur_get("/search/" + urllib.parse.quote(max(words, key=len)), {"by": "name-desc"})
+    found = [x for x in r.get("results", [])
+             if all(w in (x["Name"] + " " + (x.get("Description") or "")).lower() for w in words)]
+    found.sort(key=lambda x: -(x.get("Popularity") or 0))
+    out = [dress(ctx, x["Name"], x.get("Version", ""), x.get("Description") or "", "aur",
+                 {"votes": x.get("NumVotes", 0), "popularity": round(x.get("Popularity") or 0, 2),
+                  "outOfDate": bool(x.get("OutOfDate"))}) for x in found[:80]]
+    print(json.dumps({"results": out, "offline": r.get("error") == "offline"}))
+
+
+def icons():
+    n = 0
+    for a in appstream().values():
+        if a.get("icon") and not icon_file(a["icon"], False):
+            n += bool(icon_file(a["icon"]))
+    print(json.dumps({"converted": n}))
+
+
+def installed():
+    ctx = Ctx()
+    aur = foreign()
+    out = [dress(ctx, n, p["version"], p["desc"], "aur" if n in aur else "", {"size": p["size"], "date": p["date"]})
+           for n, p in ctx.pkgs.items() if p["explicit"]]
+    out.sort(key=lambda p: (not p["isApp"], (p["title"] or p["name"]).lower()))
+    print(json.dumps({"installed": out}))
+
+
+def updates():
+    ctx = Ctx()
+    out = []
+    for line in run(["checkupdates"], 120).split("\n"):
+        m = re.match(r"^(\S+) (\S+) -> (\S+)", line)
+        if m:
+            out.append(dress(ctx, m.group(1), m.group(3), ctx.pkgs.get(m.group(1), {}).get("desc", ""), "", {"from": m.group(2)}))
+    if run(["sh", "-c", "command -v yay"]).strip():
+        for line in run(["yay", "-Qua"], 120).split("\n"):
+            m = re.match(r"^(\S+) (\S+) -> (\S+)", line)
+            if m:
+                out.append(dress(ctx, m.group(1), m.group(3), ctx.pkgs.get(m.group(1), {}).get("desc", ""), "aur", {"from": m.group(2)}))
+    print(json.dumps({"updates": out}))
+
+
+def info(name):
+    ctx = Ctx()
+    a = ctx.stream.get(name, {})
+    repo_info = parse_info(run(["pacman", "-Si", "--", name]))
+    d = repo_info[0] if repo_info else None
+    extra = {}
+    if d:
+        repo = d.get("Repository", "")
+        extra = {"url": d.get("URL", ""), "licenses": d.get("Licenses", ""), "depends": [x for x in d.get("Depends On", "").split() if x != "None"],
+                 "download": size_bytes(d.get("Download Size")), "size": size_bytes(d.get("Installed Size")),
+                 "packager": re.sub(r"\s*<.*>", "", d.get("Packager", "")), "built": d.get("Build Date", "")}
+        version, desc = d.get("Version", ""), d.get("Description", "")
+    else:
+        r = aur_get("/info", {"arg[]": name}).get("results", [])
+        if not r:
+            q = parse_info(run(["pacman", "-Qi", "--", name]))
+            if not q:
+                print(json.dumps({"error": "No package called " + name}))
+                return
+            q = q[0]
+            repo, version, desc = "aur", q.get("Version", ""), q.get("Description", "")
+            extra = {"url": q.get("URL", ""), "licenses": q.get("Licenses", ""), "depends": [x for x in q.get("Depends On", "").split() if x != "None"],
+                     "size": size_bytes(q.get("Installed Size")), "notInAur": True}
+        else:
+            r = r[0]
+            repo, version, desc = "aur", r.get("Version", ""), r.get("Description") or ""
+            extra = {"url": r.get("URL") or "", "licenses": " ".join(r.get("License") or []),
+                     "depends": [re.split(r"[<>=]", x)[0] for x in (r.get("Depends") or [])],
+                     "votes": r.get("NumVotes", 0), "popularity": round(r.get("Popularity") or 0, 2),
+                     "maintainer": r.get("Maintainer") or "", "outOfDate": bool(r.get("OutOfDate")),
+                     "modified": r.get("LastModified", 0)}
+    have = ctx.pkgs.get(name)
+    if have:
+        extra["size"] = extra.get("size") or have["size"]
+    extra.update({"about": a.get("about", ""), "homepage": a.get("homepage") or extra.get("url", ""),
+                  "shot": a.get("shot", ""), "developer": a.get("developer", ""), "categories": a.get("categories", [])})
+    print(json.dumps(dress(ctx, name, version, desc, repo, extra)))
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        sys.exit(__doc__.strip())
+    cmd = a[0]
+    if cmd == "all":
+        all_packages()
+    elif cmd == "aur":
+        aur(" ".join(a[1:]).split())
+    elif cmd == "icons":
+        icons()
+    elif cmd == "installed":
+        installed()
+    elif cmd == "updates":
+        updates()
+    elif cmd == "info" and len(a) == 2:
+        info(a[1])
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

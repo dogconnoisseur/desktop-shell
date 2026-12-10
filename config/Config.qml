@@ -46,6 +46,7 @@ Singleton {
     }
     // Apps left out of the launcher (desktop entry ids; Settings, the Apps page)
     property alias hiddenApps: island.hiddenApps
+    property alias storeHideInstalled: island.storeHideInstalled   // Software: Packages leaves out what you have
 
     // ---- set in Settings: display and power (services/Power.qml applies them) ----
     property alias scale: system.scale                  // the screen's scale; 0 for Hyprland's own pick
@@ -116,6 +117,7 @@ Singleton {
             property int osdTimeout: 1500
             property int lowBattery: 15
             property list<string> hiddenApps: []
+            property bool storeHideInstalled: false
             property bool clock24: false
         }
     }

@@ -136,11 +136,12 @@ LazyLoader {
                             x: win.compact ? (parent.width - width) / 2 : 22
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 9
-                            Icon {
+                            // The app's icon from the icon theme, as the launcher shows it
+                            Image {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: Theme.icons.cog
-                                size: Theme.iconXLarge
-                                color: Theme.accentLight
+                                width: 24; height: 24
+                                source: Quickshell.iconPath("preferences-system", true)
+                                sourceSize: Qt.size(48, 48)
                             }
                             UiLabel {
                                 visible: !win.compact

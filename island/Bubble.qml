@@ -24,7 +24,7 @@ Rectangle {
     readonly property real restGap: 6
 
     readonly property real size: Theme.restHeight
-    readonly property Item content: ({ media: media, timer: timer, recording: rec, claude: claude, code: code, download: download })[kind] ?? null
+    readonly property Item content: ({ media: media, timer: timer, recording: rec, claude: claude, code: code, download: download, store: store })[kind] ?? null
     // A short pill even when it holds only an icon, never a circle
     width: Math.max(size * 1.8, (content ? content.implicitWidth : 0) + 28)
     height: size
@@ -90,11 +90,12 @@ Rectangle {
 
     // Clickable when it can swap (not while Claude holds the pill), for Neovim's problems,
     // which opens the dashboard with their list, or for a download, which opens the folder
-    readonly property bool clickable: IslandState.canSwap || kind === "code" || kind === "download"
+    readonly property bool clickable: IslandState.canSwap || kind === "code" || kind === "download" || kind === "store"
     HoverHandler { id: hover; cursorShape: b.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor }
     TapHandler {
         onTapped: b.kind === "code" ? IslandState.pinned = true
                 : b.kind === "download" ? Downloads.openFolder()
+                : b.kind === "store" ? Store.show()
                 : IslandState.swapActivities()
     }
     // Slightly lighter under the pointer, so it reads as something to click
@@ -259,6 +260,34 @@ Rectangle {
                     : Downloads.size(Downloads.current.size) + (Downloads.active.length > 1 ? "  ×" + Downloads.active.length : "")
                 font.weight: Font.DemiBold
                 font.features: { "tnum": 1 }
+            }
+        }
+
+        // ---- the Software app installing or removing: a package going in, and its name ----
+        Row {
+            id: store
+            readonly property bool on: b.kind === "store"
+            anchors.centerIn: parent
+            spacing: 6
+            opacity: on ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Theme.g(Store.job?.action === "remove" ? 0xF03D5 : 0xF03D4)   // a box, arrow in or out
+                size: Theme.iconSmall
+                SequentialAnimation on opacity {
+                    running: store.on && b.shown
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.4; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+                    NumberAnimation { to: 1; duration: Theme.motionPulse; easing.type: Theme.easeLoop }
+                }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: store.on && Store.job ? Store.job.title : ""
+                font.weight: Font.DemiBold
+                width: Math.min(implicitWidth, 120)
+                elide: Text.ElideRight
             }
         }
 

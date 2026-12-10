@@ -12,6 +12,7 @@ import qs.gadgets
 import qs.cheatsheet
 import qs.overview
 import qs.settings
+import qs.store
 import qs.config
 
 ShellRoot {
@@ -36,6 +37,9 @@ ShellRoot {
 
     // Settings: theme and wallpaper (SUPER+comma, or "settings" in the launcher).
     SettingsWindow {}
+
+    // Software: find, install and remove apps from the repos and the AUR (SUPER+A).
+    StoreWindow {}
 
     // The lock screen (SUPER+L, the launcher's Lock, idle and sleep through hypridle): the
     // compositor's session lock, with LockContent on every screen. Lock.locked survives reloads.

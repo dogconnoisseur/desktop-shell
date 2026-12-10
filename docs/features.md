@@ -71,6 +71,19 @@ Settings files without a path above are in `~/.local/share/islet/`.
 
 Themes are `themes/*.json`. `themes/templates/` holds each app's colour config, which `scripts/theme` fills in and writes out, so edit the template, not the generated file. Running Neovim instances recolour straight away, and Yazi recolours on its next start. Originals from before the first switch are in `~/.local/share/islet/theme-backup/`.
 
+## Software (`SUPER+A`)
+
+An app store for pacman and the AUR. Also "Software" in the launcher, or `call store open` (`call store search <words>` opens it with a search). The icon is your icon theme's `system-software-install`.
+
+- **Packages:** every package in the repos in one scrolling list, with the search under it, as in fzf: type to narrow the list (it shows how many match, `8/15618`), arrows or `Ctrl+j/k` move while you type, Enter opens the picked one. As you type, the AUR's matches join the list. "Hide installed" above the list (or `Ctrl+H`) leaves out what you have; it's remembered. **Installed** and **Updates** filter the same way; Updates also has "Update everything" (yay or pacman in a terminal).
+- **Ranking:** an exact name first, then names starting with what you typed, names containing it, the rest; the repos' apps before their other packages, the AUR after.
+- **The page list** on the left: `h` from the list goes into it, `j/k` pick a page, `l`, Enter or Esc go back. Or Tab, or `1`–`3`.
+- **Details** (Enter or a click): version, sizes, licence, who packages it, what it needs (click one to see it), and for the AUR, votes and maintainer.
+- **Installing from the repos** runs `pkexec pacman`: the island asks for your password, and the bubble beside it shows the install while it runs, so you can close the window. When it's done (or fails) the island says so.
+- **The AUR** installs with yay in a terminal, where you can read the build script first.
+- Keys: `j/k` move, Enter details, `h` back (from the list: the page list), `i` install, `x` twice remove, `o` open, `w` website, `/` search, Tab or `1`–`3` pages, `u` update everything.
+- **App names, icons and screenshots** come from Arch's app catalog: install `archlinux-appstream-data` (there's a button for it in the window). Its icons are JPEG XL, converted with `djxl` into `~/.cache/islet/store-icons`.
+
 ## Lock screen (`SUPER+L`)
 
 Also opens from "Lock" in the launcher, `call lock lock`, and hypridle (after idle time and before sleep). It shows your blurred wallpaper, the time, your picture and name, battery and Wi-Fi. The password is checked by PAM (`/etc/pam.d/hyprlock`): Enter unlocks, Esc clears.
