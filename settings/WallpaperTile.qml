@@ -37,13 +37,13 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
         }
     }
-    // Ring on top of the picture
+    // Ring on top of the picture, only on the picked one (fading from its own colour, see-through)
     Rectangle {
         anchors.fill: parent
         radius: Theme.radiusLarge
         color: "transparent"
         border.width: Theme.focusWidth
-        border.color: tile.picked ? Theme.focusRing : Theme.hairline
+        border.color: tile.picked ? Theme.focusRing : Qt.rgba(Theme.focusRing.r, Theme.focusRing.g, Theme.focusRing.b, 0)
         Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
     }
     Rectangle {

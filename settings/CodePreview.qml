@@ -46,25 +46,26 @@ Rectangle {
         }).join("")
     }
 
-    implicitHeight: tabs.height + lines.height + status.height + 12
-    radius: Theme.radiusLarge
-    color: c("bg", "#26232e")
-    border.width: Theme.focusWidth
-    border.color: picked ? Theme.focusRing : Theme.hairline
-    Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
+    implicitHeight: tabs.height + lines.height + status.height + 12 + 2 * Theme.focusWidth
+    color: "transparent"
     HoverHandler { onHoveredChanged: if (hovered) box.hovered() }
     clip: true
-    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+    // The editor, with the tab line and status line in a darker shade (their contents below)
+    CardFill {
+        color: box.c("bg", "#26232e")
+        barColor: box.c("bgDarkest", "#201d27")
+        topBar: tabs.y + tabs.height
+        bottomBar: status.height + Theme.focusWidth
+        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        Behavior on barColor { ColorAnimation { duration: Theme.motionFast } }
+    }
 
     // Tab line: one open buffer
-    Rectangle {
+    Item {
         id: tabs
-        // Inside the ring, its corners following the ring's inner edge
         x: Theme.focusWidth; y: Theme.focusWidth
         width: parent.width - 2 * Theme.focusWidth; height: 24
-        topLeftRadius: Theme.radiusLarge - Theme.focusWidth; topRightRadius: Theme.radiusLarge - Theme.focusWidth
-        color: box.c("bgDarkest", "#201d27")
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Rectangle {
             x: 12; height: parent.height
             width: tabName.implicitWidth + 20
@@ -126,13 +127,10 @@ Rectangle {
     }
 
     // Status line: the mode in the accent, the file type and place on the right
-    Rectangle {
+    Item {
         id: status
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.focusWidth }
         height: 24
-        bottomLeftRadius: Theme.radiusLarge - Theme.focusWidth; bottomRightRadius: Theme.radiusLarge - Theme.focusWidth
-        color: box.c("bgDarkest", "#201d27")
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Rectangle {
             x: 8; anchors.verticalCenter: parent.verticalCenter
             width: mode.implicitWidth + 16; height: 16; radius: 8
@@ -155,4 +153,6 @@ Rectangle {
             color: box.c("grey6", "#8e8a9c")
         }
     }
+
+    CardRing { on: box.picked }
 }

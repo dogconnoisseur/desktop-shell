@@ -25,25 +25,24 @@ Item {
     // The palette, shown as tags in the title bar
     readonly property var swatches: [c("accent", "#8b6cf6"), c("accentLight", "#b49dff"), c("accentPalest", "#ded5ff"), c("grey4", "#6e6880")]
 
-    Rectangle {
+    Item {
         id: preview
         width: parent.width
         height: 80
-        radius: Theme.radiusLarge
-        color: card.c("bg", "#26232e")
-        border.width: Theme.focusWidth
-        border.color: card.picked ? Theme.focusRing : Theme.hairline
-        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
         scale: mouse.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: Theme.motionQuick } }
 
-        // Title bar, a darker shade like the terminal's tab bar, with the palette as tags
-        Rectangle {
-            // Inside the ring, its corners following the ring's inner edge
+        // The terminal, with a title bar in a darker shade like its tab bar
+        CardFill {
+            color: card.c("bg", "#26232e")
+            barColor: card.c("bgDarkest", "#201d27")
+            topBar: 18
+        }
+
+        // The palette as tags in the title bar (below the ring)
+        Item {
             x: Theme.focusWidth; y: Theme.focusWidth
-            width: parent.width - 2 * Theme.focusWidth; height: 16
-            topLeftRadius: Theme.radiusLarge - Theme.focusWidth; topRightRadius: Theme.radiusLarge - Theme.focusWidth
-            color: card.c("bgDarkest", "#201d27")
+            width: parent.width - 2 * Theme.focusWidth; height: 18 - Theme.focusWidth
             Row {
                 x: 8; anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
@@ -84,6 +83,8 @@ Item {
                 opacity: card.busy ? 0.5 : 1
             }
         }
+
+        CardRing { on: card.picked }
     }
 
     UiLabel {
