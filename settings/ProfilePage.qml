@@ -17,6 +17,8 @@ Flickable {
     Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
     property bool compact: false
+    // Geist is tight at heading size: a little air between the name's letters (and as you edit it)
+    readonly property real nameSpacing: 1.2
     // Gives the keyboard back to the window when editing stops
     signal doneEditing()
 
@@ -82,6 +84,7 @@ Flickable {
                         text: Settings.shownName
                         font.pixelSize: Theme.fontHeading
                         font.weight: Font.Bold
+                        font.letterSpacing: page.nameSpacing
                     }
                     TextInput {
                         id: nameInput
@@ -90,6 +93,7 @@ Flickable {
                         font.family: Theme.uiFont
                         font.pixelSize: Theme.fontHeading + Theme.uiFontBump
                         font.weight: Font.Bold
+                        font.letterSpacing: page.nameSpacing
                         color: Theme.fg
                         selectionColor: Theme.textSelection
                         selectedTextColor: Theme.fg
