@@ -59,9 +59,10 @@ Rectangle {
     // Tab line: one open buffer
     Rectangle {
         id: tabs
-        x: 1; y: 1
-        width: parent.width - 2; height: 24
-        topLeftRadius: 11; topRightRadius: 11
+        // Inside the ring, its corners following the ring's inner edge
+        x: Theme.focusWidth; y: Theme.focusWidth
+        width: parent.width - 2 * Theme.focusWidth; height: 24
+        topLeftRadius: Theme.radiusLarge - Theme.focusWidth; topRightRadius: Theme.radiusLarge - Theme.focusWidth
         color: box.c("bgDarkest", "#201d27")
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Rectangle {
@@ -91,8 +92,8 @@ Rectangle {
     // Gutter and code
     Column {
         id: lines
-        x: 1; y: tabs.y + tabs.height + 6
-        width: parent.width - 2
+        x: Theme.focusWidth; y: tabs.y + tabs.height + 6
+        width: parent.width - 2 * Theme.focusWidth
         Repeater {
             model: box.code
             Rectangle {
@@ -127,9 +128,9 @@ Rectangle {
     // Status line: the mode in the accent, the file type and place on the right
     Rectangle {
         id: status
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.focusWidth }
         height: 24
-        bottomLeftRadius: 11; bottomRightRadius: 11
+        bottomLeftRadius: Theme.radiusLarge - Theme.focusWidth; bottomRightRadius: Theme.radiusLarge - Theme.focusWidth
         color: box.c("bgDarkest", "#201d27")
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Rectangle {

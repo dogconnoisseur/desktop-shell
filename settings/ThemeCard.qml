@@ -39,9 +39,10 @@ Item {
 
         // Title bar, a darker shade like the terminal's tab bar, with the palette as tags
         Rectangle {
-            x: 2; y: 2
-            width: parent.width - 4; height: 16
-            topLeftRadius: 10; topRightRadius: 10
+            // Inside the ring, its corners following the ring's inner edge
+            x: Theme.focusWidth; y: Theme.focusWidth
+            width: parent.width - 2 * Theme.focusWidth; height: 16
+            topLeftRadius: Theme.radiusLarge - Theme.focusWidth; topRightRadius: Theme.radiusLarge - Theme.focusWidth
             color: card.c("bgDarkest", "#201d27")
             Row {
                 x: 8; anchors.verticalCenter: parent.verticalCenter
