@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Ask the desktop portal for a folder and print its path (nothing if cancelled).
+
+  pick-folder [start folder] [dialog title]
+
+The dialog is whichever FileChooser portal is set up: Nautilus with xdg-desktop-portal-gnome
+(FileChooser=gnome in ~/.config/xdg-desktop-portal/hyprland-portals.conf), else GTK's.
+The portal answers with a signal, and drops the request if the asker leaves, so this stays
+connected until then: dbus-python on a GLib main loop, run through ctypes (no python-gobject).
+"""
+import ctypes, os, sys, urllib.parse
+import dbus
+from dbus.mainloop.glib import DBusGMainLoop
+
+start = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~")
+title = sys.argv[2] if len(sys.argv) > 2 else "Choose a folder"
+
+glib = ctypes.CDLL("libglib-2.0.so.0")
+glib.g_main_loop_new.restype = ctypes.c_void_p
+glib.g_main_loop_new.argtypes = [ctypes.c_void_p, ctypes.c_int]
+glib.g_main_loop_run.argtypes = [ctypes.c_void_p]
+glib.g_main_loop_quit.argtypes = [ctypes.c_void_p]
+loop = glib.g_main_loop_new(None, 0)
+
+bus = dbus.SessionBus(mainloop=DBusGMainLoop())
+token = "islet%d" % os.getpid()
+sender = bus.get_unique_name()[1:].replace(".", "_")
+handle = "/org/freedesktop/portal/desktop/request/%s/%s" % (sender, token)
+result = []
+
+
+def answered(code, results):
+    if code == 0:
+        for uri in results.get("uris", []):
+            if uri.startswith("file://"):
+                result.append(urllib.parse.unquote(uri[7:]).rstrip("/") or "/")
+                break
+    glib.g_main_loop_quit(loop)
+
+
+# Listen before asking, so the answer can't come first
+bus.add_signal_receiver(answered, "Response", "org.freedesktop.portal.Request",
+                        "org.freedesktop.portal.Desktop", handle)
+portal = bus.get_object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
+dbus.Interface(portal, "org.freedesktop.portal.FileChooser").OpenFile("", title, {
+    "handle_token": token,
+    "directory": True,
+    "modal": True,
+    "current_folder": dbus.ByteArray(os.fsencode(start) + b"\0"),
+})
+glib.g_main_loop_run(loop)
+if result:
+    print(result[0])

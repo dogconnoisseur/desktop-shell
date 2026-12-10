@@ -78,66 +78,19 @@ Singleton {
     }
     Process { id: dirSaver; onExited: root.listPictures() }
 
-    // ---- the wallpaper folder picker (c on the wallpapers, or Change folder…) ----
-    // Folders as Yazi or ranger show them: j/k pick, l or Enter go in, h up, Space uses the
-    // folder you're in, Esc cancels. Each folder says how many pictures it has.
-    property bool picking: false
-    property string pickDir: ""
-    property var pickDirs: []         // [{ name, path, pictures, up }]: ".." first, then the folders in it
-    property int pickHere: 0          // pictures in pickDir itself
-    property int pickIndex: 0
-    property string pickSelect: ""    // once listed, pick this folder (the one you came up from)
-    readonly property string pickDirShown: pickDir.replace(home, "~")
-    function chooseWallpaperDir() { picking = true; pickGo(wallpaperDir) }
-    function pickGo(dir, select) {
-        pickDir = dir
-        pickSelect = select ?? ""
-        pickIndex = 0
-        pickLister.command = ["sh", "-c", 'cd "$1" || exit; for d in */; do [ -d "$d" ] || continue; '
-            + 'printf "%s\t%s\n" "${d%/}" "$(find "$d" -maxdepth 1 -type f -iregex ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)" | wc -l)"; done; '
-            + 'printf ".\t%s\n" "$(find . -maxdepth 1 -type f -iregex ".*\\.\\(png\\|jpe?g\\|webp\\|bmp\\)" | wc -l)"', "sh", dir]
-        pickLister.running = true
+    // ---- the wallpaper folder (c on the wallpapers, or Change folder…) ----
+    // The desktop's folder dialog (Nautilus with xdg-desktop-portal-gnome), from scripts/pick-folder
+    function chooseWallpaperDir() {
+        if (folderPicker.running) return
+        folderPicker.command = [Quickshell.shellDir + "/scripts/pick-folder", wallpaperDir, "Wallpaper folder"]
+        folderPicker.running = true
     }
-    function pickUp() {
-        if (pickDir === "/") return
-        pickGo(pickDir.replace(/\/[^/]+\/?$/, "") || "/", pickDir)
-    }
-    function pickMove(dy) { pickIndex = Math.max(0, Math.min(pickDirs.length - 1, pickIndex + dy)) }
-    function pickEnter(i) {
-        const d = pickDirs[i ?? pickIndex]
-        if (!d) return
-        if (d.up) pickUp()
-        else pickGo(d.path)
-    }
-    function pickUse() {
-        setWallpaperDir(pickDir === pictures + "/Wallpapers" ? "" : pickDir)   // the default folder: kept as the default
-        picking = false
-    }
-    function pickClose() { picking = false }
-    // Just after it closes, the page can shift (or the picker vanish) under a still pointer: that's
-    // not you pointing at something, so the cards don't take it as a hover for a moment
-    property bool hoverQuiet: false
-    onPickingChanged: if (!picking) { hoverQuiet = true; quietTimer.restart() }
-    Timer { id: quietTimer; interval: 500; onTriggered: root.hoverQuiet = false }
     Process {
-        id: pickLister
+        id: folderPicker
         stdout: StdioCollector {
             onStreamFinished: {
-                const dirs = []
-                let here = 0
-                for (const line of text.split("\n")) {
-                    const tab = line.lastIndexOf("\t")
-                    if (tab < 0) continue
-                    const name = line.slice(0, tab), n = parseInt(line.slice(tab + 1)) || 0
-                    if (name === ".") here = n
-                    else dirs.push({ name, path: (root.pickDir === "/" ? "" : root.pickDir) + "/" + name, pictures: n })
-                }
-                dirs.sort((a, b) => a.name.localeCompare(b.name))
-                root.pickHere = here
-                root.pickDirs = (root.pickDir === "/" ? [] : [{ name: "..", path: "", pictures: 0, up: true }]).concat(dirs)
-                // On the folder you came up from, else the first folder (not "..")
-                const from = root.pickDirs.findIndex(d => d.path === root.pickSelect)
-                root.pickIndex = from >= 0 ? from : Math.min(root.pickDirs.length - 1, root.pickDir === "/" ? 0 : 1)
+                const dir = text.trim()
+                if (dir) root.setWallpaperDir(dir === root.pictures + "/Wallpapers" ? "" : dir)   // the default folder: kept as the default
             }
         }
     }
@@ -1267,18 +1220,12 @@ Singleton {
         function setCode(id: string): void { root.refresh(); root.applyCode(id) }
         // Drive it as the keys do (scripts, testing): h, j, k, l, enter, c (the wallpaper folder)
         function key(name: string): void {
-            if (root.picking) {
-                const p = ({ j: () => root.pickMove(1), k: () => root.pickMove(-1), l: () => root.pickEnter(), enter: () => root.pickEnter(),
-                             h: () => root.pickUp(), space: () => root.pickUse(), esc: () => root.pickClose() })[name]
-                if (p) p()
-                return
-            }
             const d = ({ h: [-1, 0], j: [0, 1], k: [0, -1], l: [1, 0] })[name]
             if (d) root.move(d[0], d[1])
             else if (name === "enter") root.activate()
             else if (name === "c" && root.section === 3) root.chooseWallpaperDir()
         }
         // Where the keyboard is on the Appearance page, for scripts and testing
-        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, wallpaper: root.wallIndex, wallpapers: root.wallpapers.length, folder: root.wallpaperDir, picking: root.picking, pickDir: root.pickDir, pickIndex: root.pickIndex, pickDirs: root.pickDirs.map(d => d.name + ":" + d.pictures) }) }
+        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, wallpaper: root.wallIndex, wallpapers: root.wallpapers.length, folder: root.wallpaperDir }) }
     }
 }

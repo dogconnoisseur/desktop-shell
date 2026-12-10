@@ -58,6 +58,20 @@ end)
 if not okStore then
 	print("islet: software window rule failed: " .. tostring(errStore))
 end
+-- Settings' wallpaper folder dialog (scripts/pick-folder, from the portal): floating, over
+-- Settings, and big enough to see the folders.
+local okPick, errPick = pcall(function()
+	hl.window_rule({
+		name = "islet-pick-folder",
+		match = { class = "^xdg-desktop-portal-(gtk|gnome)$", title = "^Wallpaper folder$" },
+		float = true,
+		size = "monitor_w*0.7 monitor_h*0.8",
+		center = true,
+	})
+end)
+if not okPick then
+	print("islet: folder dialog window rule failed: " .. tostring(errPick))
+end
 
 -- Screenshots (handled by the shell: saved to ~/Pictures/Screenshots and copied).
 local shot = "qs ipc -p " .. shellDir .. " call screenshot "

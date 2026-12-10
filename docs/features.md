@@ -52,7 +52,7 @@ Also in the launcher's apps and other launchers (`~/.local/share/applications/is
 | Page | What it does |
 |---|---|
 | Profile | Your display name (`profile.json`) and picture from `~/Pictures`, cropped to `~/.face` |
-| Appearance | Colour theme for the shell and apps, Neovim code colours (Match accent, Islet, AstroDark, Catppuccin Mocha, Tokyo Night, Gruvbox, Kanagawa Dragon), wallpaper from `~/Pictures/Wallpapers` |
+| Appearance | Colour theme for the shell and apps, Neovim code colours (Match accent, Islet, AstroDark, Catppuccin Mocha, Tokyo Night, Gruvbox, Kanagawa Dragon), wallpaper from `~/Pictures/Wallpapers`, or another folder ("Change folder…" or `c` opens the desktop's folder dialog: Nautilus with `xdg-desktop-portal-gnome`) |
 | Island | Position, rest as a dot, hover delay, hot corner, which pop-ups show and for how long (`island.json`) |
 | Wi-Fi & Bluetooth | Turn them on or off, connect to networks and devices, forget them, enter passwords |
 | Keyboard & Touchpad | Layouts, Caps Lock, key repeat, tap to click, natural scrolling, palm rejection, pointer speed, TrackPoint (`scripts/input` writes `~/.config/hypr/islet-input.lua`) |
