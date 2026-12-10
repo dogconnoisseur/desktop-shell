@@ -431,6 +431,9 @@ Singleton {
             const t = Hyprland.toplevels.values.find(w => ("0x" + String(w.address).replace(/^0x/, "")) === addr)
             if (!t || t === Hyprland.activeToplevel) return
             const appId = t.wayland?.appId || t.lastIpcObject?.class || ""
+            // The shell's own windows (Settings, Software) ask for focus as they open: not news.
+            // Their app id isn't known yet then, so the title tells them apart.
+            if (appId === "org.quickshell" || (!appId && ["Settings", "Software"].includes(t.title))) return
             const entry = WindowApp.find(appId, t.title ?? "")
             root.pushStatus({ key: "urgent:" + addr, address: addr, color: Theme.fg,
                               icon: Theme.icons.bell,
