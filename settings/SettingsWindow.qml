@@ -687,16 +687,23 @@ LazyLoader {
                                 wrapMode: Text.Wrap
                                 Layout.bottomMargin: 8
                             }
-                            Flow {
+                            // Just their names: the code preview below shows them
+                            Grid {
+                                id: codeGrid
                                 Layout.fillWidth: true
-                                spacing: 14
+                                spacing: 8
+                                // Chips at least 200px wide, for j/k between rows
+                                columns: Math.max(1, Math.floor((width + spacing) / (200 + spacing)))
+                                onColumnsChanged: Settings.codeColumns = columns
+                                Component.onCompleted: Settings.codeColumns = columns
+                                readonly property real cellW: Math.floor((width - spacing * (columns - 1)) / columns)
                                 Repeater {
                                     id: codeRepeater
                                     model: Settings.codes
-                                    ThemeCard {
+                                    CodeChip {
                                         required property var modelData
                                         required property int index
-                                        code: true
+                                        width: codeGrid.cellW
                                         colors: Settings.combined(Settings.themeNow, modelData)
                                         name: modelData.name
                                         current: modelData.id === Settings.code

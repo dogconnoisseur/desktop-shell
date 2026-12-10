@@ -349,7 +349,8 @@ Singleton {
         wallIndex = Math.max(0, wallpapers.indexOf(wallpaper))
         avatarIndex = Math.max(0, avatarChoices.indexOf(hasAvatar ? avatarSource : ""))
     }
-    property int themeColumns: 3      // both set by the window from its width
+    property int themeColumns: 3      // all three set by the window from its width
+    property int codeColumns: 3
     property int wallColumns: 3
     // In the page list on the left: h from a page's left edge gets there, j/k switch pages,
     // l or Enter go back into the page
@@ -379,7 +380,7 @@ Singleton {
             else if (dy < 0 && row > 0) themeIndex -= cols
             else if (dy) pageEdge(dy)
         } else if (section === 1) {
-            const cols = Math.max(1, themeColumns)   // the same cards, in a row as wide
+            const cols = Math.max(1, codeColumns)
             const row = Math.floor(codeIndex / cols), lastRow = Math.floor((codes.length - 1) / cols)
             if (dx < 0 && codeIndex % cols === 0) inList = true
             else if (dx) codeIndex = Math.max(0, Math.min(codes.length - 1, codeIndex + dx))

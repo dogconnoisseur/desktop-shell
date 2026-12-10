@@ -4,8 +4,7 @@ import qs.services
 import qs.components
 
 // A theme in Settings: a tiny terminal drawn in the theme's own colours, its palette as tags in
-// the title bar, its name underneath. With `code`, code colours instead: the lines and tags in
-// those (over the theme in use).
+// the title bar, its name underneath.
 // A check marks the one in use; a ring marks the one picked with the keyboard or the pointer.
 Item {
     id: card
@@ -15,7 +14,6 @@ Item {
     property bool current: false
     property bool picked: false
     property bool busy: false
-    property bool code: false
     signal hovered()
     signal clicked()
 
@@ -25,9 +23,7 @@ Item {
     implicitHeight: 112
 
     // The palette, shown as tags in the title bar
-    readonly property var swatches: code
-        ? [c("codePurple", "#d79ef0"), c("codeBlue", "#73a0ff"), c("codeGreen", "#9cc5a1"), c("codeOrange", "#f0a45a")]
-        : [c("accent", "#8b6cf6"), c("accentLight", "#b49dff"), c("accentPalest", "#ded5ff"), c("grey4", "#6e6880")]
+    readonly property var swatches: [c("accent", "#8b6cf6"), c("accentLight", "#b49dff"), c("accentPalest", "#ded5ff"), c("grey4", "#6e6880")]
 
     Rectangle {
         id: preview
@@ -66,12 +62,12 @@ Item {
             spacing: 6
             Row {
                 spacing: 4
-                Rectangle { width: 22; height: 5; radius: 2.5; color: card.code ? card.c("codePurple", "#d79ef0") : card.c("accentLight", "#b49dff") }
-                Rectangle { width: 30; height: 5; radius: 2.5; color: card.code ? card.c("codeBlue", "#73a0ff") : card.c("grey4", "#6e6880") }
+                Rectangle { width: 22; height: 5; radius: 2.5; color: card.c("accentLight", "#b49dff") }
+                Rectangle { width: 30; height: 5; radius: 2.5; color: card.c("grey4", "#6e6880") }
             }
-            Rectangle { width: 64; height: 5; radius: 2.5; color: card.code ? card.c("codeGreen", "#9cc5a1") : card.c("text", "#c0bccc") }
-            Rectangle { width: 44; height: 5; radius: 2.5; color: card.code ? card.c("codeOrange", "#f0a45a") : card.c("accentPale", "#c6a8ff") }
-            Rectangle { width: 54; height: 5; radius: 2.5; color: card.code ? card.c("codeComment", "#7d7790") : card.c("grey5", "#7d7790") }
+            Rectangle { width: 64; height: 5; radius: 2.5; color: card.c("text", "#c0bccc") }
+            Rectangle { width: 44; height: 5; radius: 2.5; color: card.c("accentPale", "#c6a8ff") }
+            Rectangle { width: 54; height: 5; radius: 2.5; color: card.c("grey5", "#7d7790") }
         }
         // The accent itself
         Rectangle {
