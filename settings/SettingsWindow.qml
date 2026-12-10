@@ -61,6 +61,17 @@ LazyLoader {
                 const scrolling = Settings.pageId === "about" ? aboutPage : Settings.pageId === "shortcuts" ? shortcutsPage : null
                 const about = !!scrolling && !Settings.inList
                 if (Settings.editingName) return              // the name field has the keys
+                if (Settings.cropping) {                      // cropping a profile picture
+                    if (k === Qt.Key_H || k === Qt.Key_Left) Settings.cropMove(-1, 0)
+                    else if (k === Qt.Key_L || k === Qt.Key_Right) Settings.cropMove(1, 0)
+                    else if (k === Qt.Key_K || k === Qt.Key_Up) Settings.cropMove(0, -1)
+                    else if (k === Qt.Key_J || k === Qt.Key_Down) Settings.cropMove(0, 1)
+                    else if (k === Qt.Key_Plus || k === Qt.Key_Equal) Settings.cropZoom(0.9)
+                    else if (k === Qt.Key_Minus) Settings.cropZoom(1 / 0.9)
+                    else if (k === Qt.Key_Return || k === Qt.Key_Enter) Settings.cropUse()
+                    else if (k === Qt.Key_Escape) Settings.cropClose()
+                    e.accepted = true; return
+                }
                 if (k === Qt.Key_Slash || (k === Qt.Key_F && (e.modifiers & Qt.ControlModifier))) {
                     search.forceActiveFocus(); e.accepted = true; return
                 }
@@ -812,6 +823,9 @@ LazyLoader {
                     }
                 }
             }
+
+            // Cropping a profile picture, over the whole window (picking one on the Profile page)
+            AvatarCrop {}
         }
     }
 }

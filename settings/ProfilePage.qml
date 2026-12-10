@@ -7,7 +7,7 @@ import qs.components
 // Settings' Profile page: your picture and the name the shell shows, then a picture to pick
 // (from ~/Pictures, or none for your initials), then the account's details.
 //   Enter or i on the name   edit it (Enter saves, Esc cancels)
-//   h/j/k/l                  move            Enter   use the picture
+//   h/j/k/l                  move            Enter   crop and use the picture
 Flickable {
     id: page
     PageIn { target: page }   // fades in when shown
@@ -135,7 +135,7 @@ Flickable {
             Layout.topMargin: 26
         }
         UiLabel {
-            text: "Saved as ~/.face, which login screens use too. The first is just your initials"
+            text: "Pick one to place it in the circle. Saved as ~/.face, which login screens use too. The first is just your initials"
             color: Theme.fgDim
             font.pixelSize: Theme.fontLabel
             wrapMode: Text.Wrap
@@ -164,7 +164,9 @@ Flickable {
                     Avatar {
                         anchors.centerIn: parent
                         size: grid.cell - 8
-                        source: modelData && Settings.thumbsReady ? Settings.thumbUrl(modelData) : ""
+                        // The one in use as it's cropped (~/.face), the rest whole
+                        source: !modelData ? "" : parent.current ? Settings.avatarUrl
+                              : Settings.thumbsReady ? Settings.thumbUrl(modelData) : ""
                     }
                     // Ring: picked with the keyboard or the pointer
                     Rectangle {
@@ -191,7 +193,7 @@ Flickable {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.profileSection = 1; Settings.avatarIndex = index }
-                        onClicked: Settings.setAvatar(modelData)
+                        onClicked: Settings.chooseAvatar(modelData)   // a picture: crop it first
                     }
                 }
             }

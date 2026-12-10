@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Write ~/.face (or another file) from a picture: a square around the crop Settings' Profile
+# page picked, 512 px. Without ImageMagick, a plain copy.
+#   face <picture> <out> [x y size]
+# x and y: the square's centre, as fractions of the picture's width and height; size: its side,
+# as a fraction of the picture's shorter side. The default (0.5 0.5 1) is the middle.
+src=$1 out=$2 cx=${3:-0.5} cy=${4:-0.5} size=${5:-1}
+[ -f "$src" ] || exit 1
+if ! command -v magick >/dev/null; then
+    cp -f "$src" "$out"
+    exit
+fi
+# The picture's size as shown (EXIF-rotated), then the square in pixels, kept inside it
+dims=$(magick "$src[0]" -auto-orient -format "%w %h" info:) || exit 1
+geo=$(echo "$dims $cx $cy $size" | awk '{
+    w = $1; h = $2; m = (w < h ? w : h)
+    d = int(m * $5 + 0.5); if (d < 1) d = 1; if (d > m) d = m
+    x = int(w * $3 - d / 2 + 0.5); y = int(h * $4 - d / 2 + 0.5)
+    if (x < 0) x = 0; if (y < 0) y = 0
+    if (x + d > w) x = w - d; if (y + d > h) y = h - d
+    printf "%dx%d+%d+%d", d, d, x, y
+}')
+magick "$src[0]" -auto-orient -crop "$geo" +repage -resize 512x512 "png:$out.tmp" && mv -f "$out.tmp" "$out"

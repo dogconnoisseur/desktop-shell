@@ -359,7 +359,7 @@ Singleton {
         if (rowsPage(pageId)) { stepRow(rowsOf(pageId)[rowIndex(pageId)], 1); return }
         if (pageId === "profile") {
             if (profileSection === 0) editingName = true
-            else setAvatar(avatarChoices[avatarIndex] ?? "")
+            else chooseAvatar(avatarChoices[avatarIndex] ?? "")
             return
         }
         if (pageId !== "appearance") return
@@ -399,6 +399,7 @@ Singleton {
                     const p = JSON.parse(text)
                     root.displayName = p.name ?? ""
                     root.avatarSource = p.picture ?? ""
+                    root.avatarCrop = p.crop ?? null
                 } catch (e) {}
                 root.avatarIndex = Math.max(0, root.avatarChoices.indexOf(root.hasAvatar ? root.avatarSource : ""))
             }
@@ -426,10 +427,10 @@ Singleton {
         displayName = name.trim()
         saveProfile()
     }
-    // profile.json: { name, picture (the file ~/.face was copied from, to mark it in use) }
+    // profile.json: { name, picture (the file ~/.face was made from, to mark it in use), crop }
     function saveProfile() {
         profileWriter.command = ["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"',
-                                 "sh", profileFile, JSON.stringify({ name: displayName, picture: avatarSource })]
+                                 "sh", profileFile, JSON.stringify({ name: displayName, picture: avatarSource, crop: avatarCrop })]
         profileWriter.running = true
     }
     Process { id: profileWriter }
@@ -439,16 +440,54 @@ Singleton {
     property int avatarIndex: 0
     property int avatarColumns: 4          // set by the window from its width
     property string avatarSource: ""       // the picture ~/.face came from
-    // A 512px square crop when ImageMagick is there (a wallpaper is megabytes), else a plain copy
-    function setAvatar(path) {
+    property var avatarCrop: null          // and the part of it: { x, y, size }, as cropX… below
+    // A 512px square of the crop (scripts/face, with ImageMagick: a wallpaper is megabytes), else
+    // a plain copy. No crop: the middle.
+    function setAvatar(path, crop) {
         avatarSource = path
+        avatarCrop = path ? crop ?? null : null
         saveProfile()
         avatarWriter.command = path
-            ? ["sh", "-c", 'if command -v magick >/dev/null; then magick "$1[0]" -auto-orient -resize 512x512^ -gravity center -extent 512x512 "png:$2.tmp" && mv -f "$2.tmp" "$2"; else cp -f "$1" "$2"; fi',
-               "sh", path, avatarPath]
+            ? [Quickshell.shellDir + "/scripts/face", path, avatarPath].concat(crop ? [crop.x, crop.y, crop.size].map(String) : [])
             : ["rm", "-f", avatarPath]
         avatarWriter.running = true
     }
+
+    // ---- cropping a picture for it: a pop-up over the window (settings/AvatarCrop.qml) ----
+    // Picking a picture opens it, on the crop it was used with before, else the middle. Drag or
+    // h/j/k/l move the circle's picture, scroll or +/- zoom, Enter uses it, Esc cancels.
+    property bool cropping: false
+    property string cropPath: ""
+    property real cropX: 0.5               // the circle's centre, as a fraction of the picture's width and height
+    property real cropY: 0.5
+    property real cropSize: 1              // its width, as a fraction of the picture's shorter side
+    property real cropAspect: 1            // the picture's width / height, once the pop-up has it
+    // The circle's half-width, as a fraction of the picture's width, and of its height
+    readonly property real cropHalfX: cropSize / 2 * Math.min(1, 1 / cropAspect)
+    readonly property real cropHalfY: cropSize / 2 * Math.min(1, cropAspect)
+    function chooseAvatar(path) {
+        if (!path) { setAvatar(""); return }
+        const again = hasAvatar && path === avatarSource && avatarCrop
+        cropX = again ? avatarCrop.x : 0.5
+        cropY = again ? avatarCrop.y : 0.5
+        cropSize = again ? avatarCrop.size : 1
+        cropPath = path
+        cropping = true
+    }
+    function cropTo(x, y, size) {
+        cropSize = Math.max(0.1, Math.min(1, size ?? cropSize))
+        cropX = Math.max(cropHalfX, Math.min(1 - cropHalfX, x))
+        cropY = Math.max(cropHalfY, Math.min(1 - cropHalfY, y))
+    }
+    // A tenth of the circle each step
+    function cropMove(dx, dy) { cropTo(cropX + dx * cropHalfX / 5, cropY + dy * cropHalfY / 5) }
+    function cropZoom(f) { cropTo(cropX, cropY, cropSize * f) }
+    onCropAspectChanged: if (cropping) cropTo(cropX, cropY)
+    function cropUse() {
+        cropping = false
+        setAvatar(cropPath, { x: +cropX.toFixed(4), y: +cropY.toFixed(4), size: +cropSize.toFixed(4) })
+    }
+    function cropClose() { cropping = false }
     Process {
         id: avatarWriter
         onExited: avatarCheck.running = true
@@ -1220,12 +1259,18 @@ Singleton {
         function setCode(id: string): void { root.refresh(); root.applyCode(id) }
         // Drive it as the keys do (scripts, testing): h, j, k, l, enter, c (the wallpaper folder)
         function key(name: string): void {
+            if (root.cropping) {
+                const c = ({ h: () => root.cropMove(-1, 0), l: () => root.cropMove(1, 0), k: () => root.cropMove(0, -1), j: () => root.cropMove(0, 1),
+                             "+": () => root.cropZoom(0.9), "-": () => root.cropZoom(1 / 0.9), enter: () => root.cropUse(), esc: () => root.cropClose() })[name]
+                if (c) c()
+                return
+            }
             const d = ({ h: [-1, 0], j: [0, 1], k: [0, -1], l: [1, 0] })[name]
             if (d) root.move(d[0], d[1])
             else if (name === "enter") root.activate()
             else if (name === "c" && root.section === 3) root.chooseWallpaperDir()
         }
         // Where the keyboard is on the Appearance page, for scripts and testing
-        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, wallpaper: root.wallIndex, wallpapers: root.wallpapers.length, folder: root.wallpaperDir }) }
+        function where(): string { return JSON.stringify({ section: root.section, theme: root.themeIndex, code: root.codeIndex, wallpaper: root.wallIndex, wallpapers: root.wallpapers.length, folder: root.wallpaperDir, cropping: root.cropping, crop: [root.cropX, root.cropY, root.cropSize].map(v => +v.toFixed(3)), avatar: root.avatarSource }) }
     }
 }
