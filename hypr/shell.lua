@@ -102,6 +102,18 @@ hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shor
 hl.bind("SUPER + L", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call lock lock || pidof hyprlock || hyprlock"))
 hl.config({ misc = { allow_session_lock_restore = true } })
 
+-- Tiling layout: switch between master and scrolling (columns side by side on a strip that
+-- scrolls to the focused one). Lasts until the config reloads, which brings back hyprland.lua's.
+hl.bind("SUPER + T", function()
+	local layout = hl.get_config("general.layout") == "scrolling" and "master" or "scrolling"
+	hl.config({ general = { layout = layout } })
+end)
+-- Scrolling layout: the focused column narrower or wider (through scrolling.explicit_column_widths),
+-- and fit the columns on screen.
+hl.bind("SUPER + minus", hl.dsp.layout("colresize -conf"))
+hl.bind("SUPER + equal", hl.dsp.layout("colresize +conf"))
+hl.bind("SUPER + F", hl.dsp.layout("fit visible"))
+
 -- Restart the shell.
 hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd("pkill -x qs; " .. launch))
 
