@@ -1,0 +1,88 @@
+# Islet features
+
+Details for each part of the shell. For an overview, see the [README](../README.md).
+
+Most windows can also be opened over IPC: `qs ipc -p <islet folder> call <target> <action>`.
+
+## Island
+
+- **Split island:** with two things going on, the second shows in a bubble beside the island: a timer as a ring with the minutes left, a recording as a red dot, music as its cover. Claude Code always keeps the main island while it works. Click the bubble, or `call island swap`, to swap them. Turn it off in Settings → Island.
+- **Clipboard:** copying briefly shows what you copied (text, an image thumbnail or files). Passwords flagged by a password manager show as "hidden".
+- **Position:** left, centre or right, at the top or bottom. `SUPER+ALT+Left/Right` moves it a step, `SUPER+ALT+Up/Down` moves it to the top or bottom, or use `call island move left|right|up|down|center`.
+
+## Launcher (`SUPER+Space`)
+
+- **Notes:** type `;` (or press `SUPER+Shift+N`), then a note and Enter to add it. Notes are listed newest first and filter as you type. Enter copies one, Delete removes it. Saved one per line in `~/.local/share/islet/notes.txt`.
+- **Work shifts:** `shift fri 2-10:30, sat 6-2:30` adds shifts, and `shift` lists or removes them.
+  - The week view ("Schedule" in the launcher, click the shift in the dashboard, or `call shifts open`): `j/k` day, `h/l` week, `a` add, `x` twice to remove, `m` month.
+  - The month calendar marks the days you work. Click the dashboard's date, type "calendar", or `call shifts calendar`. Keys: `h/l` day, `j/k` week, Enter opens that week.
+  - The island reminds you an hour and 15 minutes before a shift. Saved in `~/.local/share/islet/shifts.json`.
+- **Updates:** "updates" upgrades the system in a terminal.
+
+## Dashboard (`SUPER+D`)
+
+- **GitHub:** a row appears when pull requests are waiting for your review or you have unread notifications. Click it to open them. Refreshed every 10 minutes by `scripts/github.py` through `gh`.
+- **Bluetooth:** the tile (or "bluetooth" in the launcher) opens a picker in the island. Enter connects, disconnects or pairs, `x` twice forgets, `b` toggles Bluetooth. It starts off each session. Needs `bluez` and `systemctl enable --now bluetooth`. Devices that ask for a PIN still need `bluetoothctl`.
+- **Sound:** the tile (or "sound") picks the default speaker, headphones or microphone. Enter selects, `m` mutes.
+- **Tray:** background apps (Discord, Steam…) show their icons in a row. Click to open, right-click or Enter for the menu, which opens in the island (`j/k`, Enter, `l` into a submenu, `h` back).
+
+## Desktop and gadgets (`SUPER+G`)
+
+- **Desktop:** icons for files, folders and app shortcuts in `~/Desktop`. Drag, drag-select, open, rename, trash, and right-click for a menu.
+- **Gadgets** show only on an empty workspace: they fade in after you switch and hide when a window opens. `SUPER+G` brings them in front of dimmed windows anywhere, and Esc or a click outside sends them back.
+  - *GitHub contributions:* the last 20 weeks and this year's total. Click for your profile.
+  - *Projects:* git repos under `~/Documents` with changes to commit, commits to push or branches never pushed. Click one for a terminal there. Local only (`scripts/projects`), every 5 minutes and on `SUPER+G`.
+  - *Daylight:* today's arc from sunrise to sunset and the light left.
+  - *What to wear:* based on how cold it will feel over the next 9 hours, plus what to bring (umbrella, boots, sunglasses, a layer for later). Weather from wttr.in.
+- **Gallery:** right-click the desktop → Gadgets…, or "gadgets" in the launcher. Click (or `h/l` and Enter) to add or remove a gadget, `r` resets positions. Hover a gadget for × to close it, and "Show gadgets" in the launcher brings them back. Positions are saved in `~/.local/share/islet/gadgets.json`.
+- **Refresh:** GitHub every 10 minutes, weather every 30, the sun's position every 5.
+
+## Overview (`SUPER+N`)
+
+Every workspace with its windows as app icons. Drag windows between workspaces. Also opens from the top-right hot corner.
+
+## Settings (`SUPER+,`)
+
+Also in the launcher's apps and other launchers (`~/.local/share/applications/islet-settings.desktop`), or `call settings open`. Press `/` to search every setting, `1`–`9` and `0` to switch pages, and `h` from a page's left edge to reach the page list.
+
+| Page | What it does |
+|---|---|
+| Profile | Your display name (`profile.json`) and picture from `~/Pictures`, cropped to `~/.face` |
+| Appearance | Colour theme for the shell and apps, Neovim code colours (Match accent, Islet, AstroDark, Catppuccin Mocha, Tokyo Night, Gruvbox, Kanagawa Dragon), wallpaper from `~/Pictures/Wallpapers` |
+| Island | Position, rest as a dot, hover delay, hot corner, which pop-ups show and for how long (`island.json`) |
+| Wi-Fi & Bluetooth | Turn them on or off, connect to networks and devices, forget them, enter passwords |
+| Keyboard & Touchpad | Layouts, Caps Lock, key repeat, tap to click, natural scrolling, palm rejection, pointer speed, TrackPoint (`scripts/input` writes `~/.config/hypr/islet-input.lua`) |
+| Date & Time | 12 or 24-hour clock, time zone, time sync |
+| Storage | Disk usage, and cleanup of the package cache, orphans, trash, logs, thumbnails and clipboard (`scripts/storage`) |
+| Sound | Volume, output and input devices, per-app volume |
+| Apps | Default apps (`xdg-mime`), and every installed app with its package and size: open, hide or uninstall it |
+| Languages | Installed languages, tools and AI assistants, with version and path (`scripts/langs`) |
+| Display & Power | Brightness, scale, night light (`hyprsunset`), battery, power mode, and idle dim, screen off, lock and suspend timings (`scripts/power` writes `hypridle.conf` and `islet-display.lua`) |
+| Shortcuts | Every key binding from `config/Shortcuts.qml` |
+| About | Islet version and system info from fastfetch (`call settings about`) |
+
+Settings files without a path above are in `~/.local/share/islet/`.
+
+### Themes
+
+Themes are `themes/*.json`. `themes/templates/` holds each app's colour config, which `scripts/theme` fills in and writes out, so edit the template, not the generated file. Running Neovim instances recolour straight away, and Yazi recolours on its next start. Originals from before the first switch are in `~/.local/share/islet/theme-backup/`.
+
+## Lock screen (`SUPER+L`)
+
+Also opens from "Lock" in the launcher, `call lock lock`, and hypridle (after idle time and before sleep). It shows your blurred wallpaper, the time, your picture and name, battery and Wi-Fi. The password is checked by PAM (`/etc/pam.d/hyprlock`): Enter unlocks, Esc clears.
+
+There is no unlock over IPC. The lock survives the shell's hot reloads (`services/Lock.qml`). When the shell isn't running, hyprlock locks instead.
+
+**If the shell crashes while locked**, the screen stays locked:
+
+1. Switch to a TTY (`Ctrl+Alt+F3`) and log in.
+2. Run `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("hyprlock")'`.
+3. Switch back (`Ctrl+Alt+F1` or `F2`) and unlock with hyprlock.
+4. Press `SUPER+Shift+B` to restart the shell. This also brings back your windows, which were hidden while locked.
+
+## Other
+
+- **Terminal:** folders open in `$TERMINAL`, or the first of Alacritty, kitty, foot, Ghostty, WezTerm, Konsole, GNOME Terminal and xterm that's installed.
+- **Updates:** checked a minute after login, then hourly (`checkupdates`, plus the AUR with yay). Settings → Apps shows the count, with Update and Check again.
+- **Neovim diagnostics on the island:** add the lazy.nvim spec that `scripts/install` prints.
+- **Memory:** `scripts/start` runs `qs -p <islet folder>` with transparent huge pages off, so it uses less memory.
