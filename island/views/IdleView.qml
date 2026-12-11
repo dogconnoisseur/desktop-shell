@@ -237,7 +237,7 @@ View {
             }
         }
 
-        // Notification count (click to clear). The shortcuts are on SUPER+/ (or "shortcuts" in
+        // Notification count (Enter or a click: go through them, X there clears them all). The shortcuts are on SUPER+/ (or "shortcuts" in
         // the launcher).
         Row {
             visible: Notifs.count > 0
@@ -260,9 +260,7 @@ View {
                 spacing: 6
                 Icon { size: Theme.iconSmall; text: Theme.icons.bell }
                 Label {
-                    text: notifMouse.containsMouse
-                        ? "Clear all"
-                        : `${Notifs.count} notification${Notifs.count > 1 ? "s" : ""}`
+                    text: `${Notifs.count} notification${Notifs.count > 1 ? "s" : ""}`
                     font.pixelSize: Theme.fontLabel
                 }
             }
@@ -271,7 +269,7 @@ View {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Notifs.clearAll()
+                onClicked: IslandState.browseNotifs()
             }
         }
 
@@ -1035,9 +1033,9 @@ View {
         if (!v.powerOpen) rows.push([{ item: dateLabel, press: () => { IslandState.collapse(); Shifts.showMonth() } }])
         rows.top = rows.length
         if (shiftLine.visible) rows.push([{ item: shiftLine, press: () => { IslandState.collapse(); Shifts.show() } }])
-        // The chip row: notifications (Enter clears them)
+        // The chip row: notifications (Enter goes through them)
         const chips = []
-        if (Notifs.count > 0) chips.push({ item: notifChip, press: () => Notifs.clearAll() })
+        if (Notifs.count > 0) chips.push({ item: notifChip, press: () => IslandState.browseNotifs() })
         if (chips.length) rows.push(chips)
         // The battery tile steps the power mode; the Wi-Fi tile opens the network picker
         const r = []

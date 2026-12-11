@@ -134,6 +134,31 @@ hl.config({ misc = { allow_session_lock_restore = true } })
 -- (non_consuming); Caps Lock turned into Escape or Ctrl in Settings never gets here.
 hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island caps"), { non_consuming = true, ignore_mods = true, release = true })
 
+-- Notifications from the keyboard (B for bell): the one showing, or the history
+hl.bind("SUPER + B", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island notifications"))
+
+-- Alt+Tab: the island's window switcher (services/Switcher.qml), in place of hyprland.lua's
+-- plain cycling. Tab and Shift+Tab move along while Alt is held; when Alt comes up, the island
+-- goes to the picked window. Hyprland watches Alt here (a quick timer while switching), since
+-- the island may never see the key come up.
+hl.unbind("ALT + TAB")
+local switching, altWatch = false, nil
+local function switcher(dir)
+	hl.exec_cmd("qs ipc -p " .. shellDir .. " call switcher " .. dir)
+	if switching then return end
+	switching = true
+	if altWatch then altWatch:set_enabled(true) else
+		altWatch = hl.timer(function()
+			if not switching or hl.is_key_down("Alt_L") or hl.is_key_down("Alt_R") then return end
+			switching = false
+			altWatch:set_enabled(false)
+			hl.exec_cmd("qs ipc -p " .. shellDir .. " call switcher commit")
+		end, { timeout = 20, type = "repeat" })
+	end
+end
+hl.bind("ALT + TAB", function() switcher("next") end)
+hl.bind("ALT + SHIFT + TAB", function() switcher("prev") end)
+
 -- Tiling layout: step through scrolling (columns side by side on a strip that scrolls to the
 -- focused one), dwindle (each window splits the last one's space in two, a spiral) and master.
 -- The island says which. Lasts until the config reloads, which brings back hyprland.lua's.

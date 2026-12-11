@@ -18,6 +18,7 @@ Singleton {
 
     readonly property string mode:
         Auth.open ? "auth"
+        : Switcher.shown ? "switcher"
         : Launcher.open ? "launcher"
         : Mirror.open ? "mirror"
         : Wifi.open ? "wifi"
@@ -71,22 +72,22 @@ Singleton {
     property bool dashboard: false
     // SUPER+D while a run error is up: keyboard on the error pop-up instead
     property bool errorFocus: false
-    readonly property bool keyboard: dashboard || errorFocus
+    readonly property bool keyboard: dashboard || errorFocus || notifFocus
     signal navKey(string name)
     Connections {
         target: Runner
         function onErrorShownChanged() { if (!Runner.errorShown) root.errorFocus = false }
     }
-    readonly property bool expanded: hovered || pinned || peeking || dashboard
+    readonly property bool expanded: hovered || pinned || peeking || dashboard || notifFocus
     // Close after an action that takes you elsewhere (go to a line, a terminal). Focusing a
     // window moves the pointer there, and the island isn't always told it left: until the
     // pointer really comes back, it doesn't count as hovered.
     signal collapsed()
-    function collapse() { pinned = false; dashboard = false; errorFocus = false; collapsed() }
+    function collapse() { pinned = false; dashboard = false; errorFocus = false; endNotifFocus(); collapsed() }
     // The island's pop-ups: one open at a time. Whichever opens (by a key, a click, IPC, or coming
     // back after the launcher) closes the others and the dashboard, so no pop-up keeps its own
     // list of what to close. A new pop-up only needs adding here.
-    readonly property var popups: [Launcher, Mirror, Wifi, Bt, Sound, Tray, Shifts]
+    readonly property var popups: [Switcher, Launcher, Mirror, Wifi, Bt, Sound, Tray, Shifts]
     function opened(p) {
         for (const o of popups) if (o !== p && o.open) o.close()
         dashboard = false
@@ -98,6 +99,7 @@ Singleton {
     // was, over the island, and that hover would open the dashboard. Collapse instead, as after
     // jumping somewhere: hover counts again once the pointer leaves and comes back.
     function closed() { if (!popups.some(o => o.open)) collapse() }
+    Connections { target: Switcher; function onShownChanged() { if (Switcher.shown) root.opened(Switcher); else root.closed() } }
     Connections { target: Launcher; function onOpenChanged() { if (Launcher.open) root.opened(Launcher); else root.closed() } }
     Connections { target: Mirror; function onOpenChanged() { if (Mirror.open) root.opened(Mirror); else root.closed() } }
     Connections { target: Wifi; function onOpenChanged() { if (Wifi.open) root.opened(Wifi); else root.closed() } }
@@ -105,7 +107,10 @@ Singleton {
     Connections { target: Sound; function onOpenChanged() { if (Sound.open) root.opened(Sound); else root.closed() } }
     Connections { target: Tray; function onOpenChanged() { if (Tray.open) root.opened(Tray); else root.closed() } }
     Connections { target: Shifts; function onOpenChanged() { if (Shifts.open) root.opened(Shifts); else root.closed() } }
-    onModeChanged: if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
+    onModeChanged: {
+        if (mode !== "media" && mode !== "idle" && mode !== "notification") pinned = false
+        if (mode !== "notification") endNotifFocus()   // nothing left to hold (or something more pressing)
+    }
 
     // ---------- OSD ----------
     property string osdKind: ""       // "volume" | "brightness"
@@ -144,11 +149,13 @@ Singleton {
     }
     function dismissCurrent() {
         const n = currentNotif
+        if (browsing) { n?.dismiss(); Qt.callLater(browseTo, browseAt); return }   // on to the next older one
         nextNotif()
         n?.dismiss()
     }
     function invokeAction(action) {
         const n = currentNotif
+        endNotifFocus()   // its app takes over
         nextNotif()
         action.invoke()
         if (n && !n.resident) n.dismiss()
@@ -156,7 +163,43 @@ Singleton {
 
     Connections {
         target: root.currentNotif
-        function onClosed() { root.nextNotif() }
+        function onClosed() { if (!root.browsing) root.nextNotif() }
+    }
+
+    // ---- Notifications from the keyboard ----
+    // SUPER+B on one that's showing: the island holds it open, with its buttons, and the keys act
+    // on it (NotificationView: h/l pick a button, Enter presses it, x dismisses, j the next one
+    // waiting, Esc lets go). SUPER+B with none showing, or Enter on the dashboard's
+    // "N notifications", goes through the history the same way, newest first (j older, k newer,
+    // X clears them all).
+    property bool notifFocus: false
+    property bool browsing: false
+    property int browseAt: 0
+    readonly property var history: Notifs.list.slice().reverse()
+    function focusNotif() { if (currentNotif) { dashboard = false; notifFocus = true } }
+    function browseNotifs() {
+        if (!Notifs.count) return
+        collapse()
+        notifQueue = currentNotif ? [currentNotif].concat(notifQueue) : notifQueue   // back after
+        browsing = true
+        notifFocus = true
+        browseTo(0)
+    }
+    function browseTo(i) {
+        const h = history
+        if (!h.length) { endNotifFocus(); return }
+        browseAt = Math.max(0, Math.min(h.length - 1, i))
+        currentNotif = h[browseAt]
+        notifElapsed = 0
+    }
+    function stepNotif(d) {
+        if (browsing) browseTo(browseAt + d)
+        else if (d > 0 && notifQueue.length) nextNotif()   // on to the next one waiting
+    }
+    function endNotifFocus() {
+        if (!notifFocus && !browsing) return
+        notifFocus = false
+        if (browsing) { browsing = false; currentNotif = null; nextNotif() }   // the live ones, if any came
     }
 
     Timer {
@@ -270,6 +313,12 @@ Singleton {
         // The split island: swap the pill's activity with the bubble's
         function swap(): void { root.swapActivities() }
         // Open/close the dashboard with keyboard focus (SUPER+D).
+        // SUPER+B: the keys on the notification showing, else through the history; again: let go
+        function notifications(): void {
+            if (root.notifFocus) root.endNotifFocus()
+            else if (root.mode === "notification") root.focusNotif()
+            else root.browseNotifs()
+        }
         function dashboard(): void {
             if (root.mode === "runerror" && !root.dashboard) { root.errorFocus = !root.errorFocus; return }
             root.errorFocus = false

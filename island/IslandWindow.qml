@@ -21,7 +21,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     // Take the keyboard only while something in the island uses it: the launcher, a pop-up,
     // the dashboard (from SUPER+D, or from hover just for Esc)
-    WlrLayershell.keyboardFocus: Auth.open || Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard || island.escCloses ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: Auth.open || Switcher.shown || Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard || island.escCloses ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // Only the island takes input; everything else passes through.
     mask: Region {

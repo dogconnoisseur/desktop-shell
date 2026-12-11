@@ -46,7 +46,7 @@ Item {
         idle: idleView, media: mediaView, osd: osdView,
         notification: notifView, status: statusView, launcher: launcherView.item, mirror: mirrorView.item,
         recording: recordingView.item, timer: timerView.item, runerror: runErrorView.item, claude: claudeView,
-        approval: approvalView.item, wifi: wifiView.item, bluetooth: btView.item, sound: soundView.item, traymenu: trayMenuView.item, auth: authView.item, schedule: scheduleView.item
+        approval: approvalView.item, switcher: switcherView.item, wifi: wifiView.item, bluetooth: btView.item, sound: soundView.item, traymenu: trayMenuView.item, auth: authView.item, schedule: scheduleView.item
     })[view] ?? idleView
 
     width: pill.width
@@ -67,7 +67,7 @@ Item {
 
     // Clicking anywhere outside closes the launcher or mirror. The grab starts a moment after
     // opening: activating it in the same instant the island takes the keyboard clears it.
-    readonly property bool modal: Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard
+    readonly property bool modal: Switcher.shown || Launcher.open || Mirror.open || Wifi.open || Bt.open || Sound.open || Tray.open || Shifts.open || IslandState.keyboard
     property bool modalGrab: false
     onModalChanged: {
         modalGrab = false
@@ -77,7 +77,7 @@ Item {
     HyprlandFocusGrab {
         windows: [root.window]
         active: root.modalGrab
-        onCleared: { Launcher.close(); Mirror.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); IslandState.dashboard = false; IslandState.errorFocus = false }
+        onCleared: { Switcher.close(); Launcher.close(); Mirror.close(); Wifi.close(); Bt.close(); Sound.close(); Tray.close(); Shifts.close(); IslandState.dashboard = false; IslandState.errorFocus = false; IslandState.endNotifFocus() }
     }
 
     // The split island: a second activity in a bubble just right of the pill, while the pill
@@ -373,6 +373,7 @@ Item {
             NotificationView { id: notifView; shown: root.view === "notification"; expanded: root.expanded }
             StatusView { id: statusView; shown: root.view === "status"; expanded: root.expanded }
             // Rarely up: built only while shown
+            LazyView { id: switcherView; shown: root.view === "switcher"; sourceComponent: Component { SwitcherView {} } }
             LazyView { id: launcherView; shown: root.view === "launcher"; sourceComponent: Component { LauncherView {} } }
             LazyView { id: mirrorView; shown: root.view === "mirror"; sourceComponent: Component { MirrorView {} } }
             LazyView { id: recordingView; shown: root.view === "recording"; sourceComponent: Component { RecordingView { restWidth: idleView.restWidth } } }
