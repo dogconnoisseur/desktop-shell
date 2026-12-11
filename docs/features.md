@@ -75,7 +75,7 @@ Themes are `themes/*.json`. `themes/templates/` holds each app's colour config, 
 
 An app store for pacman and the AUR. Also "Software" in the launcher, or `call store open` (`call store search <words>` opens it with a search). The icon is your icon theme's `system-software-install`.
 
-- **Packages:** every package in the repos in one scrolling list, with the search under it, as in fzf: type to narrow the list (it shows how many match, `8/15618`), arrows or `Ctrl+j/k` move while you type, Enter opens the picked one. As you type, the AUR's matches join the list. "Hide installed" above the list (or `Ctrl+H`) leaves out what you have; it's remembered. **Installed** and **Updates** filter the same way; Updates also has "Update everything" (yay or pacman in a terminal).
+- **Packages:** every package in the repos in one scrolling list, with the search under it, as in fzf: type to narrow the list (it shows how many match, `8/15618`), arrows or `Ctrl+j/k` move while you type, Enter opens the picked one. As you type, the AUR's matches join the list. "Hide installed" above the list (or `Ctrl+H`) leaves out what you have; it's remembered. **Installed** and **Updates** filter the same way; Updates also has "Update everything" (yay or pacman in a terminal) and "Check again" (`r`), which fetches fresh package lists.
 - **Ranking:** an exact name first, then names starting with what you typed, names containing it, the rest; the repos' apps before their other packages, the AUR after.
 - **The page list** on the left: `h` from the list goes into it, `j/k` pick a page, `l`, Enter or Esc go back. Or Tab, or `1`–`3`.
 - **Details** (Enter or a click): version, sizes, licence, who packages it, what it needs (click one to see it), and for the AUR, votes and maintainer.

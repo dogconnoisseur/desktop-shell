@@ -11,7 +11,7 @@ import qs.settings
 // search filters the page (Packages: the AUR's matches join in). Enter shows a package in full.
 //   j/k or arrows   move            Enter or l   details       h   back; from the list, the pages
 //   i   install     x twice   remove     o   open the app     w   its website
-//   /   search      Tab or 1–3   pages    u   update everything (Updates)       Esc   back, close
+//   /   search      Tab or 1–3   pages    u   update everything, r   check again (Updates)   Esc   back, close
 //   In the pages:   j/k   pick one      l, Enter or Esc   back to the list
 LazyLoader {
     loading: true
@@ -74,7 +74,7 @@ LazyLoader {
                 else if (k === "o") { if (p && Store.state(p) === "installed") Store.openApp(p) }
                 else if (k === "w") Store.website(p)
                 else if (k === "u") { if (Store.page === "updates" && Store.updates.length) Store.upgradeAll() }
-                else if (k === "r") Store.refresh()
+                else if (k === "r") { if (Store.page === "updates") Store.checkUpdates(); else Store.refresh() }
                 else if (k === "hide") Store.toggleHideInstalled()
                 else if (k === "tab" || k === "backtab") Store.pageBy(k === "tab" ? 1 : -1)
                 else if (k === "esc") {
@@ -336,6 +336,31 @@ LazyLoader {
                                     UiLabel { anchors.verticalCenter: parent.verticalCenter; visible: !win.compact; text: "^H"; mono: true; font.pixelSize: Theme.fontCaption; color: Theme.fgDim; opacity: 0.7 }
                                 }
                                 MouseArea { id: hideMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Store.toggleHideInstalled() }
+                            }
+                            // Updates: look again (r); the arrow turns while it checks
+                            Rectangle {
+                                id: again
+                                visible: Store.page === "updates"
+                                readonly property bool busy: Store.isLoading("updates")
+                                implicitWidth: againRow.implicitWidth + 18
+                                implicitHeight: 26
+                                radius: 13
+                                color: againMouse.containsMouse && !busy ? Theme.hover : Theme.fill
+                                Row {
+                                    id: againRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Icon {
+                                        id: spin
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: Theme.icons.restart; size: Theme.iconSmall
+                                        color: again.busy ? Theme.accentLight : Theme.fgDim
+                                        RotationAnimation on rotation { running: again.busy; loops: Animation.Infinite; from: 0; to: 360; duration: 900; onStopped: spin.rotation = 0 }
+                                    }
+                                    UiLabel { anchors.verticalCenter: parent.verticalCenter; text: "Check again"; font.pixelSize: Theme.fontSmall; color: Theme.fgDim }
+                                    UiLabel { anchors.verticalCenter: parent.verticalCenter; visible: !win.compact; text: "r"; mono: true; font.pixelSize: Theme.fontCaption; color: Theme.fgDim; opacity: 0.7 }
+                                }
+                                MouseArea { id: againMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: again.busy ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: Store.checkUpdates() }
                             }
                           }
                             Rectangle {

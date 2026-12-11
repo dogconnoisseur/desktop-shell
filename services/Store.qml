@@ -338,6 +338,12 @@ Singleton {
         if (e) { e.execute(); close() }
     }
     function website(p) { const u = p?.homepage || p?.url; if (u) { Qt.openUrlExternally(u); } }
+    // The Updates page: look again (checkupdates fetches fresh package lists each time)
+    function checkUpdates() {
+        if (isLoading("updates")) return
+        load("updates")
+        Updates.check()
+    }
     function upgradeAll() { Updates.upgrade(); close() }
 
     // ---- Software in the launcher's apps, and any other launcher ----
