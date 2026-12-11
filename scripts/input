@@ -3,9 +3,14 @@
 writes ~/.config/hypr/islet-input.lua from ~/.local/share/islet/system.json, and applies it now.
 hypr/shell.lua reads that file again whenever Hyprland loads its config, after hyprland.lua's
 own input section, so these win.
+
+The cursor (theme and size, picked on Settings' Appearance page) goes to Hyprland now (hyprctl setcursor) and in that file (its
+XCURSOR_* for apps started after), and to where other apps look: GTK's settings (gsettings,
+settings.ini), ~/.icons/default for X apps, and ~/.config/environment.d for the next login.
 """
 import json
 import os
+import re
 import subprocess
 
 HOME = os.path.expanduser("~")
@@ -53,6 +58,10 @@ def main():
     tp = float(g("trackpointSpeed", 0))
     text += f'hl.device({{ name = "elan-trackpoint", sensitivity = {max(-1.0, min(1.0, tp)):g} }})\n' \
         if any(d.get("name") == "elan-trackpoint" for d in devices()) else ""
+    theme, size = str(g("cursorTheme", "") or ""), int(g("cursorSize", 0) or 0)
+    if theme or size:
+        text += "".join(f'hl.env("{k}", {lua(str(v))})\n' for k, v in
+                        (("XCURSOR_THEME", theme), ("XCURSOR_SIZE", size), ("HYPRCURSOR_SIZE", size)) if v)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     tmp = OUT + ".islet-tmp"
     with open(tmp, "w") as f:
@@ -60,6 +69,66 @@ def main():
     os.replace(tmp, OUT)
     subprocess.run(["hyprctl", "eval", f"dofile({json.dumps(OUT)})"], stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, timeout=5)
+    if theme or size:
+        cursor(theme, size)
+
+
+def run(*cmd):
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def cursor(theme, size):
+    """The cursor, now and for whatever starts next. Blank theme or 0 size: that one left alone."""
+    if not theme:
+        theme = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "cursor-theme"],
+                               capture_output=True, text=True).stdout.strip().strip("'") or "Adwaita"
+    size = size or 24
+    run("hyprctl", "setcursor", theme, str(size))
+    run("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", theme)
+    run("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(size))
+    for v in ("gtk-3.0", "gtk-4.0"):
+        ini_set(os.path.join(HOME, ".config", v, "settings.ini"), "Settings",
+                {"gtk-cursor-theme-name": theme, "gtk-cursor-theme-size": str(size)})
+    ini_set(os.path.join(HOME, ".icons/default/index.theme"), "Icon Theme", {"Inherits": theme})
+    write(os.path.join(HOME, ".config/environment.d/cursor.conf"),
+          f"XCURSOR_THEME={theme}\nXCURSOR_SIZE={size}\n")
+
+
+def ini_set(path, section, values):
+    """Set keys in an ini file's section, keeping the rest of it as it was."""
+    try:
+        lines = open(path).read().splitlines()
+    except OSError:
+        lines = [f"[{section}]"] if section != "Icon Theme" else ["[Icon Theme]", "Name=Default"]
+    if not any(l.strip() == f"[{section}]" for l in lines):
+        lines += [f"[{section}]"]
+    left = dict(values)
+    out, inside = [], False
+    for l in lines:
+        head = re.match(r"\s*\[(.*)\]\s*$", l)
+        if head:
+            if inside:
+                out += [f"{k}={v}" for k, v in left.items()]
+                left = {}
+            inside = head.group(1) == section
+        else:
+            m = re.match(r"\s*([^=#;]+?)\s*=", l)
+            if inside and m and m.group(1) in left:
+                l = f"{m.group(1)}={left.pop(m.group(1))}"
+        out.append(l)
+    out += [f"{k}={v}" for k, v in left.items()] if inside else []
+    write(path, "\n".join(out) + "\n")
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".islet-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
 
 
 def devices():

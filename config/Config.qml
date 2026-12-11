@@ -77,6 +77,8 @@ Singleton {
     property alias pointerSpeed: system.pointerSpeed    // -1 to 1
     property alias pointerAccel: system.pointerAccel
     property alias trackpointSpeed: system.trackpointSpeed
+    property alias cursorTheme: system.cursorTheme      // an XCursor theme's folder name; "" leaves it as it is
+    property alias cursorSize: system.cursorSize        // px; 0 leaves it as it is
 
     function set(key, value) {
         if (key in system) system[key] = value
@@ -158,6 +160,8 @@ Singleton {
             property real pointerSpeed: 0
             property bool pointerAccel: true
             property real trackpointSpeed: 0
+            property string cursorTheme: ""
+            property int cursorSize: 0
         }
     }
 

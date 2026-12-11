@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""The cursor themes installed, for Settings (Appearance → Cursor): each one's name, and four of
+its cursors as pictures (the arrow, the hand, the text beam, busy), drawn from its XCursor files
+into ~/.cache/islet/cursors/<theme>/ (once: again only when the theme's files change).
+Prints JSON: {"themes": [{"id", "name", "images": [paths]}], "current": name, "size": px}.
+"""
+import json
+import os
+import struct
+import subprocess
+import zlib
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(HOME, ".cache/islet/cursors")
+DIRS = [os.path.join(HOME, ".local/share/icons"), os.path.join(HOME, ".icons"),
+        "/usr/local/share/icons", "/usr/share/icons"]
+# The cursors shown, each by the names themes give it (the first one a theme has)
+SHOWN = [("arrow", ["left_ptr", "default", "arrow", "top_left_arrow"]),
+         ("hand", ["pointer", "hand2", "hand1", "pointing_hand"]),
+         ("text", ["xterm", "text", "ibeam"]),
+         ("busy", ["watch", "wait", "left_ptr_watch", "progress"])]
+WANT = 48   # px: the size drawn, near enough (each file has a few)
+
+
+def themes():
+    seen = {}
+    for d in DIRS:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for t in names:
+            if t != "default" and t not in seen and os.path.isdir(os.path.join(d, t, "cursors")):
+                seen[t] = os.path.join(d, t)
+    return seen
+
+
+def image(path):
+    """The picture nearest WANT px in an XCursor file (its first frame): (w, h, ARGB words)."""
+    data = open(path, "rb").read()
+    if data[:4] != b"Xcur":
+        return None
+    _, _, ntoc = struct.unpack_from("<III", data, 4)
+    toc = [struct.unpack_from("<III", data, 16 + 12 * i) for i in range(ntoc)]
+    imgs = [(sub, pos) for typ, sub, pos in toc if typ == 0xFFFD0002]
+    if not imgs:
+        return None
+    size = min({s for s, _ in imgs}, key=lambda s: (abs(s - WANT), -s))
+    pos = next(p for s, p in imgs if s == size)
+    _, typ, _, _, w, h = struct.unpack_from("<IIIIII", data, pos)
+    px = struct.unpack_from(f"<{w * h}I", data, pos + 36)
+    return w, h, px
+
+
+def png(w, h, px):
+    """ARGB words (premultiplied, as XCursor keeps them) as a PNG."""
+    rows = bytearray()
+    for y in range(h):
+        rows.append(0)
+        for p in px[y * w:(y + 1) * w]:
+            a, r, g, b = p >> 24 & 255, p >> 16 & 255, p >> 8 & 255, p & 255
+            if 0 < a < 255:
+                r, g, b = (min(255, c * 255 // a) for c in (r, g, b))
+            rows += bytes((r, g, b, a))
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
+
+
+def pictures(theme, root):
+    out = os.path.join(CACHE, theme)
+    stamp = str(int(os.stat(os.path.join(root, "cursors")).st_mtime))
+    done = os.path.join(out, ".stamp")
+    fresh = os.path.exists(done) and open(done).read() == stamp
+    paths = []
+    for name, aliases in SHOWN:
+        dest = os.path.join(out, name + ".png")
+        if fresh:
+            if os.path.exists(dest):
+                paths.append(dest)
+            continue
+        for a in aliases:
+            src = os.path.join(root, "cursors", a)
+            try:
+                img = image(src) if os.path.exists(src) else None
+            except (OSError, struct.error, StopIteration):
+                img = None
+            if img:
+                os.makedirs(out, exist_ok=True)
+                with open(dest, "wb") as f:
+                    f.write(png(*img))
+                paths.append(dest)
+                break
+    if not fresh:
+        os.makedirs(out, exist_ok=True)
+        open(done, "w").write(stamp)
+    return paths
+
+
+def gsetting(key):
+    try:
+        return subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", key], capture_output=True,
+                              text=True, timeout=3).stdout.strip().strip("'")
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def main():
+    found = []
+    for t, root in themes().items():
+        found.append({"id": t, "name": t.replace("-", " ").replace("_", " "), "images": pictures(t, root)})
+    size = gsetting("cursor-size")
+    print(json.dumps({"themes": found, "current": gsetting("cursor-theme"),
+                      "size": int(size) if size.isdigit() else 0}))
+
+
+if __name__ == "__main__":
+    main()

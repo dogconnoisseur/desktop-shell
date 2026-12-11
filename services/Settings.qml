@@ -347,10 +347,46 @@ Singleton {
     }
 
     // ---- keyboard: which section, and which item in it ----
-    property int section: 0           // 0 themes, 1 code colours, 2 the code preview (one stop), 3 wallpapers
+    // 0 themes, 1 code colours, 2 the code preview (one stop), 4 cursors, 5 cursor size, 3 wallpapers
+    // (cursors came later, so their numbers come after; sectionOrder is the order on the page)
+    property int section: 0
     property int themeIndex: 0
     property int codeIndex: 0
     property int wallIndex: 0
+    property int cursorIndex: 0
+    property int cursorSizeIndex: 0
+    readonly property var sectionOrder: [0, 1, 2].concat(cursorThemes.length ? [4, 5] : []).concat(wallpapers.length ? [3] : [])
+    // The next section down (d 1) or up (d -1) from this one, or -1 at the end
+    function sectionStep(d) {
+        const i = sectionOrder.indexOf(section) + d
+        return i >= 0 && i < sectionOrder.length ? sectionOrder[i] : -1
+    }
+    function nextSection(d) {   // Tab and Shift+Tab, round and round
+        const n = sectionOrder.length
+        section = sectionOrder[((sectionOrder.indexOf(section) + d) % n + n) % n]
+    }
+
+    // ---- cursors: the themes installed, with pictures of four of their cursors (scripts/cursors).
+    // The one in use is taken into Config the first time, so it shows before you've picked one.
+    // Applied by scripts/input (services/Power.qml runs it when these change).
+    property var cursorThemes: []         // { id, name, images }
+    readonly property var cursorSizes: [{ value: 16, label: "Small" }, { value: 20, label: "Normal" },
+        { value: 24, label: "Large" }, { value: 32, label: "Larger" }, { value: 48, label: "Largest" }]
+    Process {
+        id: cursorList
+        running: true
+        command: [Quickshell.shellDir + "/scripts/cursors"]
+        stdout: StdioCollector { onStreamFinished: {
+            let r = {}
+            try { r = JSON.parse(text) } catch (e) { return }
+            root.cursorThemes = r.themes ?? []
+            if (!Config.cursorTheme && root.cursorThemes.some(t => t.id === r.current)) Config.set("cursorTheme", r.current)
+            if (!Config.cursorSize && r.size > 0) Config.set("cursorSize", r.size)
+            root.syncIndexes()
+        } }
+    }
+    function setCursor(id) { Config.set("cursorTheme", id) }
+    function setCursorSize(px) { Config.set("cursorSize", px) }
     onOpenChanged: if (open) Qt.callLater(syncIndexes)
     onThemesChanged: syncIndexes()
     onCodesChanged: syncIndexes()
@@ -359,11 +395,14 @@ Singleton {
         themeIndex = Math.max(0, themes.findIndex(t => t.id === theme))
         codeIndex = Math.max(0, codes.findIndex(c => c.id === code))
         wallIndex = Math.max(0, wallpapers.indexOf(wallpaper))
+        cursorIndex = Math.max(0, cursorThemes.findIndex(t => t.id === Config.cursorTheme))
+        cursorSizeIndex = Math.max(0, cursorSizes.findIndex(s => s.value === Config.cursorSize))
         avatarIndex = Math.max(0, avatarChoices.indexOf(hasAvatar ? avatarSource : ""))
     }
     property int themeColumns: 3      // all three set by the window from its width
     property int codeColumns: 3
     property int wallColumns: 3
+    property int cursorColumns: 3
     // In the page list on the left: h from a page's left edge gets there, j/k switch pages,
     // l or Enter go back into the page
     property bool inList: false
@@ -403,12 +442,27 @@ Singleton {
         } else if (section === 2) {
             if (dx < 0) inList = true
             else if (dy < 0) section = 1
-            else if (dy > 0 && wallpapers.length) section = 3
+            else if (dy > 0 && sectionStep(1) >= 0) section = sectionStep(1)
+            else if (dy > 0) pageEdge(dy)
+        } else if (section === 4) {
+            const cols = Math.max(1, cursorColumns)
+            const row = Math.floor(cursorIndex / cols), lastRow = Math.floor((cursorThemes.length - 1) / cols)
+            if (dx < 0 && cursorIndex % cols === 0) inList = true
+            else if (dx) cursorIndex = Math.max(0, Math.min(cursorThemes.length - 1, cursorIndex + dx))
+            else if (dy > 0 && row < lastRow) cursorIndex = Math.min(cursorThemes.length - 1, cursorIndex + cols)
+            else if (dy > 0) section = 5
+            else if (dy < 0 && row > 0) cursorIndex -= cols
+            else if (dy < 0) section = 2
+        } else if (section === 5) {
+            if (dx < 0 && cursorSizeIndex === 0) inList = true
+            else if (dx) cursorSizeIndex = Math.max(0, Math.min(cursorSizes.length - 1, cursorSizeIndex + dx))
+            else if (dy < 0) section = 4
+            else if (dy > 0 && sectionStep(1) >= 0) section = sectionStep(1)
             else if (dy > 0) pageEdge(dy)
         } else {
             if (dx < 0 && wallIndex % wallColumns === 0) { inList = true; return }
             const i = wallIndex + dx + dy * wallColumns
-            if (dy < 0 && i < 0) { section = 2; return }
+            if (dy < 0 && i < 0) { section = sectionStep(-1); return }
             if (i >= 0 && i < wallpapers.length) wallIndex = i
             else if (dy > 0) pageEdge(dy)
         }
@@ -426,6 +480,8 @@ Singleton {
         if (section === 0) { if (themes[themeIndex]) applyTheme(themes[themeIndex].id) }
         else if (section === 1) { if (codes[codeIndex]) applyCode(codes[codeIndex].id) }
         else if (section === 3 && wallpapers[wallIndex]) setWallpaper(wallpapers[wallIndex])
+        else if (section === 4 && cursorThemes[cursorIndex]) setCursor(cursorThemes[cursorIndex].id)
+        else if (section === 5 && cursorSizes[cursorSizeIndex]) setCursorSize(cursorSizes[cursorSizeIndex].value)
     }
 
     // ---- Profile: the name to show, and a picture (~/.face, which login screens read too) ----
@@ -597,6 +653,8 @@ Singleton {
         themes.forEach((t, i) => add(t.name, "Theme", "palette", "appearance", "theme colour color accent", () => { section = 0; themeIndex = i }))
         add("Code colours", "Neovim's code colours, apart from the theme", "palette", "appearance", "code syntax highlighting neovim editor colour color scheme", () => { section = 1 })
         codes.forEach((c, i) => add(c.name, "Code colours", "palette", "appearance", "code syntax neovim colour color scheme", () => { section = 1; codeIndex = i }))
+        add("Cursor", "The pointer's look and size", "mouse", "appearance", "cursor pointer mouse arrow theme size", () => { section = 4 })
+        cursorThemes.forEach((t, i) => add(t.name, "Cursor", "mouse", "appearance", "cursor pointer mouse theme", () => { section = 4; cursorIndex = i }))
         add("Wallpaper", "Pictures in " + wallpaperDirShown, "palette", "appearance", "background picture desktop image", () => { section = 3 })
         add("Wallpaper folder", wallpaperDirShown + " · c to change it", "palette", "appearance", "wallpaper folder directory change pick location", () => { section = 3; chooseWallpaperDir() })
         wallpapers.forEach((w, i) => add(w.split("/").pop(), "Wallpaper", "image", "appearance", "wallpaper background picture", () => { section = 3; wallIndex = i }))
@@ -1337,7 +1395,7 @@ Singleton {
         "Icon=preferences-system",
         "Terminal=false",
         "Categories=Settings;",
-        "Keywords=preferences;control;keyboard;touchpad;trackpad;mouse;layout;storage;disk;clean;date;time zone;languages;programming;coding;apps;default apps;uninstall;volume;display;power;brightness;scale;battery;sleep;lock;night light;island;popups;notifications;hot corner;shortcuts;keybindings;keys;profile;avatar;picture;name;account;about;system;info;version;appearance;theme;colours;colors;accent;wallpaper;background;wifi;bluetooth;sound;",
+        "Keywords=preferences;control;keyboard;touchpad;trackpad;mouse;layout;storage;disk;clean;date;time zone;languages;programming;coding;apps;default apps;uninstall;volume;display;power;brightness;scale;battery;sleep;lock;night light;island;popups;notifications;hot corner;shortcuts;keybindings;keys;profile;avatar;picture;name;account;about;system;info;version;appearance;theme;colours;colors;accent;wallpaper;background;cursor;pointer;wifi;bluetooth;sound;",
         "StartupNotify=false",
         ""
     ].join("\n")

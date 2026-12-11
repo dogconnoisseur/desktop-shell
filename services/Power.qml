@@ -141,6 +141,8 @@ Singleton {
         function onPointerSpeedChanged() { inputApply.restart() }
         function onPointerAccelChanged() { inputApply.restart() }
         function onTrackpointSpeedChanged() { inputApply.restart() }
+        function onCursorThemeChanged() { inputApply.restart() }
+        function onCursorSizeChanged() { inputApply.restart() }
     }
 
     // ---- applying: a moment after the last change, so stepping through choices runs it once ----

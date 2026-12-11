@@ -100,11 +100,8 @@ LazyLoader {
                 else if (k === Qt.Key_J || k === Qt.Key_Down) Settings.move(0, 1)
                 else if ((k === Qt.Key_Tab || k === Qt.Key_Backtab) && Settings.pageId === "profile") Settings.profileSection = (Settings.profileSection + (k === Qt.Key_Backtab ? 2 : 1)) % 3
                 else if (k === Qt.Key_C && Settings.pageId === "appearance" && Settings.section === 3 && !Settings.inList) Settings.chooseWallpaperDir()
-                else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
-                    const n = Settings.wallpapers.length ? 4 : 3
-                    Settings.section = (Settings.section + (k === Qt.Key_Backtab ? n - 1 : 1)) % n
-                }
                 else if (k === Qt.Key_C && Settings.pageId === "profile" && Settings.profileSection === 2 && !Settings.inList) Settings.chooseLogoFile()
+                else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) Settings.nextSection(k === Qt.Key_Backtab ? -1 : 1)
                 else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) Settings.activate()
                 else return
                 e.accepted = true
@@ -737,6 +734,102 @@ LazyLoader {
                                 Layout.topMargin: 10
                             }
 
+                            // Cursor: the themes installed, as pictures of their cursors, and a size
+                            UiLabel {
+                                visible: Settings.cursorThemes.length > 0
+                                text: "Cursor"
+                                color: Theme.accentLight
+                                font.weight: Font.Bold
+                                Layout.topMargin: 26
+                            }
+                            UiLabel {
+                                visible: Settings.cursorThemes.length > 0
+                                text: "The pointer everywhere: in the shell, in apps, and in the ones that start next"
+                                color: Theme.fgDim
+                                font.pixelSize: Theme.fontLabel
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                Layout.bottomMargin: 8
+                            }
+                            Flow {
+                                id: cursorFlow
+                                visible: Settings.cursorThemes.length > 0
+                                Layout.fillWidth: true
+                                spacing: 14
+                                readonly property int columns: Math.max(1, Math.floor((width + spacing) / (156 + spacing)))
+                                onColumnsChanged: Settings.cursorColumns = columns
+                                Component.onCompleted: Settings.cursorColumns = columns
+                                Repeater {
+                                    id: cursorRepeater
+                                    model: Settings.cursorThemes
+                                    CursorCard {
+                                        required property var modelData
+                                        required property int index
+                                        images: modelData.images
+                                        name: modelData.name
+                                        current: modelData.id === Config.cursorTheme
+                                        picked: !Settings.inList && Settings.section === 4 && Settings.cursorIndex === index
+                                        onHovered: { Settings.inList = false; Settings.section = 4; Settings.cursorIndex = index }
+                                        onClicked: Settings.setCursor(modelData.id)
+                                    }
+                                }
+                            }
+                            // Its size: chips, as the terminal logos on the Profile page
+                            RowLayout {
+                                id: cursorSizes
+                                visible: Settings.cursorThemes.length > 0
+                                Layout.topMargin: 4
+                                spacing: 8
+                                UiLabel {
+                                    text: "Size"
+                                    color: Theme.fgDim
+                                    Layout.rightMargin: 4
+                                }
+                                Repeater {
+                                    model: Settings.cursorSizes
+                                    Rectangle {
+                                        id: sizeChip
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool picked: !Settings.inList && Settings.section === 5 && Settings.cursorSizeIndex === index
+                                        readonly property bool current: modelData.value === Config.cursorSize
+                                        implicitWidth: sizeRow.implicitWidth + 24
+                                        implicitHeight: 32
+                                        radius: Theme.radiusMedium
+                                        color: current ? Theme.accent : sizeMouse.containsMouse ? Theme.hover : Theme.fill
+                                        border.width: Theme.focusWidth
+                                        border.color: picked ? Theme.focusRing : "transparent"
+                                        Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
+                                        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
+                                        Row {
+                                            id: sizeRow
+                                            anchors.centerIn: parent
+                                            spacing: 6
+                                            Icon {
+                                                visible: sizeChip.current
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: Theme.icons.check
+                                                size: Theme.iconSmall
+                                                color: Theme.onAccent
+                                            }
+                                            UiLabel {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: sizeChip.modelData.label
+                                                color: sizeChip.current ? Theme.onAccent : Theme.fg
+                                            }
+                                        }
+                                        MouseArea {
+                                            id: sizeMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.section = 5; Settings.cursorSizeIndex = sizeChip.index }
+                                            onClicked: Settings.setCursorSize(sizeChip.modelData.value)
+                                        }
+                                    }
+                                }
+                            }
+
                             // Wallpaper
                             UiLabel {
                                 text: "Wallpaper"
@@ -818,10 +911,13 @@ LazyLoader {
                             // Keep what the keyboard is on in view: the page follows j/k down and back up
                             function onWallIndexChanged() { if (Settings.section === 3) page.reveal(wallRepeater.itemAt(Settings.wallIndex)) }
                             function onCodeIndexChanged() { if (Settings.section === 1) page.reveal(codeRepeater.itemAt(Settings.codeIndex)) }
+                            function onCursorIndexChanged() { if (Settings.section === 4) page.reveal(cursorRepeater.itemAt(Settings.cursorIndex)) }
                             function onSectionChanged() {
                                 if (Settings.section === 0) page.contentY = 0
                                 else if (Settings.section === 1) page.reveal(codeRepeater.itemAt(Settings.codeIndex))
                                 else if (Settings.section === 2) page.reveal(preview)
+                                else if (Settings.section === 4) page.reveal(cursorRepeater.itemAt(Settings.cursorIndex))
+                                else if (Settings.section === 5) page.reveal(cursorSizes)
                                 else page.reveal(wallRepeater.itemAt(Settings.wallIndex))
                             }
                         }
