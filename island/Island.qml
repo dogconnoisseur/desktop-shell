@@ -308,7 +308,9 @@ Item {
         Behavior on animW { id: wSpring; SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
         Behavior on animH { id: hSpring; SpringAnimation { spring: Theme.spring; damping: Theme.damping; epsilon: 0.3 } }
         // Close to the size it's springing to (its long, still tail aside): a move waits for this
-        readonly property bool nearRest: Math.abs(animW - wSpring.targetValue) < 4 && Math.abs(animH - hSpring.targetValue) < 3
+        // A spring that hasn't run since the shell loaded has no target yet: it's at rest
+        readonly property bool nearRest: (wSpring.targetValue === undefined || Math.abs(animW - wSpring.targetValue) < 4)
+                                         && (hSpring.targetValue === undefined || Math.abs(animH - hSpring.targetValue) < 3)
 
         // Only count as hovered after the pointer rests on the pill for a moment,
         // so passing over it on the way to a window's tab bar doesn't open it.
