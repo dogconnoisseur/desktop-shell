@@ -21,7 +21,10 @@ View {
     // A copy: the text right after "Copied", the pill only as wide as both
     readonly property bool compact: ev?.key === "clip" && !hasImage
     readonly property real compactW: 14 + 12 + 6 + statusTitle.implicitWidth + 8 + statusSub.implicitWidth + 16
+    // A key you pressed (Caps Lock, mic mute, a layout switch): a badge and its name
+    readonly property bool keyEvent: ev?.press === true
     wantW: isShot ? 320 : shotEvent || focusEvent ? Theme.dropWidth
+         : keyEvent ? keyRow.implicitWidth + 28
          : compact ? Math.min(460, compactW)
          : Math.min(460, Math.max(290, textW))
     wantH: shotEvent ? 76 : focusEvent ? 56 : 34
@@ -32,7 +35,7 @@ View {
         anchors.leftMargin: 14
         anchors.rightMargin: 16
         spacing: v.compact ? 6 : 10
-        visible: !v.focusEvent && !v.shotEvent
+        visible: !v.focusEvent && !v.shotEvent && !v.keyEvent
 
         // A copy's clipboard: small and lavender, right by "Copied"
         Icon {
@@ -59,6 +62,54 @@ View {
             text: v.ev?.subtitle ?? ""
             color: v.ev?.color ?? Theme.fgDim
             elide: Text.ElideRight
+        }
+    }
+
+    // ---- a key you pressed (Caps Lock, the mic mute key, a layout switch): a small badge for
+    // it, its name, and what it's set to now. The badge fills when the key's state wants noticing
+    // (Caps Lock on, the mic muted; a layout always). Pressed again while it shows, the pop-up
+    // stays and they flip ----
+    //   { key, press: true, mark: "A" or a glyph (markIcon), round, on, fill, title, state, stateColor }
+    RowLayout {
+        id: keyRow
+        anchors.centerIn: parent
+        spacing: 10
+        visible: v.keyEvent
+        readonly property bool on: v.ev?.on ?? false
+        readonly property color fill: v.ev?.fill ?? Theme.accent
+        Rectangle {
+            implicitWidth: Math.max(22, markText.implicitWidth + 12)
+            implicitHeight: 22
+            radius: v.ev?.round ? height / 2 : 6
+            color: keyRow.on ? keyRow.fill : "transparent"
+            border.width: 1.5
+            border.color: keyRow.on ? keyRow.fill : Theme.fgDim
+            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+            Behavior on implicitWidth { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+            Label {
+                id: markText
+                visible: !v.ev?.markIcon
+                anchors.centerIn: parent
+                text: v.ev?.mark ?? ""
+                color: keyRow.on ? Theme.onAccent : Theme.fgSoft
+                font.pixelSize: (v.ev?.mark ?? "").length > 1 ? Theme.fontSmall : Theme.fontBody
+                font.weight: Font.Bold
+            }
+            Icon {
+                visible: !!v.ev?.markIcon
+                anchors.centerIn: parent
+                text: v.ev?.mark ?? ""
+                size: Theme.iconSmall
+                color: keyRow.on ? Theme.onAccent : Theme.fgSoft
+            }
+        }
+        Label { text: v.ev?.title ?? ""; font.weight: Font.DemiBold }
+        Label {
+            text: v.ev?.state ?? ""
+            color: v.ev?.stateColor ?? Theme.fgDim
+            elide: Text.ElideRight
+            Layout.maximumWidth: 200
         }
     }
 

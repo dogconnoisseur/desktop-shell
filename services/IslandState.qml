@@ -282,6 +282,8 @@ Singleton {
         function clearNotifs(): void { Notifs.clearAll() }
         // Show the charging pop-up without plugging in.
         function charge(): void { root.showCharging() }
+        // The Caps Lock key was pressed (hypr/shell.lua: a bind that doesn't take the key)
+        function caps(): void { capsCheck.restart() }
         // SUPER+T stepped the tiling layout (hypr/shell.lua): scrolling, dwindle or master
         function layout(name: string): void { root.showLayout(name) }
         // A pop-up from anything outside the shell (scripts/island wraps this). One JSON object:
@@ -399,9 +401,11 @@ Singleton {
         target: Audio
         function onMicMutedChanged() {
             if (!Config.showMicMute) return
-            root.pushStatus(Audio.micMuted
-                ? { key: "micmute", icon: Theme.icons.micOff, color: Theme.red, title: "Microphone off", subtitle: "Muted" }
-                : { key: "micmute", icon: Theme.icons.mic, color: Theme.micColor, title: "Microphone on", subtitle: "Unmuted" })
+            // A key's pill (StatusView): a round badge, red when muted
+            const m = Audio.micMuted
+            root.pushStatus({ key: "micmute", press: true, round: true, markIcon: true,
+                              mark: m ? Theme.icons.micOff : Theme.icons.mic, on: m, fill: Theme.red,
+                              title: "Microphone", state: m ? "muted" : "on", stateColor: m ? Theme.red : Theme.fgDim })
         }
     }
     // Announce when an app starts using the mic or camera (the dots beside the pill stay on).
@@ -428,6 +432,56 @@ Singleton {
         function onFinished(path) {
             root.pushStatus({ key: "download", icon: Theme.icons.download, color: Theme.green, path: path,
                               title: "Downloaded", subtitle: path.split("/").pop() })
+        }
+    }
+    // Caps Lock and the keyboard layout: the keyboard gives no feedback of its own when they change.
+    // Hyprland says nothing about Caps Lock, so the key tells the shell (call island caps) and
+    // the state comes from the keyboard Hyprland calls main; a layout switch is an event.
+    Timer { id: capsCheck; interval: 40; onTriggered: capsProc.running = true }   // the key has done its work
+    Process {
+        id: capsProc
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let d = {}
+                try { d = JSON.parse(text) } catch (e) { return }
+                const kb = (d.keyboards ?? []).find(k => k.main) ?? d.keyboards?.[0]
+                if (!kb || !Config.showKeyboard) return
+                // A key's pill (StatusView): a key that fills when it's on, A or a
+                const on = kb.capsLock
+                root.pushStatus({ key: "caps", press: true, mark: on ? "A" : "a", on: on,
+                                  title: "Caps Lock", state: on ? "on" : "off", stateColor: on ? Theme.accentLight : Theme.fgDim })
+            }
+        }
+    }
+    property string kbLayoutName: ""
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name !== "activelayout") return
+            // "keyboard name,layout name": the layout's name may hold commas, the keyboard's doesn't
+            const name = event.data.slice(event.data.indexOf(",") + 1)
+            const was = root.kbLayoutName
+            root.kbLayoutName = name
+            if (!was || name === was || !Config.showKeyboard) return
+            layoutProc.running = true
+        }
+    }
+    // Which of your layouts it is now, for its short name ("us,fr" and the index)
+    Process {
+        id: layoutProc
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let d = {}
+                try { d = JSON.parse(text) } catch (e) { return }
+                const kb = (d.keyboards ?? []).find(k => k.main) ?? d.keyboards?.[0]
+                if (!kb) return
+                const code = (kb.layout ?? "").split(",")[kb.active_layout_index ?? 0] ?? ""
+                // A key's pill (StatusView): a key with the layout's code, and its full name
+                root.pushStatus({ key: "kblayout", press: true, mark: code.toUpperCase(), on: true,
+                                  title: "Keyboard", state: kb.active_keymap || root.kbLayoutName })
+            }
         }
     }
     // An app asks for attention (Hyprland marks its window urgent): a terminal's bell, a browser

@@ -615,6 +615,7 @@ Singleton {
             { group: "Pop-ups", key: "showNetwork", title: "Wi-Fi and network" },
             { group: "Pop-ups", key: "showPrivacy", title: "Microphone and camera use", detail: "The dots beside the island stay on either way" },
             { group: "Pop-ups", key: "showMicMute", title: "Microphone mute key" },
+            { group: "Pop-ups", key: "showKeyboard", title: "Caps Lock and keyboard layout", detail: "When Caps Lock turns on or off, or you switch layouts" },
             { group: "Pop-ups", key: "showCaptures", title: "Screenshots and recordings", detail: "The preview you can click to open" },
             { group: "Pop-ups", key: "showClaude", title: "Claude Code", detail: "When it needs you, when a long turn is done, high usage" },
             { group: "Pop-ups", key: "showShifts", title: "Work shift reminders", detail: "An hour and 15 minutes before" },

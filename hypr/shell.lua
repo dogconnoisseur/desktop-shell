@@ -130,6 +130,10 @@ hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shor
 hl.bind("SUPER + L", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call lock lock || pidof hyprlock || hyprlock"))
 hl.config({ misc = { allow_session_lock_restore = true } })
 
+-- Caps Lock: the island says whether it's on now. The bind lets the key do its usual work
+-- (non_consuming); Caps Lock turned into Escape or Ctrl in Settings never gets here.
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island caps"), { non_consuming = true, ignore_mods = true, release = true })
+
 -- Tiling layout: step through scrolling (columns side by side on a strip that scrolls to the
 -- focused one), dwindle (each window splits the last one's space in two, a spiral) and master.
 -- The island says which. Lasts until the config reloads, which brings back hyprland.lua's.

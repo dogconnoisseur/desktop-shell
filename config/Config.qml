@@ -24,6 +24,7 @@ Singleton {
     property alias showNetwork: island.showNetwork      // connected, disconnected
     property alias showPrivacy: island.showPrivacy      // an app starts using the mic or camera
     property alias showMicMute: island.showMicMute      // the mic mute key
+    property alias showKeyboard: island.showKeyboard    // Caps Lock on or off, the keyboard layout switching
     property alias showCaptures: island.showCaptures    // screenshot and recording previews
     property alias showClaude: island.showClaude        // Claude Code needs you, is done, usage
     property alias showShifts: island.showShifts        // work shift reminders
@@ -105,6 +106,7 @@ Singleton {
             property bool showNetwork: true
             property bool showPrivacy: true
             property bool showMicMute: true
+            property bool showKeyboard: true
             property bool showCaptures: true
             property bool showClaude: true
             property bool showShifts: true
