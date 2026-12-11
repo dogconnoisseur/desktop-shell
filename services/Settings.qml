@@ -263,7 +263,7 @@ Singleton {
 
     // ---- Terminal logo (Profile): fastfetch's, written into its config by scripts/theme (LOGOS
     // there). A file of yours, picked (c) or dropped on the preview, is kept as text: a picture
-    // drawn in coloured half blocks. The preview is fastfetch's own output for the picked tile ----
+    // made ASCII art in the accent. The preview is fastfetch's own output for the picked tile ----
     property string fastfetchLogo: "tree"
     property string logoFileName: ""        // the file of yours, once there is one
     readonly property var logoChoices: [

@@ -294,7 +294,7 @@ Flickable {
                     width: parent.width - 28
                     textFormat: Text.RichText
                     text: Settings.logoPreview
-                    font.family: Theme.font
+                    font.family: Settings.termFont || Theme.font   // the terminal's, so pictures line up as they will there
                     font.pixelSize: Theme.fontSmall
                     color: Theme.fg
                     lineHeight: 1.0

@@ -9,8 +9,8 @@
   theme wallpaper <path>  set the wallpaper on every monitor, now and after a restart
   theme logo <id>         fastfetch's logo: tree, distro, small, none, or file (LOGOS below)
   theme logofile <path>   fastfetch's logo from a file of yours: text (ASCII art, with $1–$9
-                          colours as fastfetch takes them) or a picture (drawn in text 24 wide:
-                          by chafa when it's installed, else in coloured half blocks). Kept in ~/.local/share/islet/fastfetch-logo.txt,
+                          colours as fastfetch takes them) or a picture (made ASCII art 60 wide
+                          in the accent, from its brightness, by ImageMagick). Kept in ~/.local/share/islet/fastfetch-logo.txt,
                           so it stays if the original moves
   theme preview <id>      what fastfetch shows with this logo, as HTML (the Settings preview)
   theme fonts             the monospace fonts installed, as JSON: [{"family", "nerd"}] (nerd: has
@@ -182,50 +182,43 @@ def logo_file(path):
     """The logo for a file of yours (text: what logofile made of it)."""
     if not path or not os.path.exists(path):
         return LOGOS["distro"][2]
-    return '{ "type": "file", "source": %s, %s }' % (json.dumps(path), LOGO_PADDING)
+    # $1 in the text, as picture_text writes it, is the accent (as the distribution's logo)
+    return ('{ "type": "file", "source": %s, %s, "color": { "1": "38;2;{{accentLight:rgb}}" } }'
+            % (json.dumps(path), LOGO_PADDING))
 
 
-def picture_text(src, width=24):
-    """A picture as text for a terminal, 24 wide and 12 tall. With chafa installed, its symbols
-    (finer than blocks; plain colours only, so the file works anywhere: fastfetch draws a picture
-    itself only in a real terminal, not for the Settings preview). Without it, half blocks: each
-    character two pixels tall, its upper half (▀) in one pixel's colour and the rest in the one
-    below, from ImageMagick; see-through stays blank."""
-    if shutil.which("chafa"):
-        r = subprocess.run(["chafa", "--format", "symbols", "--colors", "full", "--polite", "on",
-                            "--animate", "off", "--size", f"{width}x{width // 2}", src],
-                           capture_output=True, text=True, timeout=30)
-        if r.returncode == 0 and r.stdout.strip():
-            return r.stdout.rstrip("\n") + "\n"
-    out = subprocess.run(["magick", src + "[0]", "-auto-orient", "-resize", f"{width}x{width}",
-                          "-background", "none", "-gravity", "center", "-extent", f"{width}x{width}",
-                          "-depth", "8", "txt:-"], capture_output=True, text=True, timeout=30).stdout
+def picture_text(src, width=60):
+    """A picture as ASCII art, 60 wide: each spot's brightness picks a character along RAMP,
+    darkest to brightest, on the terminal's own background, in the accent ($1, which logo_file
+    colours). Done as image-to-ASCII sites do it, not by matching shapes (chafa's way), which
+    turns a detailed picture to noise at this size. The darker half is pushed to black first,
+    so a grey background drops away and the subject stands out; then the contrast is raised."""
+    # A character is about twice as tall as it is wide: half as many rows as the picture's
+    # shape would give, and at most 50 of them
+    size = subprocess.run(["magick", "identify", "-format", "%w %h", src + "[0]"],
+                          capture_output=True, text=True, timeout=30).stdout.split()
+    w, h = (int(size[0]), int(size[1])) if len(size) == 2 else (1, 1)
+    rows = max(1, min(50, round(width * h / w / 2)))
+    cols = width if rows < 50 else max(1, round(50 * 2 * w / h))
+    out = subprocess.run(["magick", src + "[0]", "-auto-orient", "-background", "black", "-flatten",
+                          "-colorspace", "gray", "-level", "45%,100%", "-sigmoidal-contrast", "3,50%",
+                          "-resize", f"{cols}x{rows}!", "-depth", "8", "txt:-"],
+                         capture_output=True, text=True, timeout=30).stdout
     px = {}
     for line in out.splitlines()[1:]:
         m = re.match(r"(\d+),(\d+):\s*\(([^)]*)\)", line)
-        if not m:
-            continue
-        v = [float(c) for c in m[3].split(",")]
-        v = v + [255] if len(v) == 3 else [v[0], v[0], v[0], v[1]] if len(v) == 2 else v
-        px[int(m[1]), int(m[2])] = [int(round(c)) for c in v[:4]]
+        if m:
+            px[int(m[1]), int(m[2])] = float(m[3].split(",")[0])
     if not px:
         sys.exit(f"theme: can't read the picture {src}")
-    rows = []
-    for y in range(0, width, 2):
-        row = ""
-        for x in range(width):
-            t, b = px.get((x, y), [0, 0, 0, 0]), px.get((x, y + 1), [0, 0, 0, 0])
-            top, bottom = t[3] > 100, b[3] > 100
-            if top and bottom:
-                row += "\x1b[38;2;%d;%d;%d;48;2;%d;%d;%dm▀\x1b[0m" % (*t[:3], *b[:3])
-            elif top:
-                row += "\x1b[38;2;%d;%d;%dm▀\x1b[0m" % tuple(t[:3])
-            elif bottom:
-                row += "\x1b[38;2;%d;%d;%dm▄\x1b[0m" % tuple(b[:3])
-            else:
-                row += " "
-        rows.append(row)
-    return "\n".join(rows) + "\n"
+    lines = ["".join(RAMP[min(len(RAMP) - 1, int(px.get((x, y), 0) / 256 * len(RAMP)))]
+                     for x in range(cols)).rstrip() for y in range(rows)]
+    while lines and not lines[0]: lines.pop(0)       # blank rows above and below aside
+    while lines and not lines[-1]: lines.pop()
+    return "$1" + "\n".join(lines) + "\n"
+
+
+RAMP = " .:-=+*#%@"   # darkest to brightest, as on image-to-ASCII sites
 
 
 def logo_text(logo_id):
@@ -237,9 +230,11 @@ def logo_text(logo_id):
 
 
 def ansi_html(text):
-    """fastfetch's coloured output as HTML for a Qt Text: its colours and bold, spaces kept."""
+    """fastfetch's coloured output as HTML for a Qt Text: its colours, bold and reverse (chafa's
+    pictures draw see-through edges with it), spaces kept."""
     import html
-    out, fg, bg, bold = [], None, None, False
+    out, fg, bg, bold, inv = [], None, None, False, False
+    behind = (state().get("colors") or {}).get("bg", "#1e1e1e")   # the terminal's background
     pos = 0
     for m in re.finditer(r"\x1b\[([?0-9;]*)([A-Za-z])", text + "\x1b[m"):
         chunk = text[pos:m.start()]
@@ -251,7 +246,8 @@ def ansi_html(text):
                 if not line: continue
                 t = html.escape(line).replace(" ", "&nbsp;")
                 if bold: t = f"<b>{t}</b>"
-                style = (f"color:{fg};" if fg else "") + (f"background-color:{bg};" if bg else "")
+                f, b = (bg or behind, fg) if inv else (fg, bg)
+                style = (f"color:{f};" if f else "") + (f"background-color:{b};" if b else "")
                 if style: t = f'<span style="{style}">{t}</span>'
                 out.append(t)
         if m.group(2) != "m" or m.group(1).startswith("?"):
@@ -260,8 +256,10 @@ def ansi_html(text):
         i = 0
         while i < len(codes):
             c = codes[i]
-            if c == 0: fg, bg, bold = None, None, False
+            if c == 0: fg, bg, bold, inv = None, None, False, False
             elif c == 1: bold = True
+            elif c == 7: inv = True
+            elif c == 27: inv = False
             elif c == 22: bold = False
             elif c == 39: fg = None
             elif c == 49: bg = None
