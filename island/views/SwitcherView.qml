@@ -8,7 +8,7 @@ import qs.components
 
 // Alt+Tab (services/Switcher.qml), laid out as Windows does it: a card for each window, the one
 // you were last in first, with its app's icon and window title along the top and the icon large
-// below; the picked card outlined in the accent. Keys, while Alt is held: Tab or l
+// below; the picked card outlined as keyboard focus is everywhere. Keys, while Alt is held: Tab or l
 // on, Shift+Tab or h back; Enter goes there, Esc stays where you are. Letting go of Alt goes
 // there too (hypr/shell.lua watches it). A click on one goes to it.
 View {
@@ -53,15 +53,15 @@ View {
         highlightFollowsCurrentItem: false
         onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
         Behavior on contentX { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
-        // The focus: one frame in the accent that glides to the picked card (over the cards)
+        // The focus: one frame that glides to the picked card (over the cards)
         highlight: Rectangle {
             z: 2
             x: row.currentItem?.x ?? 0
             width: v.cardW; height: v.cardH
             radius: 8
             color: "transparent"
-            border.width: 2
-            border.color: Theme.accent
+            border.width: Theme.focusWidth
+            border.color: Theme.focusRing   // the keyboard's focus, as everywhere else
             Behavior on x { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
         }
         delegate: Rectangle {
