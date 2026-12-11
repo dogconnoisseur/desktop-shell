@@ -8,6 +8,7 @@ import qs.components
 // `row(dev)` describes a device as { icon, iconColor, name, bold, status, statusColor }.
 ListView {
     id: list
+    TouchpadMomentum {}   // touchpad swipes coast on
     property var entries: []
     property var row: dev => ({})
     property int selected: 0

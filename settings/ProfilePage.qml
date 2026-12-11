@@ -10,11 +10,14 @@ import qs.components
 //   h/j/k/l                  move            Enter   crop and use the picture
 Flickable {
     id: page
+    TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
+    ScrollThumb { flick: page }
     PageIn { target: page }   // fades in when shown
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+    // Keys glide the page; a touchpad moves it itself (an animation there would lag and stop its coasting)
+    Behavior on contentY { enabled: !touchpad.active; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
     property bool compact: false
     // Geist is tight at heading size: a little air between the name's letters (and as you edit it)

@@ -251,6 +251,7 @@ View {
     // ---- every app, as a grid (nothing typed) ----
     GridView {
         id: grid
+        TouchpadMomentum {}   // touchpad swipes coast on
         visible: Launcher.browsing
         anchors { top: header.bottom; left: parent.left; right: parent.right; topMargin: 7; leftMargin: 14; rightMargin: 14 }
         height: v.gridRows * v.cellH

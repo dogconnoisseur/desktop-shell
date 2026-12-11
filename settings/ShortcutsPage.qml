@@ -9,11 +9,14 @@ import qs.components
 // from the search scrolls into view and lights up for a moment.
 Flickable {
     id: page
+    TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
+    ScrollThumb { flick: page }
     PageIn { target: page }   // fades in when shown
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    Behavior on contentY { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
+    // Keys glide the page; a touchpad moves it itself (an animation there would lag and stop its coasting)
+    Behavior on contentY { enabled: !touchpad.active; NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
 
     property bool compact: false
     function scroll(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy)) }

@@ -375,6 +375,7 @@ LazyLoader {
                         }
                         ListView {
                             id: list
+                            TouchpadMomentum {}   // touchpad swipes coast on
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.leftMargin: parent.pad
@@ -470,6 +471,7 @@ LazyLoader {
                     // ---- one package in full ----
                     Flickable {
                         id: detailFlick
+                        TouchpadMomentum {}   // touchpad swipes coast on
                         visible: !!Store.detail
                         Layout.fillWidth: true
                         Layout.fillHeight: true

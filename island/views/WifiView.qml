@@ -95,6 +95,7 @@ View {
 
     ListView {
         id: list
+        TouchpadMomentum {}   // touchpad swipes coast on
         visible: v.listShown
         anchors { top: header.bottom; left: parent.left; right: parent.right; topMargin: 10; leftMargin: 12; rightMargin: 12 }
         height: v.visibleRows * v.rowH + (Wifi.asking || Wifi.trying ? v.askH : 0)

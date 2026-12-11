@@ -286,6 +286,7 @@ LazyLoader {
                     // its own, or the pages beside it would be pushed past the window's bottom
                     Flickable {
                         id: sideFlick
+                        TouchpadMomentum {}   // touchpad swipes coast on
                         // Wider by the scroll bar's lane while it shows, so the names keep their room
                         readonly property int lane: sideThumb.visible ? 10 : 0
                         Layout.preferredWidth: win.listWidth + lane
@@ -607,6 +608,8 @@ LazyLoader {
                     // ---- Appearance ----
                     Flickable {
                         id: page
+                        TouchpadMomentum { id: appearanceTouchpad }   // touchpad swipes coast on
+                        ScrollThumb { flick: page }
                         visible: Settings.pageId === "appearance" && !Settings.query
                         PageIn { target: page }   // fades in when shown
                         Layout.fillWidth: true
@@ -622,7 +625,7 @@ LazyLoader {
                             if (y < contentY + 10) contentY = Math.max(0, y - 40)
                             else if (y + item.height > contentY + height - 10) contentY = Math.min(contentHeight - height, y + item.height - height + 40)
                         }
-                        Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+                        Behavior on contentY { enabled: !appearanceTouchpad.active; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
                         ColumnLayout {
                             id: body

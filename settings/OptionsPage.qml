@@ -12,11 +12,14 @@ import qs.components
 //   h/l   pick a choice or a button, move a slider (h at the left: the page list)
 Flickable {
     id: page
+    TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
+    ScrollThumb { flick: page }
     PageIn { target: page }   // fades in when shown
     contentHeight: body.implicitHeight + 48
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    Behavior on contentY { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+    // Keys glide the page; a touchpad moves it itself (an animation there would lag and stop its coasting)
+    Behavior on contentY { enabled: !touchpad.active; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
 
     property bool compact: false
     property string pageId: ""

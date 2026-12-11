@@ -86,6 +86,7 @@ View {
 
     ListView {
         id: list
+        TouchpadMomentum {}   // touchpad swipes coast on
         anchors { top: header.bottom; left: parent.left; right: parent.right; topMargin: 8; leftMargin: 10; rightMargin: 10 }
         implicitHeight: {
             let h = 0
