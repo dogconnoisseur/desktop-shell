@@ -7,6 +7,12 @@
   theme apply <id>        write themes/<id>.json's colours into every app's config and reload them
   theme code <id>         the same with these code colours (themes/code/<id>.json, or "accent")
   theme wallpaper <path>  set the wallpaper on every monitor, now and after a restart
+  theme logo <id>         fastfetch's logo: tree, distro, small, none, or file (LOGOS below)
+  theme logofile <path>   fastfetch's logo from a file of yours: text (ASCII art, with $1–$9
+                          colours as fastfetch takes them) or a picture (drawn in text 24 wide:
+                          by chafa when it's installed, else in coloured half blocks). Kept in ~/.local/share/islet/fastfetch-logo.txt,
+                          so it stays if the original moves
+  theme preview <id>      what fastfetch shows with this logo, as HTML (the Settings preview)
   theme wallpapers <dir>  pick wallpapers from this folder in Settings ("default": ~/Pictures/Wallpapers,
                           or ~/Pictures without it)
 
@@ -132,7 +138,162 @@ def save_state(**changes):
     write(STATE, json.dumps(s, indent=2) + "\n")
 
 
-def render(template, colors):
+# fastfetch's logo, picked in Settings (Apps → Terminal): what goes in its config's "logo", with
+# theme colours as in the templates, and how many blank lines centre the eight lines of info
+# beside it. The Christmas tree is in three tiers: a butter star and lights, green branch edges
+# over darker needles, red baubles and baubles in the accent, on a brown trunk ($1–$6)
+LOGO_PADDING = '"padding": { "top": 1, "left": 2, "right": 3 }'
+LOGOS = {
+    "tree": ("Christmas tree", 3, """{
+    "type": "data",
+    "source": "        $1★\\n       $2/$6^$2\\\\\\n      $2/$6^$3●$6^$2\\\\\\n     $2/$1*$6^^^$4●$2\\\\\\n      $2/$6^$1*$6^$2\\\\\\n     $2/$3●$6^^^^$2\\\\\\n    $2/$6^^^$1*$6^$4●$6^$2\\\\\\n     $2/$6^$3●$6^^^$2\\\\\\n    $2/$1*$6^^^^$4●$6^$2\\\\\\n   $2/$6^^$3●$6^^^$1*$6^^$2\\\\\\n  $2/$4●$6^^^$1*$6^^^^$3●$6^$2\\\\\\n       $5|_|",
+    """ + LOGO_PADDING + """,
+    "color": {
+      "1": "38;2;242;196;107",
+      "2": "38;2;110;190;120",
+      "3": "38;2;235;95;95",
+      "4": "38;2;{{accentLight:rgb}}",
+      "5": "38;2;160;110;70",
+      "6": "38;2;60;130;80"
+    }
+  }"""),
+    # Your distribution's own logo, large or small, in the accent
+    "distro": ("Distribution", 0, """{
+    "type": "builtin",
+    """ + LOGO_PADDING + """,
+    "color": { "1": "38;2;{{accentLight:rgb}}", "2": "38;2;{{accentPale:rgb}}" }
+  }"""),
+    "small": ("Distribution, small", 0, """{
+    "type": "small",
+    """ + LOGO_PADDING + """,
+    "color": { "1": "38;2;{{accentLight:rgb}}", "2": "38;2;{{accentPale:rgb}}" }
+  }"""),
+    "none": ("None", 0, '{ "type": "none" }'),
+    "file": ("Your file", 0, None),   # logo_file(): from the file in the state
+}
+PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
+
+
+def logo_file(path):
+    """The logo for a file of yours (text: what logofile made of it)."""
+    if not path or not os.path.exists(path):
+        return LOGOS["distro"][2]
+    return '{ "type": "file", "source": %s, %s }' % (json.dumps(path), LOGO_PADDING)
+
+
+def picture_text(src, width=24):
+    """A picture as text for a terminal, 24 wide and 12 tall. With chafa installed, its symbols
+    (finer than blocks; plain colours only, so the file works anywhere: fastfetch draws a picture
+    itself only in a real terminal, not for the Settings preview). Without it, half blocks: each
+    character two pixels tall, its upper half (▀) in one pixel's colour and the rest in the one
+    below, from ImageMagick; see-through stays blank."""
+    if shutil.which("chafa"):
+        r = subprocess.run(["chafa", "--format", "symbols", "--colors", "full", "--polite", "on",
+                            "--animate", "off", "--size", f"{width}x{width // 2}", src],
+                           capture_output=True, text=True, timeout=30)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.rstrip("\n") + "\n"
+    out = subprocess.run(["magick", src + "[0]", "-auto-orient", "-resize", f"{width}x{width}",
+                          "-background", "none", "-gravity", "center", "-extent", f"{width}x{width}",
+                          "-depth", "8", "txt:-"], capture_output=True, text=True, timeout=30).stdout
+    px = {}
+    for line in out.splitlines()[1:]:
+        m = re.match(r"(\d+),(\d+):\s*\(([^)]*)\)", line)
+        if not m:
+            continue
+        v = [float(c) for c in m[3].split(",")]
+        v = v + [255] if len(v) == 3 else [v[0], v[0], v[0], v[1]] if len(v) == 2 else v
+        px[int(m[1]), int(m[2])] = [int(round(c)) for c in v[:4]]
+    if not px:
+        sys.exit(f"theme: can't read the picture {src}")
+    rows = []
+    for y in range(0, width, 2):
+        row = ""
+        for x in range(width):
+            t, b = px.get((x, y), [0, 0, 0, 0]), px.get((x, y + 1), [0, 0, 0, 0])
+            top, bottom = t[3] > 100, b[3] > 100
+            if top and bottom:
+                row += "\x1b[38;2;%d;%d;%d;48;2;%d;%d;%dm▀\x1b[0m" % (*t[:3], *b[:3])
+            elif top:
+                row += "\x1b[38;2;%d;%d;%dm▀\x1b[0m" % tuple(t[:3])
+            elif bottom:
+                row += "\x1b[38;2;%d;%d;%dm▄\x1b[0m" % tuple(b[:3])
+            else:
+                row += " "
+        rows.append(row)
+    return "\n".join(rows) + "\n"
+
+
+def logo_text(logo_id):
+    """What goes in fastfetch's "logo", and the blank lines to put above the info."""
+    if logo_id == "file":
+        return logo_file(state().get("logoFile")), 0
+    name, breaks, text = LOGOS.get(logo_id, LOGOS["tree"])
+    return text, breaks
+
+
+def ansi_html(text):
+    """fastfetch's coloured output as HTML for a Qt Text: its colours and bold, spaces kept."""
+    import html
+    out, fg, bg, bold = [], None, None, False
+    pos = 0
+    for m in re.finditer(r"\x1b\[([?0-9;]*)([A-Za-z])", text + "\x1b[m"):
+        chunk = text[pos:m.start()]
+        pos = m.end()
+        if chunk:
+            lines = chunk.split("\n")
+            for i, line in enumerate(lines):
+                if i: out.append("<br>")
+                if not line: continue
+                t = html.escape(line).replace(" ", "&nbsp;")
+                if bold: t = f"<b>{t}</b>"
+                style = (f"color:{fg};" if fg else "") + (f"background-color:{bg};" if bg else "")
+                if style: t = f'<span style="{style}">{t}</span>'
+                out.append(t)
+        if m.group(2) != "m" or m.group(1).startswith("?"):
+            continue
+        codes = [int(c) if c else 0 for c in m.group(1).split(";")]
+        i = 0
+        while i < len(codes):
+            c = codes[i]
+            if c == 0: fg, bg, bold = None, None, False
+            elif c == 1: bold = True
+            elif c == 22: bold = False
+            elif c == 39: fg = None
+            elif c == 49: bg = None
+            elif c in (38, 48) and i + 4 < len(codes) and codes[i + 1] == 2:
+                hexa = "#%02x%02x%02x" % tuple(codes[i + 2:i + 5]); i += 4
+                if c == 38: fg = hexa
+                else: bg = hexa
+            i += 1
+    return "".join(out)
+
+
+def preview(logo_id):
+    s = state()
+    colors = s.get("colors") or combined(s.get("theme", "violet"), s.get("code", "accent"))
+    text = render("fastfetch.jsonc", colors, logo_id)
+    tmp = os.path.join(DATA, "fastfetch-preview.jsonc")
+    write(tmp, text)
+    try:
+        # Through your login shell, so its Shell line names that and not this script (": "
+        # after it keeps the shell from handing its place to fastfetch)
+        shell = os.environ.get("SHELL") or "/bin/sh"
+        out = subprocess.run([shell, "-c", 'fastfetch -c "$1" --pipe false; :', "sh", tmp],
+                             capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    # Blank lines at the ends aside
+    print(ansi_html(out.strip("\n")))
+
+
+def render(template, colors, logo_id=None):
+    with open(f"{THEMES}/templates/{template}") as f:
+        text = f.read()
+    # The logo first (its colours are filled in with the rest)
+    logo, breaks = logo_text(logo_id or state().get("logo", "tree"))
+    text = text.replace("{{logo}}", logo).replace("{{logoBreaks}}", '    "break",\n' * breaks)
+
     def sub(m):
         name, form = m.group(1), m.group(2)
         if name == "folder" and name not in colors:
@@ -145,8 +306,7 @@ def render(template, colors):
         if form == ":rgb":
             return ";".join(str(int(hexa[i:i + 2], 16)) for i in (1, 3, 5))
         return hexa
-    with open(f"{THEMES}/templates/{template}") as f:
-        return re.sub(r"\{\{(\w+)(:bare|:rgb)?\}\}", sub, f.read())
+    return re.sub(r"\{\{(\w+)(:bare|:rgb)?\}\}", sub, text)
 
 
 def backup():
@@ -270,6 +430,13 @@ def wallpaper(path):
     save_state(wallpaper=picked, wallpaperFile=path)
 
 
+def write_fastfetch():
+    target = TARGETS["fastfetch.jsonc"]
+    if ours("fastfetch.jsonc", target):
+        s = state()
+        write(target, render("fastfetch.jsonc", s.get("colors") or combined(s.get("theme", "violet"), s.get("code", "accent"))))
+
+
 def main():
     args = sys.argv[1:]
     if args == ["list"]:
@@ -285,6 +452,28 @@ def main():
         apply(theme_id=args[1])
     elif len(args) == 2 and args[0] == "code":
         apply(code_id=args[1])
+    elif args == ["logos"]:
+        print(json.dumps([{"id": k, "name": v[0]} for k, v in LOGOS.items()]))
+    elif len(args) == 2 and args[0] == "logo":
+        if args[1] not in LOGOS:
+            sys.exit(f"theme: no logo {args[1]!r} (see: theme logos)")
+        save_state(logo=args[1])
+        write_fastfetch()
+    elif len(args) == 2 and args[0] == "logofile":
+        src = os.path.abspath(os.path.expanduser(args[1]))
+        if not os.path.isfile(src):
+            sys.exit(f"theme: no such file: {src}")
+        dest = os.path.join(DATA, "fastfetch-logo.txt")
+        if src.lower().endswith(PICTURES):
+            text = picture_text(src)
+        else:
+            with open(src, errors="replace") as f:
+                text = f.read()
+        write(dest, text)
+        save_state(logo="file", logoFile=dest, logoName=os.path.basename(src))
+        write_fastfetch()
+    elif len(args) == 2 and args[0] == "preview":
+        preview(args[1])
     elif len(args) == 2 and args[0] == "wallpaper":
         wallpaper(args[1])
     elif len(args) == 2 and args[0] == "wallpapers":

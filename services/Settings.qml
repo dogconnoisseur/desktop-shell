@@ -185,6 +185,8 @@ Singleton {
                     const s = JSON.parse(text)
                     root.theme = s.theme ?? "violet"
                     root.code = s.code ?? "accent"
+                    root.fastfetchLogo = s.logo ?? "tree"
+                    root.logoFileName = s.logoFile ? (s.logoName ?? "Your file") : ""
                     root.wallpaperDirSet = s.wallpaperDir ?? ""
                     if (s.wallpaper) root.wallpaper = s.wallpaper
                     root.wallpaperFile = s.wallpaperFile ?? s.wallpaper ?? ""
@@ -250,6 +252,63 @@ Singleton {
         if (!path) return ""
         const f = thumbs[path] ?? path
         return "file://" + f.split("/").map(encodeURIComponent).join("/")
+    }
+
+    // ---- Terminal logo (Profile): fastfetch's, written into its config by scripts/theme (LOGOS
+    // there). A file of yours, picked (c) or dropped on the preview, is kept as text: a picture
+    // drawn in coloured half blocks. The preview is fastfetch's own output for the picked tile ----
+    property string fastfetchLogo: "tree"
+    property string logoFileName: ""        // the file of yours, once there is one
+    readonly property var logoChoices: [
+        { id: "tree", name: "Christmas tree" }, { id: "distro", name: "Distribution" },
+        { id: "small", name: "Small" }, { id: "none", name: "None" }
+    ].concat(logoFileName ? [{ id: "file", name: logoFileName }] : [])
+    property int logoIndex: 0
+    property string logoPreview: ""         // HTML
+    property string logoPreviewOf: ""
+    function setFastfetchLogo(id) {
+        if (id === fastfetchLogo) return
+        fastfetchLogo = id
+        Quickshell.execDetached([script, "logo", id])
+    }
+    // The preview follows the picked tile (the keys, or the pointer), a moment after it settles
+    readonly property string logoShown: profileSection === 2 ? (logoChoices[logoIndex]?.id ?? fastfetchLogo) : fastfetchLogo
+    onLogoShownChanged: logoPreviewWait.restart()
+    Timer { id: logoPreviewWait; interval: 120; onTriggered: root.loadLogoPreview() }
+    function loadLogoPreview() {
+        if (logoPreviewer.running) { logoPreviewWait.restart(); return }
+        logoPreviewer.command = [script, "preview", logoShown]
+        logoPreviewer.running = true
+    }
+    Process {
+        id: logoPreviewer
+        stdout: StdioCollector {
+            onStreamFinished: { root.logoPreview = text.trim(); root.logoPreviewOf = root.logoShown }
+        }
+    }
+    function chooseLogoFile() {
+        if (logoPicker.running) return
+        logoPicker.command = [Quickshell.shellDir + "/scripts/pick-folder", "--file", pictures, "Terminal logo"]
+        logoPicker.running = true
+    }
+    Process {
+        id: logoPicker
+        stdout: StdioCollector { onStreamFinished: if (text.trim()) root.useLogoFile(text.trim()) }
+    }
+    // A file picked or dropped: kept, and used
+    function useLogoFile(path) {
+        logoFileWriter.command = [script, "logofile", path.replace(/^file:\/\//, "")]
+        logoFileWriter.running = true
+    }
+    Process {
+        id: logoFileWriter
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("settings:", text.trim()) }
+        onExited: code => {
+            if (code !== 0) return
+            root.fastfetchLogo = "file"
+            current.running = true          // its name, for the tile
+            Qt.callLater(() => { root.logoIndex = 4; root.loadLogoPreview() })
+        }
     }
 
     // ---- changing them ----
@@ -359,6 +418,7 @@ Singleton {
         if (rowsPage(pageId)) { stepRow(rowsOf(pageId)[rowIndex(pageId)], 1); return }
         if (pageId === "profile") {
             if (profileSection === 0) editingName = true
+            else if (profileSection === 2) { if (logoChoices[logoIndex]) setFastfetchLogo(logoChoices[logoIndex].id) }
             else chooseAvatar(avatarChoices[avatarIndex] ?? "")
             return
         }
@@ -494,7 +554,7 @@ Singleton {
     }
 
     // Keyboard on the Profile page: the name (Enter or i to edit), then the pictures
-    property int profileSection: 0         // 0 name, 1 pictures
+    property int profileSection: 0         // 0 name, 1 pictures, 2 the terminal logo
     property bool editingName: false
     function moveProfile(dx, dy) {
         if (profileSection === 0) {
@@ -503,12 +563,19 @@ Singleton {
             else if (dy < 0) pageEdge(dy)
             return
         }
+        if (profileSection === 2) {
+            if (dx < 0 && logoIndex === 0) inList = true
+            else if (dx) logoIndex = Math.max(0, Math.min(logoChoices.length - 1, logoIndex + dx))
+            else if (dy < 0) profileSection = 1
+            else if (dy > 0) pageEdge(dy)
+            return
+        }
         const cols = Math.max(1, avatarColumns)
         if (dx < 0 && avatarIndex % cols === 0) { inList = true; return }
         const i = avatarIndex + dx + dy * cols
         if (dy < 0 && i < 0) { profileSection = 0; return }
         if (i >= 0 && i < avatarChoices.length) avatarIndex = i
-        else if (dy > 0) pageEdge(dy)
+        else if (dy > 0) { profileSection = 2; logoIndex = Math.max(0, logoChoices.findIndex(c => c.id === fastfetchLogo)) }
     }
 
     // ---- Search: every setting and detail, by name ----
@@ -523,6 +590,7 @@ Singleton {
         // Profile
         add("Name", shownName, "account", "profile", "profile display user rename", () => { profileSection = 0; editingName = true })
         add("Picture", "Profile picture, ~/.face", "account", "profile", "avatar photo image face profile", () => { profileSection = 1 })
+        add("Terminal logo", "fastfetch's logo, or a file of yours", "console", "profile", "fastfetch logo terminal ascii distro neofetch", () => { profileSection = 2 })
         add("Account", userName + (hostName ? "@" + hostName : ""), "account", "profile", "user name full home shell computer host", () => { profileSection = 0 })
         // Appearance
         add("Theme", "Colours for the shell and every app", "palette", "appearance", "colour color accent appearance", () => { section = 0 })
@@ -1291,6 +1359,8 @@ Singleton {
         // Any page by its id: profile, appearance, island, shortcuts, about
         function page(id: string): void { root.show(); root.goTo(id) }
         function profile(): void { root.show(); root.page = 0 }
+        // fastfetch's logo from a file (a picture or text), as dropping it on the preview does
+        function logoFile(path: string): void { root.useLogoFile(path) }
         // Switch theme from a script: qs ipc -p … call settings setTheme rose
         function setTheme(id: string): void { root.refresh(); root.applyTheme(id) }
         // Code colours from a script: qs ipc -p … call settings setCode tokyo-night

@@ -5,9 +5,11 @@ import qs.services
 import qs.components
 
 // Settings' Profile page: your picture and the name the shell shows, then a picture to pick
-// (from ~/Pictures, or none for your initials), then the account's details.
+// (from ~/Pictures, or none for your initials), the terminal's logo (fastfetch's), then the
+// account's details.
 //   Enter or i on the name   edit it (Enter saves, Esc cancels)
-//   h/j/k/l                  move            Enter   crop and use the picture
+//   h/j/k/l                  move            Enter   crop and use the picture, or use the logo
+//   c on the logos           a file of yours for the logo (or drop one on the preview)
 Flickable {
     id: page
     TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
@@ -43,7 +45,11 @@ Flickable {
         }
         function onPageEdge(dy) { if (page.visible) page.contentY = dy < 0 ? 0 : Math.max(0, page.contentHeight - page.height) }
         function onAvatarIndexChanged() { if (Settings.profileSection === 1) page.reveal(pics.itemAt(Settings.avatarIndex)) }
-        function onProfileSectionChanged() { if (Settings.profileSection === 0) page.contentY = 0; else page.reveal(pics.itemAt(Settings.avatarIndex)) }
+        function onProfileSectionChanged() {
+            if (Settings.profileSection === 0) page.contentY = 0
+            else if (Settings.profileSection === 2) page.reveal(logoSection)
+            else page.reveal(pics.itemAt(Settings.avatarIndex))
+        }
     }
 
     ColumnLayout {
@@ -202,6 +208,124 @@ Flickable {
                         onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.profileSection = 1; Settings.avatarIndex = index }
                         onClicked: Settings.chooseAvatar(modelData)   // a picture: crop it first
                     }
+                }
+            }
+        }
+
+        // ---- terminal logo: fastfetch's ----
+        ColumnLayout {
+            id: logoSection
+            Layout.fillWidth: true
+            Layout.topMargin: 26
+            spacing: 6
+            UiLabel {
+                text: "Terminal logo"
+                color: Theme.accentLight
+                font.weight: Font.Bold
+            }
+            UiLabel {
+                text: "Beside the system info when fastfetch runs. Choose a picture or a text file of yours (c), or drop one on the preview"
+                color: Theme.fgDim
+                font.pixelSize: Theme.fontLabel
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+                Layout.bottomMargin: 8
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: Settings.logoChoices
+                    Rectangle {
+                        id: tile
+                        required property var modelData
+                        required property int index
+                        readonly property bool picked: !Settings.inList && Settings.profileSection === 2 && Settings.logoIndex === index
+                        readonly property bool current: modelData.id === Settings.fastfetchLogo
+                        implicitWidth: Math.min(220, tileRow.implicitWidth + 24)
+                        implicitHeight: 32
+                        radius: Theme.radiusMedium
+                        color: current ? Theme.accent : tileMouse.containsMouse ? Theme.hover : Theme.fill
+                        border.width: Theme.focusWidth
+                        border.color: picked ? Theme.focusRing : "transparent"
+                        Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
+                        Row {
+                            id: tileRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Icon {
+                                visible: tile.current
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Theme.icons.check
+                                size: Theme.iconSmall
+                                color: Theme.onAccent
+                            }
+                            UiLabel {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, 180)
+                                elide: Text.ElideMiddle
+                                text: tile.modelData.name
+                                color: tile.current ? Theme.onAccent : Theme.fg
+                            }
+                        }
+                        MouseArea {
+                            id: tileMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.profileSection = 2; Settings.logoIndex = tile.index }
+                            onClicked: Settings.setFastfetchLogo(tile.modelData.id)
+                        }
+                    }
+                }
+                // A file of yours, from the desktop's file dialog
+                Rectangle {
+                    implicitWidth: chooseLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: Theme.radiusMedium
+                    color: chooseMouse.containsMouse ? Theme.hover : "transparent"
+                    border.width: 1
+                    border.color: Theme.hairline
+                    UiLabel { id: chooseLbl; anchors.centerIn: parent; text: "Choose a file…"; color: Theme.fgDim }
+                    MouseArea { id: chooseMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Settings.chooseLogoFile() }
+                }
+            }
+
+            // The preview: fastfetch's own output with the picked logo. Drop a file here to use it
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                implicitHeight: Math.max(120, preview.implicitHeight + 28)
+                radius: Theme.radiusLarge
+                color: Theme.well
+                border.width: drop.containsDrag ? Theme.focusWidth : 1
+                border.color: drop.containsDrag ? Theme.focusRing : Theme.hairline
+                clip: true
+                Text {
+                    id: preview
+                    x: 14; y: 14
+                    width: parent.width - 28
+                    textFormat: Text.RichText
+                    text: Settings.logoPreview
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSmall
+                    color: Theme.fg
+                    lineHeight: 1.0
+                    opacity: drop.containsDrag ? 0.3 : Settings.logoPreviewOf === Settings.logoShown ? 1 : 0.6
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
+                }
+                UiLabel {
+                    anchors.centerIn: parent
+                    visible: drop.containsDrag || !Settings.logoPreview
+                    text: drop.containsDrag ? "Drop to use it as the logo" : "Loading…"
+                    color: drop.containsDrag ? Theme.fg : Theme.fgDim
+                }
+                DropArea {
+                    id: drop
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    onDropped: d => { if (d.hasUrls && d.urls.length) { Settings.useLogoFile(decodeURIComponent(String(d.urls[0]))); d.accept() } }
                 }
             }
         }

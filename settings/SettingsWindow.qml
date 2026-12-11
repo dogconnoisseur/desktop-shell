@@ -98,12 +98,13 @@ LazyLoader {
                 else if (k === Qt.Key_L || k === Qt.Key_Right) Settings.move(1, 0)
                 else if (k === Qt.Key_K || k === Qt.Key_Up) Settings.move(0, -1)
                 else if (k === Qt.Key_J || k === Qt.Key_Down) Settings.move(0, 1)
-                else if ((k === Qt.Key_Tab || k === Qt.Key_Backtab) && Settings.pageId === "profile") Settings.profileSection = Settings.profileSection ? 0 : 1
+                else if ((k === Qt.Key_Tab || k === Qt.Key_Backtab) && Settings.pageId === "profile") Settings.profileSection = (Settings.profileSection + (k === Qt.Key_Backtab ? 2 : 1)) % 3
                 else if (k === Qt.Key_C && Settings.pageId === "appearance" && Settings.section === 3 && !Settings.inList) Settings.chooseWallpaperDir()
                 else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
                     const n = Settings.wallpapers.length ? 4 : 3
                     Settings.section = (Settings.section + (k === Qt.Key_Backtab ? n - 1 : 1)) % n
                 }
+                else if (k === Qt.Key_C && Settings.pageId === "profile" && Settings.profileSection === 2 && !Settings.inList) Settings.chooseLogoFile()
                 else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) Settings.activate()
                 else return
                 e.accepted = true
@@ -459,6 +460,7 @@ LazyLoader {
                                 : Settings.editingName ? [["↵", "save"], ["Esc", "cancel"]]
                                 : Settings.pageId === "about" || Settings.pageId === "shortcuts" ? [["j/k", "scroll"], ["h", "pages"], ["Esc", "close"]]
                                 : Settings.rowsPage(Settings.pageId) ? [["j/k", "move"], ["h/l", "choose"], ["↵", "switch"], ["h", "pages"], ["Esc", "close"]]
+                                : Settings.pageId === "profile" && Settings.profileSection === 2 ? [["h/l", "logos"], ["↵", "use it"], ["c", "a file of yours"], ["h", "pages"], ["Esc", "close"]]
                                 : Settings.pageId === "profile" ? [["h/j/k/l", "move"], ["i / ↵", "edit name"], ["↵", "use picture"], ["h", "pages"], ["Esc", "close"]]
                                 : [["h/j/k/l", "move"], ["↵", "use it"], ["Tab", "next section"], ["h", "pages"], ["Esc", "close"]]
                             Layout.leftMargin: 8

@@ -2,6 +2,7 @@
 """Ask the desktop portal for a folder and print its path (nothing if cancelled).
 
   pick-folder [start folder] [dialog title]
+  pick-folder --file [start folder] [dialog title]    a file instead
 
 The dialog is whichever FileChooser portal is set up: Nautilus with xdg-desktop-portal-gnome
 (FileChooser=gnome in ~/.config/xdg-desktop-portal/hyprland-portals.conf), else GTK's.
@@ -12,8 +13,12 @@ import ctypes, os, sys, urllib.parse
 import dbus
 from dbus.mainloop.glib import DBusGMainLoop
 
-start = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~")
-title = sys.argv[2] if len(sys.argv) > 2 else "Choose a folder"
+args = sys.argv[1:]
+files = bool(args) and args[0] == "--file"
+if files:
+    args = args[1:]
+start = args[0] if len(args) > 0 else os.path.expanduser("~")
+title = args[1] if len(args) > 1 else "Choose a file" if files else "Choose a folder"
 
 glib = ctypes.CDLL("libglib-2.0.so.0")
 glib.g_main_loop_new.restype = ctypes.c_void_p
@@ -44,7 +49,7 @@ bus.add_signal_receiver(answered, "Response", "org.freedesktop.portal.Request",
 portal = bus.get_object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
 dbus.Interface(portal, "org.freedesktop.portal.FileChooser").OpenFile("", title, {
     "handle_token": token,
-    "directory": True,
+    "directory": not files,
     "modal": True,
     "current_folder": dbus.ByteArray(os.fsencode(start) + b"\0"),
 })
