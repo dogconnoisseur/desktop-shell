@@ -12,7 +12,7 @@ Most windows can also be opened over IPC: `qs ipc -p <islet folder> call <target
 - **Apps asking for attention:** when a window wants you (a terminal bell, a browser or chat asking for focus), the island says so with the app's icon, the window title and its workspace. Click it to go there. Not for a window on the workspace you're already on.
 - **From scripts:** `scripts/island "Backup done" "12 GB" --icon storage --color green` shows a pop-up from anything: a script, cron, a git hook, `make && island Built`. `--away` shows it only when you're not in the terminal it ran from. `scripts/island --help` lists the options, or call `island status '<json>'` directly.
 - **Finished commands:** `source <islet folder>/scripts/island-hook.sh` in `~/.bashrc` (or `~/.zshrc`) says when a command that ran 10 seconds or more is done, or failed, unless you're looking at its terminal. Ctrl+C and programs you sit in (Neovim, ssh, htop…) don't report. Set `ISLET_ISLAND_AFTER` and `ISLET_ISLAND_IGNORE` to change those, or turn it off in Settings → Island.
-- **Window switcher (`ALT+Tab`):** your windows' apps in a row, the one you were last in first. Hold Alt and tap Tab to move along (Shift+Tab back, or h/l), let go to switch; Enter does too, Esc stays put.
+- **Switchers (`ALT+Tab`, `SUPER+Tab`):** Alt+Tab shows a card for each window on this workspace, SUPER+Tab one for each workspace (its number, the window you were last in there, its apps), the one you were last in first. Hold the key and tap Tab to move along (Shift+Tab back, or h/l), let go to switch; Enter does too, Esc stays put. A quick tap goes straight back without the island opening.
 - **Notifications from the keyboard (`SUPER+B`):** with one showing, the island holds it open: h/l pick a button (its actions, then Dismiss), Enter presses it, x dismisses, j shows the next one waiting, Esc lets go. With none showing, `SUPER+B` (or Enter on the dashboard's "N notifications") goes through the history the same way (j older, k newer, X clears them all).
 - **Keys:** Caps Lock, the mic mute key and switching keyboard layouts answer in a small pill: a badge for the key (A or a, the mic, the layout's code), filled when it's on or muted, and what it's set to now. Pressed again while it shows, it flips in place. Caps Lock and layouts can be turned off in Settings → Island.
 - **Position:** left, centre or right, at the top or bottom. `SUPER+ALT+Left/Right` moves it a step, `SUPER+ALT+Up/Down` moves it to the top or bottom, or use `call island move left|right|up|down|center`.
@@ -44,7 +44,7 @@ Most windows can also be opened over IPC: `qs ipc -p <islet folder> call <target
 - **Gallery:** right-click the desktop → Gadgets…, or "gadgets" in the launcher. Click (or `h/l` and Enter) to add or remove a gadget, `r` resets positions. Hover a gadget for × to close it, and "Show gadgets" in the launcher brings them back. Positions are saved in `~/.local/share/islet/gadgets.json`.
 - **Refresh:** GitHub every 10 minutes, weather every 30, the sun's position every 5.
 
-## Overview (`SUPER+N`)
+## Overview (the top-right corner)
 
 Every workspace with its windows as app icons. Drag windows between workspaces. Also opens from the top-right hot corner.
 

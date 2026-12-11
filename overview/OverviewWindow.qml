@@ -14,7 +14,7 @@ import qs.components
 //   drag a window           move it to another workspace (the overview stays open)
 //   middle-click a window   close it
 //   h/j/k/l or arrows       pick a workspace      Enter / 1–9       go there
-//   Esc, SUPER+N, or a click outside              close
+//   Esc, or a click outside                       close
 // Only exists while open, so it holds the keyboard only then.
 LazyLoader {
     active: Overview.open

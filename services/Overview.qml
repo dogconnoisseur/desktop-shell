@@ -5,7 +5,8 @@ import Quickshell.Io
 import Quickshell.Hyprland
 
 // Workspace overview in the top-right corner: a map of every workspace: its windows as app icons, where they sit.
-// Opens from the hot corner (rest the pointer in the very top-right corner) or SUPER+N.
+// Opens from the hot corner (rest the pointer in the very top-right corner); from the keyboard,
+// SUPER+Tab shows the workspaces in the island instead.
 Singleton {
     id: root
 

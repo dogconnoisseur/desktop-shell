@@ -100,8 +100,8 @@ hl.bind("SUPER + period", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call lau
 -- icons the keyboard: h/j/k/l to move, Enter to open, Esc to let go.
 hl.bind("SUPER + H", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call desktop reveal"))
 
--- Workspace overview in the top-right corner (also: rest the pointer in that corner).
-hl.bind("SUPER + N", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call overview toggle"))
+-- The workspace overview opens from the top-right corner (rest the pointer there); from the
+-- keyboard, SUPER+Tab shows the workspaces in the island instead.
 
 -- Work schedule in the island (press again to close): j/k day, h/l week, a add, x remove.
 hl.bind("SUPER + Y", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shifts toggle"))
@@ -136,27 +136,31 @@ hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island c
 -- Notifications from the keyboard (B for bell): the one showing, or the history
 hl.bind("SUPER + B", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island notifications"))
 
--- Alt+Tab: the island's window switcher (services/Switcher.qml), in place of hyprland.lua's
--- plain cycling. Tab and Shift+Tab move along while Alt is held; when Alt comes up, the island
--- goes to the picked window. Hyprland watches Alt here (a quick timer while switching), since
--- the island may never see the key come up.
+-- Alt+Tab: the island's switcher (services/Switcher.qml) for this workspace's windows, in place
+-- of hyprland.lua's plain cycling; SUPER+Tab the same for workspaces. Tab and Shift+Tab move
+-- along while Alt (or SUPER) is held; when it comes up, the island goes to the picked one.
+-- Hyprland watches the key here (a quick timer while switching), since the island may never
+-- see it come up.
 hl.unbind("ALT + TAB")
-local switching, altWatch = false, nil
-local function switcher(dir)
-	hl.exec_cmd("qs ipc -p " .. shellDir .. " call switcher " .. dir)
+local switching, held, watch = false, nil, nil
+local function switcher(cmd, keys)
+	hl.exec_cmd("qs ipc -p " .. shellDir .. " call switcher " .. cmd)
 	if switching then return end
-	switching = true
-	if altWatch then altWatch:set_enabled(true) else
-		altWatch = hl.timer(function()
-			if not switching or hl.is_key_down("Alt_L") or hl.is_key_down("Alt_R") then return end
+	switching, held = true, keys
+	if watch then watch:set_enabled(true) else
+		watch = hl.timer(function()
+			if not switching or hl.is_key_down(held[1]) or hl.is_key_down(held[2]) then return end
 			switching = false
-			altWatch:set_enabled(false)
+			watch:set_enabled(false)
 			hl.exec_cmd("qs ipc -p " .. shellDir .. " call switcher commit")
 		end, { timeout = 20, type = "repeat" })
 	end
 end
-hl.bind("ALT + TAB", function() switcher("next") end)
-hl.bind("ALT + SHIFT + TAB", function() switcher("prev") end)
+local alt, super = { "Alt_L", "Alt_R" }, { "Super_L", "Super_R" }
+hl.bind("ALT + TAB", function() switcher("next", alt) end)
+hl.bind("ALT + SHIFT + TAB", function() switcher("prev", alt) end)
+hl.bind("SUPER + TAB", function() switcher("wsNext", super) end)
+hl.bind("SUPER + SHIFT + TAB", function() switcher("wsPrev", super) end)
 
 -- Tiling layout: step through scrolling (columns side by side on a strip that scrolls to the
 -- focused one), dwindle (each window splits the last one's space in two, a spiral) and master.
