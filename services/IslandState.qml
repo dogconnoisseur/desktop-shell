@@ -421,7 +421,7 @@ Singleton {
         }
     }
     // An app asks for attention (Hyprland marks its window urgent): a terminal's bell, a browser
-    // or chat that wants you. Not the window you're in. Click the pop-up to go to it.
+    // or chat that wants you. Not one on the workspace you're on. Click the pop-up to go to it.
     Connections {
         target: Hyprland
         enabled: Config.showAttention
@@ -429,7 +429,8 @@ Singleton {
             if (event.name !== "urgent") return
             const addr = event.data.startsWith("0x") ? event.data : "0x" + event.data
             const t = Hyprland.toplevels.values.find(w => ("0x" + String(w.address).replace(/^0x/, "")) === addr)
-            if (!t || t === Hyprland.activeToplevel) return
+            // Nor a window on a workspace you're looking at: it's already in front of you
+            if (!t || t === Hyprland.activeToplevel || t.workspace?.active) return
             const appId = t.wayland?.appId || t.lastIpcObject?.class || ""
             // The shell's own windows (Settings, Software) ask for focus as they open: not news.
             // Their app id isn't known yet then, so the title tells them apart.
