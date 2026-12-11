@@ -282,6 +282,8 @@ Singleton {
         function clearNotifs(): void { Notifs.clearAll() }
         // Show the charging pop-up without plugging in.
         function charge(): void { root.showCharging() }
+        // SUPER+T stepped the tiling layout (hypr/shell.lua): scrolling, dwindle or master
+        function layout(name: string): void { root.showLayout(name) }
         // A pop-up from anything outside the shell (scripts/island wraps this). One JSON object:
         //   { title, subtitle, icon, color, timeout, key, away: { pids, zellij } }
         // icon: a name from Theme.icons (check, git, hammer…) or any glyph. color: red, green,
@@ -312,6 +314,14 @@ Singleton {
         pushStatus({ key: "focus", icon: Theme.icons.grid, color: Theme.fg,
                      image: entry.icon ? Quickshell.iconPath(entry.icon, true) : "",
                      title: name, subtitle: title !== name ? title : "", workspace: workspace ?? -1 })
+    }
+
+    // The window layout SUPER+T switched to, with a picture of it
+    function showLayout(name) {
+        const icon = { scrolling: Theme.icons.layoutScrolling, dwindle: Theme.icons.layoutDwindle,
+                       master: Theme.icons.layoutMaster }[name] ?? Theme.icons.grid
+        pushStatus({ key: "layout", icon: icon, color: Theme.accentLight,
+                     title: name.charAt(0).toUpperCase() + name.slice(1), subtitle: "Window layout" })
     }
 
     function showCharging() {

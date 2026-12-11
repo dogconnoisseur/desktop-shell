@@ -130,11 +130,16 @@ hl.bind("SUPER + slash", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call shor
 hl.bind("SUPER + L", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call lock lock || pidof hyprlock || hyprlock"))
 hl.config({ misc = { allow_session_lock_restore = true } })
 
--- Tiling layout: switch between master and scrolling (columns side by side on a strip that
--- scrolls to the focused one). Lasts until the config reloads, which brings back hyprland.lua's.
+-- Tiling layout: step through scrolling (columns side by side on a strip that scrolls to the
+-- focused one), dwindle (each window splits the last one's space in two, a spiral) and master.
+-- The island says which. Lasts until the config reloads, which brings back hyprland.lua's.
+local layouts = { "scrolling", "dwindle", "master" }
 hl.bind("SUPER + T", function()
-	local layout = hl.get_config("general.layout") == "scrolling" and "master" or "scrolling"
-	hl.config({ general = { layout = layout } })
+	local now, at = hl.get_config("general.layout"), 0
+	for i, l in ipairs(layouts) do if l == now then at = i end end
+	local next = layouts[at % #layouts + 1]
+	hl.config({ general = { layout = next } })
+	hl.exec_cmd("qs ipc -p " .. shellDir .. " call island layout " .. next)
 end)
 -- Scrolling layout: the focused column narrower or wider (through scrolling.explicit_column_widths),
 -- and fit the columns on screen.

@@ -42,7 +42,7 @@ Singleton {
             { keys: ["SUPER", "V"], text: "Toggle floating" },
             { keys: ["SUPER", "P"], text: "Pseudo-tile" },
             { keys: ["SUPER", "J"], text: "Toggle split: side by side or stacked" },
-            { keys: ["SUPER", "T"], text: "Layout: master or scrolling" },
+            { keys: ["SUPER", "T"], text: "Layout: scrolling, dwindle or master" },
             { keys: ["SUPER", "-/="], text: "Scrolling: column narrower / wider" },
             { keys: ["SUPER", "F"], text: "Scrolling: fit the columns on screen" },
             { keys: ["SUPER", "Arrows"], text: "Move focus" },
