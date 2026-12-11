@@ -88,7 +88,6 @@ hl.bind("SUPER + CTRL + R", hl.dsp.exec_cmd(rec .. "screen"))
 -- Launcher in the island.
 hl.bind("SUPER + space", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher toggle"))
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher clipboard"))
-hl.bind("SUPER + Tab", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call launcher windows"))
 -- Island dashboard from the keyboard: h/j/k/l to move, Enter to press, Esc to close.
 hl.bind("SUPER + D", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call island dashboard"))
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc -p " .. shellDir .. " call mirror toggle"))

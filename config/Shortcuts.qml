@@ -34,7 +34,6 @@ Singleton {
             { keys: ["SUPER", "ALT", "←/→"], text: "Move the island a step left or right" },
             { keys: ["SUPER", "ALT", "↑/↓"], text: "Island at the top or the bottom" },
             { keys: ["SUPER", "Y"], text: "Work schedule · j/k day, h/l week, a add" },
-            { keys: ["SUPER", "Tab"], text: "Switch window" },
             { keys: ["SUPER", "L"], text: "Lock screen" },
             { keys: ["SUPER", "M"], text: "Exit Hyprland" },
         ]},

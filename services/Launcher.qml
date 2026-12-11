@@ -11,7 +11,7 @@ import "emoji.js" as Emoji
 //   12*7+3      calculator
 //   >text       clipboard history (cliphist)          SUPER+SHIFT+V
 //   :name       emoji picker                          SUPER+period
-//   /name       open windows, Enter focuses one        SUPER+Tab
+//   /name       open windows, Enter focuses one
 //   ;text       notes: Enter adds the text as a note; the list filters as you type,
 //               Enter copies one, Delete removes it    SUPER+SHIFT+N   (Notes.qml)
 //   shift fri 2-10:30   add work shifts; "shift" alone lists them (see Shifts.qml)
