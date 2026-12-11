@@ -5,13 +5,15 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.config
 
-// The Settings window (SUPER+comma, or "settings" in the launcher). Twelve pages:
+// The Settings window (SUPER+comma, or "settings" in the launcher). Thirteen pages:
 //   Profile     the name the shell shows for you, your picture (~/.face) and the account.
 //   Appearance  the colour theme every app shares (the shell, Alacritty, Neovim, Zellij, Starship,
-//               eza, Yazi, fastfetch, Hyprland's window border), the code colours (Neovim's, picked
-//               apart from the theme: its own, Catppuccin, Tokyo Night, …) and the wallpaper. scripts/theme
-//               does the work; the shell's own colours follow through config/Theme.qml.
+//               eza, Yazi, fastfetch, Hyprland's window border), the wallpaper and the cursor.
+//               scripts/theme does the work; the shell's own colours follow through config/Theme.qml.
 //   Languages   coding languages, tools and AI assistants installed, and their versions.
+//   Code & terminal  Neovim's code colours, picked apart from the theme (its own, Catppuccin,
+//               Tokyo Night, …), and the terminal's font and size (Alacritty's, so Neovim's too),
+//               with a preview of them all; it shares the Appearance page's place in the window.
 //   Apps        default apps (browser, files, images…), and each app: open, hide, uninstall.
 //   Wi-Fi & Bluetooth  networks (connect, forget, type a password) and devices (pair, connect, forget).
 //   Date & Time  12 or 24-hour clock, time zone, syncing.   Storage  disks, and cleaning up.
@@ -127,13 +129,15 @@ Singleton {
         { id: "storage", name: "Storage", icon: "storage", section: "System" },
         { id: "apps", name: "Apps", icon: "app", section: "Software" },
         { id: "langs", name: "Languages", icon: "code", section: "Software" },
+        { id: "code", name: "Code & terminal", icon: "console", section: "Software" },
         { id: "shortcuts", name: "Shortcuts", icon: "keyboard", section: "Help" },
         { id: "about", name: "About", icon: "info", section: "Help" }
     ]
     property int page: 1
     readonly property string pageId: pages[page]?.id ?? ""
     function goTo(id) { const i = pages.findIndex(p => p.id === id); if (i >= 0) page = i }
-    onPageIdChanged: { zonePicking = false; if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true;
+    onPageIdChanged: {
+        if (pageId === "appearance" || pageId === "code") { const o = sectionsOf(pageId); if (!o.includes(section)) section = o[0] } zonePicking = false; if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true;
         if (pageId === "datetime") timeInfo.running = true; if (pageId === "storage") loadStorage(); editingName = false; armed = "" }
 
     // Read everything once in the background shortly after the shell starts, so the first open
@@ -185,6 +189,9 @@ Singleton {
                     const s = JSON.parse(text)
                     root.theme = s.theme ?? "violet"
                     root.code = s.code ?? "accent"
+                    root.termFont = s.font ?? ""
+                    root.termFontSize = s.fontSize ?? 0
+                    root.syncIndexes()
                     root.fastfetchLogo = s.logo ?? "tree"
                     root.logoFileName = s.logoFile ? (s.logoName ?? "Your file") : ""
                     root.wallpaperDirSet = s.wallpaperDir ?? ""
@@ -320,6 +327,26 @@ Singleton {
         applier.command = [script, "apply", id]
         applier.running = true
     }
+    // ---- the terminal's font and size (Alacritty's, and so Neovim's): scripts/theme font ----
+    property string termFont: ""
+    property real termFontSize: 0
+    property var termFonts: []            // { family, nerd }
+    readonly property var termSizes: [8, 9, 10, 11, 12, 14]
+    property int fontIndex: 0
+    property int fontSizeIndex: 0
+    Process {
+        running: true
+        command: [root.script, "fonts"]
+        stdout: StdioCollector { onStreamFinished: { try { root.termFonts = JSON.parse(text); root.syncIndexes() } catch (e) {} } }
+    }
+    Process { id: fontSetter }
+    function setTermFont(family, size) {
+        if (!family || !size || (family === termFont && size === termFontSize)) return
+        termFont = family; termFontSize = size
+        fontSetter.running = false
+        fontSetter.command = [script, "font", family, String(size)]
+        fontSetter.running = true
+    }
     function applyCode(id) {
         if (busy || id === code) return
         busy = "code:" + id
@@ -347,15 +374,18 @@ Singleton {
     }
 
     // ---- keyboard: which section, and which item in it ----
-    // 0 themes, 1 code colours, 2 the code preview (one stop), 4 cursors, 5 cursor size, 3 wallpapers
-    // (cursors came later, so their numbers come after; sectionOrder is the order on the page)
+    // Appearance: 0 themes, 3 wallpapers, 4 cursors, 5 cursor size. Code & terminal: 1 the code
+    // colours, 6 fonts, 7 font sizes (2, the code preview, was a stop once: no longer). sectionOrder is their order on the page you're on
     property int section: 0
     property int themeIndex: 0
     property int codeIndex: 0
     property int wallIndex: 0
     property int cursorIndex: 0
     property int cursorSizeIndex: 0
-    readonly property var sectionOrder: [0, 1, 2].concat(cursorThemes.length ? [4, 5] : []).concat(wallpapers.length ? [3] : [])
+    readonly property var sectionOrder: sectionsOf(pageId)
+    function sectionsOf(id) {
+        return id === "code" ? [1].concat(termFonts.length ? [6, 7] : []) : [0].concat(wallpapers.length ? [3] : []).concat(cursorThemes.length ? [4, 5] : [])
+    }
     // The next section down (d 1) or up (d -1) from this one, or -1 at the end
     function sectionStep(d) {
         const i = sectionOrder.indexOf(section) + d
@@ -397,10 +427,13 @@ Singleton {
         wallIndex = Math.max(0, wallpapers.indexOf(wallpaper))
         cursorIndex = Math.max(0, cursorThemes.findIndex(t => t.id === Config.cursorTheme))
         cursorSizeIndex = Math.max(0, cursorSizes.findIndex(s => s.value === Config.cursorSize))
+        fontIndex = Math.max(0, termFonts.findIndex(f => f.family === termFont))
+        fontSizeIndex = Math.max(0, termSizes.indexOf(termFontSize))
         avatarIndex = Math.max(0, avatarChoices.indexOf(hasAvatar ? avatarSource : ""))
     }
     property int themeColumns: 3      // all three set by the window from its width
     property int codeColumns: 3
+    property int fontColumns: 3
     property int wallColumns: 3
     property int cursorColumns: 3
     // In the page list on the left: h from a page's left edge gets there, j/k switch pages,
@@ -420,14 +453,14 @@ Singleton {
         }
         if (pageId === "profile") { moveProfile(dx, dy); return }
         if (rowsPage(pageId)) { moveRows(pageId, dx, dy); return }
-        if (pageId !== "appearance") { if (dx < 0) inList = true; return }   // About: j/k scroll (the window)
+        if (pageId !== "appearance" && pageId !== "code") { if (dx < 0) inList = true; return }   // About: j/k scroll (the window)
         if (section === 0) {
             const cols = Math.max(1, themeColumns)
             const row = Math.floor(themeIndex / cols), lastRow = Math.floor((themes.length - 1) / cols)
             if (dx < 0 && themeIndex % cols === 0) inList = true
             else if (dx) themeIndex = Math.max(0, Math.min(themes.length - 1, themeIndex + dx))
             else if (dy > 0 && row < lastRow) themeIndex = Math.min(themes.length - 1, themeIndex + cols)
-            else if (dy > 0 && codes.length) section = 1
+            else if (dy > 0 && sectionStep(1) >= 0) section = sectionStep(1)
             else if (dy < 0 && row > 0) themeIndex -= cols
             else if (dy) pageEdge(dy)
         } else if (section === 1) {
@@ -436,14 +469,30 @@ Singleton {
             if (dx < 0 && codeIndex % cols === 0) inList = true
             else if (dx) codeIndex = Math.max(0, Math.min(codes.length - 1, codeIndex + dx))
             else if (dy > 0 && row < lastRow) codeIndex = Math.min(codes.length - 1, codeIndex + cols)
-            else if (dy > 0) section = 2
-            else if (dy < 0 && row > 0) codeIndex -= cols
-            else if (dy < 0) section = 0
-        } else if (section === 2) {
-            if (dx < 0) inList = true
-            else if (dy < 0) section = 1
             else if (dy > 0 && sectionStep(1) >= 0) section = sectionStep(1)
             else if (dy > 0) pageEdge(dy)
+            else if (dy < 0 && row > 0) codeIndex -= cols
+            else if (dy < 0) pageEdge(dy)
+        } else if (section === 2) {
+            if (dx < 0) inList = true
+            else if (dy < 0) section = sectionStep(-1)
+            else if (dy > 0 && sectionStep(1) >= 0) section = sectionStep(1)
+            else if (dy > 0) pageEdge(dy)
+        } else if (section === 6) {
+            // The fonts: a grid, as the code colours
+            const cols = Math.max(1, fontColumns)
+            const row = Math.floor(fontIndex / cols), lastRow = Math.floor((termFonts.length - 1) / cols)
+            if (dx < 0 && fontIndex % cols === 0) inList = true
+            else if (dx) fontIndex = Math.max(0, Math.min(termFonts.length - 1, fontIndex + dx))
+            else if (dy > 0 && row < lastRow) fontIndex = Math.min(termFonts.length - 1, fontIndex + cols)
+            else if (dy < 0 && row > 0) fontIndex -= cols
+            else if (dy && sectionStep(dy) >= 0) section = sectionStep(dy)
+        } else if (section === 7) {
+            // The sizes: one row
+            if (dx < 0 && fontSizeIndex === 0) inList = true
+            else if (dx) fontSizeIndex = Math.max(0, Math.min(termSizes.length - 1, fontSizeIndex + dx))
+            else if (dy && sectionStep(dy) >= 0) section = sectionStep(dy)
+            else if (dy) pageEdge(dy)
         } else if (section === 4) {
             const cols = Math.max(1, cursorColumns)
             const row = Math.floor(cursorIndex / cols), lastRow = Math.floor((cursorThemes.length - 1) / cols)
@@ -452,7 +501,7 @@ Singleton {
             else if (dy > 0 && row < lastRow) cursorIndex = Math.min(cursorThemes.length - 1, cursorIndex + cols)
             else if (dy > 0) section = 5
             else if (dy < 0 && row > 0) cursorIndex -= cols
-            else if (dy < 0) section = 2
+            else if (dy < 0) section = sectionStep(-1)
         } else if (section === 5) {
             if (dx < 0 && cursorSizeIndex === 0) inList = true
             else if (dx) cursorSizeIndex = Math.max(0, Math.min(cursorSizes.length - 1, cursorSizeIndex + dx))
@@ -464,6 +513,9 @@ Singleton {
             const i = wallIndex + dx + dy * wallColumns
             if (dy < 0 && i < 0) { section = sectionStep(-1); return }
             if (i >= 0 && i < wallpapers.length) wallIndex = i
+            // j onto a shorter last row, with nothing straight below: its last picture
+            else if (dy > 0 && Math.floor(wallIndex / wallColumns) < Math.floor((wallpapers.length - 1) / wallColumns)) wallIndex = wallpapers.length - 1
+            else if (dy > 0 && sectionStep(1) >= 0) section = sectionStep(1)
             else if (dy > 0) pageEdge(dy)
         }
     }
@@ -476,10 +528,12 @@ Singleton {
             else chooseAvatar(avatarChoices[avatarIndex] ?? "")
             return
         }
-        if (pageId !== "appearance") return
+        if (pageId !== "appearance" && pageId !== "code") return
         if (section === 0) { if (themes[themeIndex]) applyTheme(themes[themeIndex].id) }
         else if (section === 1) { if (codes[codeIndex]) applyCode(codes[codeIndex].id) }
         else if (section === 3 && wallpapers[wallIndex]) setWallpaper(wallpapers[wallIndex])
+        else if (section === 6 && termFonts[fontIndex]) setTermFont(termFonts[fontIndex].family, termFontSize || 9)
+        else if (section === 7) setTermFont(termFont, termSizes[fontSizeIndex])
         else if (section === 4 && cursorThemes[cursorIndex]) setCursor(cursorThemes[cursorIndex].id)
         else if (section === 5 && cursorSizes[cursorSizeIndex]) setCursorSize(cursorSizes[cursorSizeIndex].value)
     }
@@ -651,8 +705,10 @@ Singleton {
         // Appearance
         add("Theme", "Colours for the shell and every app", "palette", "appearance", "colour color accent appearance", () => { section = 0 })
         themes.forEach((t, i) => add(t.name, "Theme", "palette", "appearance", "theme colour color accent", () => { section = 0; themeIndex = i }))
-        add("Code colours", "Neovim's code colours, apart from the theme", "palette", "appearance", "code syntax highlighting neovim editor colour color scheme", () => { section = 1 })
-        codes.forEach((c, i) => add(c.name, "Code colours", "palette", "appearance", "code syntax neovim colour color scheme", () => { section = 1; codeIndex = i }))
+        add("Code colours", "Neovim's code colours, apart from the theme", "console", "code", "code syntax highlighting neovim editor colour color scheme", () => { section = 1 })
+        codes.forEach((c, i) => add(c.name, "Code colours", "console", "code", "code syntax neovim colour color scheme", () => { section = 1; codeIndex = i }))
+        add("Terminal font", "Alacritty's font and size, and so Neovim's", "console", "code", "font typeface size terminal alacritty neovim monospace", () => { section = 6 })
+        termFonts.forEach((f, i) => add(f.family, "Terminal font", "console", "code", "font terminal monospace", () => { section = 6; fontIndex = i }))
         add("Cursor", "The pointer's look and size", "mouse", "appearance", "cursor pointer mouse arrow theme size", () => { section = 4 })
         cursorThemes.forEach((t, i) => add(t.name, "Cursor", "mouse", "appearance", "cursor pointer mouse theme", () => { section = 4; cursorIndex = i }))
         add("Wallpaper", "Pictures in " + wallpaperDirShown, "palette", "appearance", "background picture desktop image", () => { section = 3 })
@@ -730,7 +786,7 @@ Singleton {
               options: [["left", "Left"], ["center", "Centre"], ["right", "Right"]].map(([value, label]) => ({ value, label })) },
             { group: "Behaviour", key: "bottom", title: "At the bottom", detail: "The island sits at the bottom edge and opens upward (SUPER+ALT+Down, Up to go back)" },
             { group: "Behaviour", key: "dotted", title: "Rest as a dot", detail: "The island shrinks to a dot when nothing's showing, so it covers nothing (SUPER+I)" },
-            { group: "Behaviour", key: "hoverDelay", title: "Open on hover after", detail: "How long the pointer rests on it first",
+            { group: "Behaviour", key: "hoverDelay", title: "Open on hover after",
               options: [{ value: 0, label: "At once" }].concat(times([150, 300, 600])) },
             { group: "Behaviour", key: "hotCorner", title: "Hot corner", detail: "Rest the pointer in the top-right corner to open the overview" },
             { group: "Behaviour", key: "split", title: "Split island", detail: "With two things going on (music and a timer, say), the second shows in a bubble beside the island. Click the bubble to swap them" },
@@ -766,7 +822,7 @@ Singleton {
             Brightness.available
                 ? { group: "Display", title: "Brightness", kind: "slider", get: () => Brightness.value, set: v => Brightness.set(v) }
                 : { group: "Display", title: "Brightness", kind: "info", value: () => "No backlight to set" },
-            Object.assign(cfg("scale"), { group: "Display", title: "Scale", detail: "Bigger or smaller text and windows",
+            Object.assign(cfg("scale"), { group: "Display", title: "Scale",
                 options: [{ value: 0, label: "Auto" }].concat([1, 1.25, 1.5, 2].map(v => ({ value: v, label: (v * 100) + "%" }))) }),
             Object.assign(cfg("nightLight"), { group: "Display", title: "Night light", disabled: !Power.hasSunset,
                 detail: Power.hasSunset ? "Warmer colours, easier on the eyes at night" : "Needs hyprsunset: sudo pacman -S hyprsunset" }),
@@ -1128,22 +1184,22 @@ Singleton {
                 { value: "grp:alt_shift_toggle", label: "Alt+Shift" }, { value: "grp:win_space_toggle", label: "Super+Space" },
                 { value: "grp:ctrl_shift_toggle", label: "Ctrl+Shift" }, { value: "grp:caps_toggle", label: "Caps Lock" }] })
         rows.push(
-            { group: "Keyboard", key: "kbCaps", title: "Caps Lock", detail: "Escape is handy in Neovim", options: [
+            { group: "Keyboard", key: "kbCaps", title: "Caps Lock", options: [
                 { value: "", label: "Caps Lock" }, { value: "caps:escape", label: "Escape" }, { value: "ctrl:nocaps", label: "Ctrl" }] },
-            { group: "Keyboard", key: "repeatDelay", title: "Repeat after", detail: "How long you hold a key before it repeats", options: [200, 300, 450, 600].map(ms) },
+            { group: "Keyboard", key: "repeatDelay", title: "Repeat after", options: [200, 300, 450, 600].map(ms) },
             { group: "Keyboard", key: "repeatRate", title: "Repeat speed", options: [[20, "Slow"], [25, "Normal"], [35, "Fast"], [50, "Fastest"]].map(([value, label]) => ({ value, label })) },
             { group: "Keyboard", kind: "entry", id: "try", title: "Try it", detail: "Hold a key down here", submit: t => {}, cancel: () => {}, noFocus: true },
             { group: "Touchpad", key: "tapToClick", title: "Tap to click" },
-            { group: "Touchpad", key: "naturalScroll", title: "Natural scrolling", detail: "Content follows your fingers, like on a phone" },
-            { group: "Touchpad", key: "typingDisablesTouchpad", title: "Ignore it while typing", detail: "No stray clicks from your palm" },
-            { group: "Touchpad", key: "tapAndDrag", title: "Tap and drag", detail: "Tap, then hold and move, to drag" },
+            { group: "Touchpad", key: "naturalScroll", title: "Natural scrolling" },
+            { group: "Touchpad", key: "typingDisablesTouchpad", title: "Ignore it while typing" },
+            { group: "Touchpad", key: "tapAndDrag", title: "Tap and drag" },
             { group: "Touchpad", key: "clickFingers", title: "Right click", options: [{ value: false, label: "Bottom-right corner" }, { value: true, label: "Two fingers" }] },
             { group: "Touchpad", key: "touchpadScroll", title: "Scroll speed", options: [[0.5, "Slow"], [0.75, "Calm"], [1, "Normal"], [1.5, "Fast"]].map(([value, label]) => ({ value, label })) },
             Object.assign(speed("pointerSpeed"), { group: "Pointer", title: "Pointer speed", detail: "The touchpad and any mouse" }),
             { group: "Pointer", key: "pointerAccel", title: "Acceleration", detail: "Faster moves go further. Off: the same distance at any speed" },
         )
-        if (hasTrackpoint) rows.push(Object.assign(speed("trackpointSpeed"), { group: "Pointer", title: "TrackPoint speed", detail: "The red nub" }))
-        rows.push({ group: "Pointer", kind: "buttons", id: "input-reset", title: "Back to the defaults", detail: "Every setting on this page", dim: true,
+        if (hasTrackpoint) rows.push(Object.assign(speed("trackpointSpeed"), { group: "Pointer", title: "TrackPoint speed" }))
+        rows.push({ group: "Pointer", kind: "buttons", id: "input-reset", title: "Back to the defaults", dim: true,
             buttons: () => [{ label: "Reset", confirm: true, run: () => root.resetInput() }] })
         return rows
     }

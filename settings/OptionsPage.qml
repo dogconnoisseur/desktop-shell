@@ -112,8 +112,10 @@ Flickable {
             text: page.title
             font.pixelSize: Theme.fontHeading
             font.weight: Font.DemiBold
+            Layout.bottomMargin: page.description ? 0 : 14
         }
         UiLabel {
+            visible: page.description !== ""
             text: page.description
             color: Theme.fgDim
             font.pixelSize: Theme.fontLabel

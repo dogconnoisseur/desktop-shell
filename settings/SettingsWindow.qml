@@ -491,7 +491,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "island"
                         title: "Island"
-                        description: "What it pops up for, for how long, and how it behaves. Changes apply at once"
                         visible: Settings.pageId === "island" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -502,7 +501,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "power"
                         title: "Display & Power"
-                        description: "Brightness, scale and night light; the battery; when the screen dims, locks and sleeps"
                         visible: Settings.pageId === "power" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -513,7 +511,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "network"
                         title: "Wi-Fi & Bluetooth"
-                        description: "Networks to join and the devices you use. Saved networks and paired devices reconnect by themselves"
                         visible: Settings.pageId === "network" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -524,7 +521,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "input"
                         title: "Keyboard & Touchpad"
-                        description: "Your layout and how keys repeat; how the touchpad clicks and scrolls; how fast the pointer goes"
                         visible: Settings.pageId === "input" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -535,7 +531,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "datetime"
                         title: "Date & Time"
-                        description: "How the time shows, and where it comes from"
                         visible: Settings.pageId === "datetime" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -546,7 +541,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "storage"
                         title: "Storage"
-                        description: "How full your disks are, and what you can safely clear to make room"
                         visible: Settings.pageId === "storage" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -557,7 +551,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "sound"
                         title: "Sound"
-                        description: "How loud, which speaker plays and which microphone records, and each app playing"
                         visible: Settings.pageId === "sound" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -568,7 +561,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "apps"
                         title: "Apps"
-                        description: "Which app opens what, and everything installed: open it, hide it from the launcher, or uninstall it"
                         visible: Settings.pageId === "apps" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -579,7 +571,6 @@ LazyLoader {
                     OptionsPage {
                         pageId: "langs"
                         title: "Languages"
-                        description: "The coding languages, tools and AI assistants on this computer, their versions and where they are"
                         visible: Settings.pageId === "langs" && !Settings.query
                         compact: win.compact
                         Layout.fillWidth: true
@@ -609,7 +600,7 @@ LazyLoader {
                         id: page
                         TouchpadMomentum { id: appearanceTouchpad }   // touchpad swipes coast on
                         ScrollThumb { flick: page }
-                        visible: Settings.pageId === "appearance" && !Settings.query
+                        visible: (Settings.pageId === "appearance" || Settings.pageId === "code") && !Settings.query
                         PageIn { target: page }   // fades in when shown
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -634,272 +625,334 @@ LazyLoader {
                             spacing: 6
 
                             UiLabel {
-                                text: "Appearance"
+                                text: Settings.pageId === "code" ? "Code & terminal" : "Appearance"
                                 font.pixelSize: Theme.fontHeading
                                 font.weight: Font.DemiBold
                                 Layout.bottomMargin: 14
                             }
 
-                            // Theme
-                            UiLabel {
-                                text: "Theme"
-                                color: Theme.accentLight
-                                font.weight: Font.Bold
-                            }
-                            UiLabel {
-                                text: "One accent for the shell, Alacritty, Neovim, Zellij, Starship, eza, Yazi, fastfetch and the window border"
-                                color: Theme.fgDim
-                                font.pixelSize: Theme.fontLabel
+                            // Appearance: the theme, the wallpaper, the cursor
+                            ColumnLayout {
+                                visible: Settings.pageId === "appearance"
                                 Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                Layout.bottomMargin: 8
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 14
-                                // How many cards fit in a row, for j/k between rows
-                                readonly property int columns: Math.max(1, Math.floor((width + spacing) / (112 + spacing)))
-                                onColumnsChanged: Settings.themeColumns = columns
-                                Component.onCompleted: Settings.themeColumns = columns
-                                Repeater {
-                                    model: Settings.themes
-                                    ThemeCard {
-                                        required property var modelData
-                                        required property int index
-                                        colors: modelData.colors
-                                        name: modelData.name
-                                        current: modelData.id === Settings.theme
-                                        picked: !Settings.inList && Settings.section === 0 && Settings.themeIndex === index
-                                        busy: Settings.busy === modelData.id
-                                        onHovered: { Settings.inList = false; Settings.section = 0; Settings.themeIndex = index }
-                                        onClicked: Settings.applyTheme(modelData.id)
-                                    }
-                                }
-                            }
+                                spacing: 6
 
-                            // Code colours: Neovim's, picked apart from the theme
-                            UiLabel {
-                                text: "Code colours"
-                                color: Theme.accentLight
-                                font.weight: Font.Bold
-                                Layout.topMargin: 22
-                            }
-                            UiLabel {
-                                text: "Neovim's code colours, on the theme's background: its own, or a well-known set"
-                                color: Theme.fgDim
-                                font.pixelSize: Theme.fontLabel
-                                Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                Layout.bottomMargin: 8
-                            }
-                            // Just their names: the code preview below shows them
-                            Grid {
-                                id: codeGrid
-                                Layout.fillWidth: true
-                                spacing: 8
-                                // Chips at least 200px wide, for j/k between rows
-                                columns: Math.max(1, Math.floor((width + spacing) / (200 + spacing)))
-                                onColumnsChanged: Settings.codeColumns = columns
-                                Component.onCompleted: Settings.codeColumns = columns
-                                readonly property real cellW: Math.floor((width - spacing * (columns - 1)) / columns)
-                                Repeater {
-                                    id: codeRepeater
-                                    model: Settings.codes
-                                    CodeChip {
-                                        required property var modelData
-                                        required property int index
-                                        width: codeGrid.cellW
-                                        colors: Settings.combined(Settings.themeNow, modelData)
-                                        name: modelData.name
-                                        current: modelData.id === Settings.code
-                                        picked: !Settings.inList && Settings.section === 1 && Settings.codeIndex === index
-                                        busy: Settings.busy === "code:" + modelData.id
-                                        onHovered: { Settings.inList = false; Settings.section = 1; Settings.codeIndex = index }
-                                        onClicked: Settings.applyCode(modelData.id)
-                                    }
-                                }
-                            }
-
-                            // The theme and code colours under the pointer (or picked with the keyboard), as code
-                            CodePreview {
-                                id: preview
-                                picked: !Settings.inList && Settings.section === 2
-                                onHovered: { Settings.inList = false; Settings.section = 2 }
-                                readonly property var shownTheme: (Settings.section === 0 ? Settings.themes[Settings.themeIndex] : null) ?? Settings.themeNow
-                                readonly property var shownCode: (Settings.section === 1 ? Settings.codes[Settings.codeIndex] : null) ?? Settings.codeNow
-                                colors: Settings.combined(shownTheme, shownCode)
-                                name: (shownTheme?.name ?? "") + (shownCode && shownCode.id !== "accent" ? " · " + shownCode.name : "")
-                                Layout.fillWidth: true
-                                Layout.maximumWidth: 560
-                                Layout.topMargin: 10
-                            }
-
-                            // Cursor: the themes installed, as pictures of their cursors, and a size
-                            UiLabel {
-                                visible: Settings.cursorThemes.length > 0
-                                text: "Cursor"
-                                color: Theme.accentLight
-                                font.weight: Font.Bold
-                                Layout.topMargin: 26
-                            }
-                            UiLabel {
-                                visible: Settings.cursorThemes.length > 0
-                                text: "The pointer everywhere: in the shell, in apps, and in the ones that start next"
-                                color: Theme.fgDim
-                                font.pixelSize: Theme.fontLabel
-                                Layout.fillWidth: true
-                                wrapMode: Text.Wrap
-                                Layout.bottomMargin: 8
-                            }
-                            Flow {
-                                id: cursorFlow
-                                visible: Settings.cursorThemes.length > 0
-                                Layout.fillWidth: true
-                                spacing: 14
-                                readonly property int columns: Math.max(1, Math.floor((width + spacing) / (156 + spacing)))
-                                onColumnsChanged: Settings.cursorColumns = columns
-                                Component.onCompleted: Settings.cursorColumns = columns
-                                Repeater {
-                                    id: cursorRepeater
-                                    model: Settings.cursorThemes
-                                    CursorCard {
-                                        required property var modelData
-                                        required property int index
-                                        images: modelData.images
-                                        name: modelData.name
-                                        current: modelData.id === Config.cursorTheme
-                                        picked: !Settings.inList && Settings.section === 4 && Settings.cursorIndex === index
-                                        onHovered: { Settings.inList = false; Settings.section = 4; Settings.cursorIndex = index }
-                                        onClicked: Settings.setCursor(modelData.id)
-                                    }
-                                }
-                            }
-                            // Its size: chips, as the terminal logos on the Profile page
-                            RowLayout {
-                                id: cursorSizes
-                                visible: Settings.cursorThemes.length > 0
-                                Layout.topMargin: 4
-                                spacing: 8
+                                // Theme
                                 UiLabel {
-                                    text: "Size"
-                                    color: Theme.fgDim
-                                    Layout.rightMargin: 4
+                                    text: "Theme"
+                                    color: Theme.accentLight
+                                    font.weight: Font.Bold
+                                    Layout.bottomMargin: 6
                                 }
-                                Repeater {
-                                    model: Settings.cursorSizes
-                                    Rectangle {
-                                        id: sizeChip
-                                        required property var modelData
-                                        required property int index
-                                        readonly property bool picked: !Settings.inList && Settings.section === 5 && Settings.cursorSizeIndex === index
-                                        readonly property bool current: modelData.value === Config.cursorSize
-                                        implicitWidth: sizeRow.implicitWidth + 24
-                                        implicitHeight: 32
-                                        radius: Theme.radiusMedium
-                                        color: current ? Theme.accent : sizeMouse.containsMouse ? Theme.hover : Theme.fill
-                                        border.width: Theme.focusWidth
-                                        border.color: picked ? Theme.focusRing : "transparent"
-                                        Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
-                                        Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
-                                        Row {
-                                            id: sizeRow
-                                            anchors.centerIn: parent
-                                            spacing: 6
-                                            Icon {
-                                                visible: sizeChip.current
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: Theme.icons.check
-                                                size: Theme.iconSmall
-                                                color: Theme.onAccent
-                                            }
-                                            UiLabel {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: sizeChip.modelData.label
-                                                color: sizeChip.current ? Theme.onAccent : Theme.fg
-                                            }
-                                        }
-                                        MouseArea {
-                                            id: sizeMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.section = 5; Settings.cursorSizeIndex = sizeChip.index }
-                                            onClicked: Settings.setCursorSize(sizeChip.modelData.value)
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Wallpaper
-                            UiLabel {
-                                text: "Wallpaper"
-                                color: Theme.accentLight
-                                font.weight: Font.Bold
-                                Layout.topMargin: 26
-                            }
-                            // Where they come from, and buttons to change it (c on the wallpapers, too)
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.bottomMargin: 8
-                                spacing: 8
-                                UiLabel {
-                                    text: Settings.wallpapers.length ? "Pictures in " + Settings.wallpaperDirShown : "No pictures in " + Settings.wallpaperDirShown + " yet: put PNG or JPEG images there"
-                                    color: Theme.fgDim
-                                    font.pixelSize: Theme.fontLabel
+                                Flow {
                                     Layout.fillWidth: true
-                                    wrapMode: Text.Wrap
-                                }
-                                Repeater {
-                                    model: [{ label: "Change folder…", run: () => Settings.chooseWallpaperDir() }]
-                                        .concat(Settings.wallpaperDirSet ? [{ label: "Use default", run: () => Settings.setWallpaperDir("") }] : [])
-                                    Rectangle {
-                                        id: dirBtn
-                                        required property var modelData
-                                        implicitWidth: dirLabel.implicitWidth + 18
-                                        implicitHeight: 26
-                                        radius: Theme.radiusMedium
-                                        color: dirMouse.containsMouse ? Theme.accent : Theme.fill
-                                        Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
-                                        UiLabel {
-                                            id: dirLabel
-                                            anchors.centerIn: parent
-                                            text: dirBtn.modelData.label
-                                            font.pixelSize: Theme.fontLabel
-                                            color: dirMouse.containsMouse ? Theme.onAccent : Theme.fgDim
+                                    spacing: 14
+                                    // How many cards fit in a row, for j/k between rows
+                                    readonly property int columns: Math.max(1, Math.floor((width + spacing) / (112 + spacing)))
+                                    onColumnsChanged: Settings.themeColumns = columns
+                                    Component.onCompleted: Settings.themeColumns = columns
+                                    Repeater {
+                                        model: Settings.themes
+                                        ThemeCard {
+                                            required property var modelData
+                                            required property int index
+                                            colors: modelData.colors
+                                            name: modelData.name
+                                            current: modelData.id === Settings.theme
+                                            picked: !Settings.inList && Settings.section === 0 && Settings.themeIndex === index
+                                            busy: Settings.busy === modelData.id
+                                            onHovered: { Settings.inList = false; Settings.section = 0; Settings.themeIndex = index }
+                                            onClicked: Settings.applyTheme(modelData.id)
                                         }
-                                        MouseArea {
-                                            id: dirMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: dirBtn.modelData.run()
+                                    }
+                                }
+
+                                // Wallpaper
+                                UiLabel {
+                                    text: "Wallpaper"
+                                    color: Theme.accentLight
+                                    font.weight: Font.Bold
+                                    Layout.topMargin: 26
+                                }
+                                // Where they come from, and buttons to change it (c on the wallpapers, too)
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.bottomMargin: 8
+                                    spacing: 8
+                                    UiLabel {
+                                        text: Settings.wallpapers.length ? "Pictures in " + Settings.wallpaperDirShown : "No pictures in " + Settings.wallpaperDirShown + " yet: put PNG or JPEG images there"
+                                        color: Theme.fgDim
+                                        font.pixelSize: Theme.fontLabel
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.Wrap
+                                    }
+                                    Repeater {
+                                        model: [{ label: "Change folder…", run: () => Settings.chooseWallpaperDir() }]
+                                            .concat(Settings.wallpaperDirSet ? [{ label: "Use default", run: () => Settings.setWallpaperDir("") }] : [])
+                                        Rectangle {
+                                            id: dirBtn
+                                            required property var modelData
+                                            implicitWidth: dirLabel.implicitWidth + 18
+                                            implicitHeight: 26
+                                            radius: Theme.radiusMedium
+                                            color: dirMouse.containsMouse ? Theme.accent : Theme.fill
+                                            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
+                                            UiLabel {
+                                                id: dirLabel
+                                                anchors.centerIn: parent
+                                                text: dirBtn.modelData.label
+                                                font.pixelSize: Theme.fontLabel
+                                                color: dirMouse.containsMouse ? Theme.onAccent : Theme.fgDim
+                                            }
+                                            MouseArea {
+                                                id: dirMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: dirBtn.modelData.run()
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Grid {
+                                    id: walls
+                                    // Wallpapers about 200-300px wide, however big the tile is
+                                    columns: Math.max(1, Math.min(6, Math.floor((body.width + spacing) / 230)))
+                                    onColumnsChanged: Settings.wallColumns = columns
+                                    Component.onCompleted: Settings.wallColumns = columns
+                                    spacing: 12
+                                    readonly property real cellW: Math.floor((body.width - spacing * (columns - 1)) / columns)
+                                    Repeater {
+                                        id: wallRepeater
+                                        model: Settings.wallpapers
+                                        WallpaperTile {
+                                            required property string modelData
+                                            required property int index
+                                            width: walls.cellW
+                                            height: Math.round(walls.cellW * 10 / 16)
+                                            path: modelData
+                                            current: modelData === Settings.wallpaper
+                                            picked: !Settings.inList && Settings.section === 3 && Settings.wallIndex === index
+                                            busy: Settings.busy === modelData
+                                            onHovered: { Settings.inList = false; Settings.section = 3; Settings.wallIndex = index }
+                                            onClicked: Settings.setWallpaper(modelData)
+                                        }
+                                    }
+                                }
+                                // Cursor: the themes installed, as pictures of their cursors, and a size
+                                UiLabel {
+                                    visible: Settings.cursorThemes.length > 0
+                                    text: "Cursor"
+                                    color: Theme.accentLight
+                                    font.weight: Font.Bold
+                                    Layout.topMargin: 26
+                                    Layout.bottomMargin: 6
+                                }
+                                Flow {
+                                    id: cursorFlow
+                                    visible: Settings.cursorThemes.length > 0
+                                    Layout.fillWidth: true
+                                    spacing: 14
+                                    readonly property int columns: Math.max(1, Math.floor((width + spacing) / (156 + spacing)))
+                                    onColumnsChanged: Settings.cursorColumns = columns
+                                    Component.onCompleted: Settings.cursorColumns = columns
+                                    Repeater {
+                                        id: cursorRepeater
+                                        model: Settings.cursorThemes
+                                        CursorCard {
+                                            required property var modelData
+                                            required property int index
+                                            images: modelData.images
+                                            name: modelData.name
+                                            current: modelData.id === Config.cursorTheme
+                                            picked: !Settings.inList && Settings.section === 4 && Settings.cursorIndex === index
+                                            onHovered: { Settings.inList = false; Settings.section = 4; Settings.cursorIndex = index }
+                                            onClicked: Settings.setCursor(modelData.id)
+                                        }
+                                    }
+                                }
+                                // Its size: chips, as the terminal logos on the Profile page
+                                RowLayout {
+                                    id: cursorSizes
+                                    visible: Settings.cursorThemes.length > 0
+                                    Layout.topMargin: 4
+                                    spacing: 8
+                                    UiLabel {
+                                        text: "Size"
+                                        color: Theme.fgDim
+                                        Layout.rightMargin: 4
+                                    }
+                                    Repeater {
+                                        model: Settings.cursorSizes
+                                        Rectangle {
+                                            id: sizeChip
+                                            required property var modelData
+                                            required property int index
+                                            readonly property bool picked: !Settings.inList && Settings.section === 5 && Settings.cursorSizeIndex === index
+                                            readonly property bool current: modelData.value === Config.cursorSize
+                                            implicitWidth: sizeRow.implicitWidth + 24
+                                            implicitHeight: 32
+                                            radius: Theme.radiusMedium
+                                            color: current ? Theme.accent : sizeMouse.containsMouse ? Theme.hover : Theme.fill
+                                            border.width: Theme.focusWidth
+                                            border.color: picked ? Theme.focusRing : "transparent"
+                                            Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
+                                            Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
+                                            Row {
+                                                id: sizeRow
+                                                anchors.centerIn: parent
+                                                spacing: 6
+                                                Icon {
+                                                    visible: sizeChip.current
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: Theme.icons.check
+                                                    size: Theme.iconSmall
+                                                    color: Theme.onAccent
+                                                }
+                                                UiLabel {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: sizeChip.modelData.label
+                                                    color: sizeChip.current ? Theme.onAccent : Theme.fg
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: sizeMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.section = 5; Settings.cursorSizeIndex = sizeChip.index }
+                                                onClicked: Settings.setCursorSize(sizeChip.modelData.value)
+                                            }
                                         }
                                     }
                                 }
                             }
 
-                            Grid {
-                                id: walls
-                                // Wallpapers about 200-300px wide, however big the tile is
-                                columns: Math.max(1, Math.min(6, Math.floor((body.width + spacing) / 230)))
-                                onColumnsChanged: Settings.wallColumns = columns
-                                Component.onCompleted: Settings.wallColumns = columns
-                                spacing: 12
-                                readonly property real cellW: Math.floor((body.width - spacing * (columns - 1)) / columns)
-                                Repeater {
-                                    id: wallRepeater
-                                    model: Settings.wallpapers
-                                    WallpaperTile {
-                                        required property string modelData
-                                        required property int index
-                                        width: walls.cellW
-                                        height: Math.round(walls.cellW * 10 / 16)
-                                        path: modelData
-                                        current: modelData === Settings.wallpaper
-                                        picked: !Settings.inList && Settings.section === 3 && Settings.wallIndex === index
-                                        busy: Settings.busy === modelData
-                                        onHovered: { Settings.inList = false; Settings.section = 3; Settings.wallIndex = index }
-                                        onClicked: Settings.setWallpaper(modelData)
+                            // Code & terminal (its own page): the terminal at the top, as it would look with
+                            // what's under the pointer (or the keyboard), and the choices as small rows under it
+                            ColumnLayout {
+                                visible: Settings.pageId === "code"
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                CodePreview {
+                                    id: preview
+                                    readonly property var shownCode: (Settings.section === 1 ? Settings.codes[Settings.codeIndex] : null) ?? Settings.codeNow
+                                    colors: Settings.combined(Settings.themeNow, shownCode)
+                                    name: (Settings.themeNow?.name ?? "") + (shownCode && shownCode.id !== "accent" ? " · " + shownCode.name : "")
+                                    fontFamily: (Settings.section === 6 ? Settings.termFonts[Settings.fontIndex]?.family : "") || Settings.termFont || Theme.font
+                                    // Alacritty's size: points at 96 dpi, 4/3 px each (the screen's scale applies to both)
+                                    size: Math.round(((Settings.section === 7 ? Settings.termSizes[Settings.fontSizeIndex] : 0) || Settings.termFontSize || 9) * 4 / 3)
+                                    Layout.fillWidth: true
+                                    Layout.bottomMargin: 10
+                                }
+
+                                RowLayout {
+                                    id: codeRow
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    UiLabel {
+                                        text: "Colours"
+                                        color: Theme.fgDim
+                                        Layout.preferredWidth: 56
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 7
+                                    }
+                                    // Equal tiles in a grid, as on Appearance: rows that j/k can follow
+                                    Grid {
+                                        id: codeGrid
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        // Measured from the page (the grid's own width follows its tiles): 150 at least
+                                        readonly property real room: body.width - 64
+                                        columns: Math.max(1, Math.floor((room + spacing) / (150 + spacing)))
+                                        onColumnsChanged: Settings.codeColumns = columns
+                                        Component.onCompleted: Settings.codeColumns = columns
+                                        readonly property real cellW: Math.floor((room - spacing * (columns - 1)) / columns)
+                                        Repeater {
+                                            id: codeRepeater
+                                            model: Settings.codes
+                                            CodeChip {
+                                                required property var modelData
+                                                required property int index
+                                                width: codeGrid.cellW
+                                                colors: Settings.combined(Settings.themeNow, modelData)
+                                                name: modelData.name
+                                                current: modelData.id === Settings.code
+                                                picked: !Settings.inList && Settings.section === 1 && Settings.codeIndex === index
+                                                busy: Settings.busy === "code:" + modelData.id
+                                                onHovered: { Settings.inList = false; Settings.section = 1; Settings.codeIndex = index }
+                                                onClicked: Settings.applyCode(modelData.id)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    visible: Settings.termFonts.length > 0
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    UiLabel {
+                                        text: "Font"
+                                        color: Theme.fgDim
+                                        Layout.preferredWidth: 56
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 7
+                                    }
+                                    Grid {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        columns: codeGrid.columns
+                                        onColumnsChanged: Settings.fontColumns = columns
+                                        Component.onCompleted: Settings.fontColumns = columns
+                                        Repeater {
+                                            id: fontRepeater
+                                            model: Settings.termFonts
+                                            Chip {
+                                                width: codeGrid.cellW
+                                                required property var modelData
+                                                required property int index
+                                                // "Nerd Font" is what the icons note says: the name without it
+                                                text: modelData.family.replace(/ Nerd Font( Mono| Propo)?$/, "")
+                                                family: modelData.family
+                                                note: modelData.nerd ? "with icons" : "no icons"
+                                                current: modelData.family === Settings.termFont
+                                                picked: !Settings.inList && Settings.section === 6 && Settings.fontIndex === index
+                                                onHovered: { Settings.inList = false; Settings.section = 6; Settings.fontIndex = index }
+                                                onClicked: Settings.setTermFont(modelData.family, Settings.termFontSize || 9)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    id: fontSizes
+                                    visible: Settings.termFonts.length > 0
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    UiLabel {
+                                        text: "Size"
+                                        color: Theme.fgDim
+                                        Layout.preferredWidth: 56
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 7
+                                    }
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        Repeater {
+                                            model: Settings.termSizes
+                                            Chip {
+                                                required property real modelData
+                                                required property int index
+                                                text: modelData
+                                                current: modelData === Settings.termFontSize
+                                                picked: !Settings.inList && Settings.section === 7 && Settings.fontSizeIndex === index
+                                                onHovered: { Settings.inList = false; Settings.section = 7; Settings.fontSizeIndex = index }
+                                                onClicked: Settings.setTermFont(Settings.termFont, modelData)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -911,12 +964,15 @@ LazyLoader {
                             // Keep what the keyboard is on in view: the page follows j/k down and back up
                             function onWallIndexChanged() { if (Settings.section === 3) page.reveal(wallRepeater.itemAt(Settings.wallIndex)) }
                             function onCodeIndexChanged() { if (Settings.section === 1) page.reveal(codeRepeater.itemAt(Settings.codeIndex)) }
+                            function onFontIndexChanged() { if (Settings.section === 6) page.reveal(fontRepeater.itemAt(Settings.fontIndex)) }
                             function onCursorIndexChanged() { if (Settings.section === 4) page.reveal(cursorRepeater.itemAt(Settings.cursorIndex)) }
                             function onSectionChanged() {
                                 if (Settings.section === 0) page.contentY = 0
                                 else if (Settings.section === 1) page.reveal(codeRepeater.itemAt(Settings.codeIndex))
                                 else if (Settings.section === 2) page.reveal(preview)
                                 else if (Settings.section === 4) page.reveal(cursorRepeater.itemAt(Settings.cursorIndex))
+                                else if (Settings.section === 6) page.reveal(fontRepeater.itemAt(Settings.fontIndex))
+                                else if (Settings.section === 7) page.reveal(fontSizes)
                                 else if (Settings.section === 5) page.reveal(cursorSizes)
                                 else page.reveal(wallRepeater.itemAt(Settings.wallIndex))
                             }

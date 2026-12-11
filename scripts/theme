@@ -13,6 +13,10 @@
                           by chafa when it's installed, else in coloured half blocks). Kept in ~/.local/share/islet/fastfetch-logo.txt,
                           so it stays if the original moves
   theme preview <id>      what fastfetch shows with this logo, as HTML (the Settings preview)
+  theme fonts             the monospace fonts installed, as JSON: [{"family", "nerd"}] (nerd: has
+                          the icons the prompt, eza, Yazi and Zellij draw)
+  theme font <family> <size>  the terminal's font and its size in points: Alacritty's (and so
+                          Neovim's, in it), in ~/.config/alacritty/islet-font.toml
   theme wallpapers <dir>  pick wallpapers from this folder in Settings ("default": ~/Pictures/Wallpapers,
                           or ~/Pictures without it)
 
@@ -430,6 +434,79 @@ def wallpaper(path):
     save_state(wallpaper=picked, wallpaperFile=path)
 
 
+# ---- the terminal's font: Alacritty's, in a file of its own that alacritty.toml imports after
+# the colours. Alacritty lets alacritty.toml itself win over what it imports, so its own font
+# family and size are commented out the first time (a copy is kept in theme-backup/) ----
+ALACRITTY = f"{CONFIG}/alacritty/alacritty.toml"
+FONT_FILE = f"{CONFIG}/alacritty/islet-font.toml"
+NOT_FONTS = ("emoji", "signwriting", "symbol", "twemoji")
+
+
+def fonts():
+    try:
+        out = subprocess.run(["fc-list", ":spacing=mono", "family"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    names = sorted({l.split(",")[0].strip() for l in out.splitlines() if l.strip()}, key=str.lower)
+    names = [n for n in names if not any(w in n.lower() for w in NOT_FONTS)]
+    # "X Nerd Font Mono" is "X Nerd Font" with smaller icons: one of them is enough
+    names = [n for n in names if not (n.endswith(" Nerd Font Mono") and n[:-5] in names)]
+    return [{"family": n, "nerd": "Nerd Font" in n or n.endswith((" NF", " NFM"))} for n in names]
+
+
+def alacritty_font():
+    """The font alacritty.toml sets now (before Settings took it over): (family, size)."""
+    family, size, section = "", 0, ""
+    try:
+        for line in open(ALACRITTY):
+            t = line.strip()
+            if t.startswith("["):
+                section = t.strip("[] ")
+                continue
+            m = re.match(r"(normal\.family|family|size)\s*=\s*\"?([^\"#]+)\"?", t)
+            if not m:
+                continue
+            key, val = m.group(1), m.group(2).strip()
+            if (section, key) in (("font", "normal.family"), ("font.normal", "family")):
+                family = val
+            elif (section, key) == ("font", "size"):
+                size = float(val)
+    except (OSError, ValueError):
+        pass
+    return family, size
+
+
+def set_font(family, size):
+    write(FONT_FILE, "# Written by islet/scripts/theme (Settings → Code & terminal): change it there.\n"
+          f"[font]\nsize = {size:g}\nnormal.family = {json.dumps(family)}\n")
+    save_state(font=family, fontSize=size)
+    if os.path.exists(ALACRITTY):
+        text = open(ALACRITTY).read()
+        new, section = [], ""
+        for line in text.splitlines():
+            t = line.strip()
+            if t.startswith("["):
+                section = t.strip("[] ")
+            elif ((section == "font" and re.match(r"(size|normal\.family)\s*=", t))
+                  or (section == "font.normal" and re.match(r"family\s*=", t))):
+                line = "# " + line + "   # Settings → Code & terminal sets this (islet-font.toml)"
+            new.append(line)
+        new = "\n".join(new) + "\n"
+        if '"~/.config/alacritty/islet-font.toml"' not in new:
+            new, n = re.subn(r'("~/\.config/alacritty/islet-colors\.toml")', r'\1, "~/.config/alacritty/islet-font.toml"', new, count=1)
+            if not n:
+                new = '[general]\nimport = ["~/.config/alacritty/islet-font.toml"]\n\n' + new if "[general]" not in new \
+                    else new.replace("[general]", '[general]\nimport = ["~/.config/alacritty/islet-font.toml"]', 1)
+        if new != text:
+            to = os.path.join(DATA, "theme-backup", os.path.relpath(ALACRITTY, HOME))
+            if not os.path.exists(to):
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                shutil.copy2(ALACRITTY, to)
+            write(ALACRITTY, new)
+        else:
+            os.utime(ALACRITTY)   # Alacritty re-reads its config, and what it imports
+
+
 def write_fastfetch():
     target = TARGETS["fastfetch.jsonc"]
     if ours("fastfetch.jsonc", target):
@@ -447,7 +524,17 @@ def main():
         s = state()
         s.setdefault("theme", "violet")
         s.setdefault("code", "accent")
+        if not s.get("font"):
+            s["font"], s["fontSize"] = alacritty_font()
         print(json.dumps(s))
+    elif args == ["fonts"]:
+        print(json.dumps(fonts()))
+    elif len(args) == 3 and args[0] == "font":
+        try:
+            size = float(args[2])
+        except ValueError:
+            sys.exit(f"theme: not a size: {args[2]!r}")
+        set_font(args[1], size)
     elif len(args) == 2 and args[0] == "apply":
         apply(theme_id=args[1])
     elif len(args) == 2 and args[0] == "code":

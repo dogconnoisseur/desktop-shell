@@ -36,7 +36,8 @@ Rectangle {
         [["k", "end"]],
     ]
     readonly property int currentLine: 9
-    readonly property int size: 11
+    property int size: 11
+    property string fontFamily: Theme.font   // the terminal's, as Neovim would show it
 
     function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;") }
     function html(line) {
@@ -75,7 +76,7 @@ Rectangle {
                 id: tabName
                 anchors.centerIn: parent
                 text: "theme.lua"
-                font.family: Theme.font
+                font.family: box.fontFamily
                 font.pixelSize: box.size
                 color: box.c("textActive", "#c4c0d0")
             }
@@ -83,7 +84,7 @@ Rectangle {
         Text {
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             text: box.name
-            font.family: Theme.font
+            font.family: box.fontFamily
             font.pixelSize: box.size
             font.weight: Font.DemiBold
             color: box.c("accentLight", "#b49dff")
@@ -101,14 +102,14 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool cur: index + 1 === box.currentLine
-                width: lines.width; height: 18
+                width: lines.width; height: box.size + 7
                 color: cur ? box.c("bgRaised", "#2e2a37") : "transparent"
                 Text {
                     width: 26
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
                     text: index + 1
-                    font.family: Theme.font
+                    font.family: box.fontFamily
                     font.pixelSize: box.size
                     color: parent.cur ? box.c("accentLight", "#b49dff") : box.c("grey3", "#5b566b")
                 }
@@ -119,7 +120,7 @@ Rectangle {
                     clip: true
                     textFormat: Text.StyledText
                     text: box.html(modelData)
-                    font.family: Theme.font
+                    font.family: box.fontFamily
                     font.pixelSize: box.size
                 }
             }
@@ -139,7 +140,7 @@ Rectangle {
                 id: mode
                 anchors.centerIn: parent
                 text: "NORMAL"
-                font.family: Theme.font
+                font.family: box.fontFamily
                 font.pixelSize: box.size - 2
                 font.weight: Font.Bold
                 color: box.c("bgDarkest", "#201d27")
@@ -148,7 +149,7 @@ Rectangle {
         Text {
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             text: "lua   " + box.currentLine + ":3"
-            font.family: Theme.font
+            font.family: box.fontFamily
             font.pixelSize: box.size
             color: box.c("grey6", "#8e8a9c")
         }

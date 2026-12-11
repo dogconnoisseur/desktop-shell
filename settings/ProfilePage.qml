@@ -146,14 +146,7 @@ Flickable {
             color: Theme.accentLight
             font.weight: Font.Bold
             Layout.topMargin: 26
-        }
-        UiLabel {
-            text: "Pick one to place it in the circle. Saved as ~/.face, which login screens use too. The first is just your initials"
-            color: Theme.fgDim
-            font.pixelSize: Theme.fontLabel
-            wrapMode: Text.Wrap
-            Layout.fillWidth: true
-            Layout.bottomMargin: 8
+            Layout.bottomMargin: 6
         }
         Grid {
             id: grid
@@ -222,14 +215,7 @@ Flickable {
                 text: "Terminal logo"
                 color: Theme.accentLight
                 font.weight: Font.Bold
-            }
-            UiLabel {
-                text: "Beside the system info when fastfetch runs. Choose a picture or a text file of yours (c), or drop one on the preview"
-                color: Theme.fgDim
-                font.pixelSize: Theme.fontLabel
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-                Layout.bottomMargin: 8
+                Layout.bottomMargin: 6
             }
             Flow {
                 Layout.fillWidth: true

@@ -55,7 +55,7 @@ Also in the launcher's apps and other launchers (`~/.local/share/applications/is
 | Page | What it does |
 |---|---|
 | Profile | Your display name (`profile.json`) and picture from `~/Pictures`: picking one opens a crop pop-up (drag or `h/j/k/l` to move, scroll or `+`/`-` to zoom, Enter to use), saved to `~/.face` (`scripts/face`). The terminal logo: fastfetch's (Christmas tree, your distribution's, its small one, or none), or a picture or text file of yours (`c` for the file dialog, or drop one on the live preview; a picture is drawn in coloured half blocks), via `scripts/theme logo` / `logofile` |
-| Appearance | Colour theme for the shell and apps, Neovim code colours (Match accent, Islet, AstroDark, Catppuccin Mocha, Tokyo Night, Gruvbox, Kanagawa Dragon), the cursor (each installed theme as a card with its arrow, hand, text beam and busy cursors, drawn by `scripts/cursors`; and its size), wallpaper from `~/Pictures/Wallpapers`, or another folder ("Change folder…" or `c` opens the desktop's folder dialog: Nautilus with `xdg-desktop-portal-gnome`) |
+| Appearance | Colour theme for the shell and apps, wallpaper from `~/Pictures/Wallpapers`, or another folder ("Change folder…" or `c` opens the desktop's folder dialog: Nautilus with `xdg-desktop-portal-gnome`), and the cursor (each installed theme as a card with its arrow, hand, text beam and busy cursors, drawn by `scripts/cursors`; and its size) |
 | Island | Position, rest as a dot, hover delay, hot corner, which pop-ups show and for how long (`island.json`) |
 | Wi-Fi & Bluetooth | Turn them on or off, connect to networks and devices, forget them, enter passwords |
 | Keyboard & Touchpad | Layouts, Caps Lock, key repeat, tap to click, natural scrolling, palm rejection, pointer speed, TrackPoint (`scripts/input` writes `~/.config/hypr/islet-input.lua`) |
@@ -64,6 +64,7 @@ Also in the launcher's apps and other launchers (`~/.local/share/applications/is
 | Sound | Volume, output and input devices, per-app volume |
 | Apps | Default apps (`xdg-mime`), and every installed app with its package and size: open, hide or uninstall it |
 | Languages | Installed languages, tools and AI assistants, with version and path (`scripts/langs`) |
+| Code & terminal | Neovim's code colours, apart from the theme (Match accent, Islet, AstroDark, Catppuccin Mocha, Tokyo Night, Gruvbox, Kanagawa Dragon), and the terminal's font and size (any monospace font installed, each shown in itself; Nerd Fonts marked, as they have the icons): Alacritty's, so Neovim's too, in `~/.config/alacritty/islet-font.toml`. A preview of code shows them all |
 | Display & Power | Brightness, scale, night light (`hyprsunset`), battery, power mode, and idle dim, screen off, lock and suspend timings (`scripts/power` writes `hypridle.conf` and `islet-display.lua`) |
 | Shortcuts | Every key binding from `config/Shortcuts.qml` |
 | About | Islet version and system info from fastfetch (`call settings about`) |
