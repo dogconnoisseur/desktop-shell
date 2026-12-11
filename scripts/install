@@ -84,6 +84,7 @@ FEATURES = [
     ("ffmpeg", "ffmpeg", "video thumbnails"),
     ("fastfetch", "fastfetch", "Settings → About"),
     ("checkupdates", "pacman-contrib", "update checks"),
+    ("udisksctl", "udisks2", "mounting and ejecting USB drives and SD cards"),
     ("powerprofilesctl", "power-profiles-daemon", "power modes"),
     ("git", "git", "the Projects gadget"),
     ("gh", "github-cli", "GitHub in the dashboard and the gadget (then: gh auth login)"),

@@ -30,7 +30,7 @@ When two things are going on at once (music, a timer, a recording, Claude Code),
 | `SUPER+A` | Software: find, install and remove apps from the repos and the AUR |
 | `SUPER+/` | Cheat sheet of every shortcut |
 
-The desktop also has `~/Desktop` icons you can drag, rename and trash.
+The desktop also has `~/Desktop` icons you can drag, rename and trash, and plugged-in USB drives and SD cards to open or eject.
 
 See [docs/features.md](docs/features.md) for the details of each feature.
 

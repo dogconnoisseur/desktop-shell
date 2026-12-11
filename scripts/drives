@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""USB drives and SD cards, for services/Drives.qml.
+
+    drives watch        one JSON line now, and again whenever the list changes:
+                        {"drives": [{"dev", "disk", "name", "size", "fstype", "mount", "uuid", "card"}, ...]}
+    drives eject <disk> unmount every filesystem on the disk (/dev/sdb), then power it off.
+                        Exit 0 when it's safe to pull out; else the reason on stderr.
+
+A drive here is a filesystem on a disk that can be unplugged (lsblk's HOTPLUG or RM: USB
+sticks and disks, SD cards), never the computer's own disks. A stick with two partitions is
+two drives. The list is read again on udev block events and when the mount table changes,
+so mounting from a file manager or a terminal shows up too.
+"""
+import json, os, select, subprocess, sys, time
+
+SKIP_FS = {"swap", "linux_raid_member", "LVM2_member", "crypto_LUKS", "zfs_member", "bcache"}
+
+
+def lsblk():
+    try:
+        out = subprocess.run(
+            ["lsblk", "-J", "-b", "-l", "-o",
+             "NAME,PATH,PKNAME,TYPE,LABEL,SIZE,FSTYPE,MOUNTPOINT,RM,HOTPLUG,TRAN,MODEL,VENDOR,UUID"],
+            capture_output=True, text=True, timeout=5).stdout
+        return json.loads(out).get("blockdevices", [])
+    except Exception:
+        return []
+
+
+def size(b):
+    for unit, n in (("TB", 1e12), ("GB", 1e9), ("MB", 1e6)):
+        if b >= n:
+            v = b / n
+            return (f"{v:.1f}" if v < 10 else f"{v:.0f}") + " " + unit
+    return f"{b} B"
+
+
+def drives():
+    rows = lsblk()
+    by_name = {r["name"]: r for r in rows}
+    # Disks the system runs from (an eMMC laptop's mmcblk0, say) are never drives
+    system = {(r.get("pkname") or r["name"]) for r in rows
+              if (r.get("mountpoint") or "") in ("/", "/boot", "/efi", "/boot/efi", "/home", "/usr", "/var", "[SWAP]")}
+    system |= {r["name"] for r in rows if "boot" in r["name"][6:] or "rpmb" in r["name"]}   # mmcblk0boot0
+    out = []
+    for r in rows:
+        if r.get("type") not in ("disk", "part") or not r.get("fstype") or r["fstype"] in SKIP_FS:
+            continue
+        disk = r if r["type"] == "disk" else by_name.get(r.get("pkname") or "")
+        if not disk or disk.get("type") != "disk" or disk["name"] in system:
+            continue
+        # A laptop's own SD card slot often says it isn't removable: mmcblk counts anyway
+        if not (disk.get("hotplug") or disk.get("rm") or disk["name"].startswith("mmcblk")):
+            continue
+        if not disk.get("size"):
+            continue   # an empty card reader
+        card = disk["name"].startswith("mmcblk") or (disk.get("tran") or "") == "mmc"
+        model = " ".join(w for w in [(disk.get("vendor") or "").strip(), (disk.get("model") or "").strip()] if w)
+        bytes_ = r.get("size") or disk.get("size") or 0
+        name = (r.get("label") or "").strip() or model or ("SD card" if card else "USB drive")
+        mount = r.get("mountpoint") or ""
+        out.append({"dev": r["path"], "disk": disk["path"], "name": name, "size": size(bytes_),
+                    "fstype": r["fstype"], "mount": mount if mount.startswith("/") else "",
+                    "uuid": r.get("uuid") or "", "card": card})
+    return out
+
+
+def watch():
+    udev = subprocess.Popen(["udevadm", "monitor", "--udev", "--subsystem-match=block"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+    mounts = open("/proc/self/mounts")
+    p = select.poll()
+    p.register(udev.stdout, select.POLLIN)
+    p.register(mounts, select.POLLPRI | select.POLLERR)   # the mount table changed
+    last = None
+    due = 0.0   # when to read the list again (events come in bursts)
+    while True:
+        if due == 0.0 or time.monotonic() >= due:
+            now = drives()
+            if now != last:
+                print(json.dumps({"drives": now}), flush=True)
+                last = now
+            due = float("inf")
+        wait = None if due == float("inf") else max(0, int((due - time.monotonic()) * 1000))
+        for fd, ev in p.poll(wait):
+            if fd == udev.stdout.fileno():
+                if not os.read(fd, 4096):
+                    sys.exit(1)   # udevadm went away: the shell starts us again
+            else:
+                mounts.seek(0)
+                mounts.read()
+            if due == float("inf"):
+                due = time.monotonic() + 0.3
+
+
+def eject(disk):
+    mine = [d for d in drives() if d["disk"] == disk]
+    for d in mine:
+        if d["mount"]:
+            r = subprocess.run(["udisksctl", "unmount", "-b", d["dev"]], capture_output=True, text=True)
+            if r.returncode != 0:
+                err = r.stderr.strip()
+                busy = "busy" in err.lower()
+                print("Something is still using it" if busy else (err.splitlines() or ["Couldn't unmount it"])[-1],
+                      file=sys.stderr)
+                sys.exit(1)
+    subprocess.run(["sync"])
+    # Power-off can fail for card readers built into the laptop: unmounted is already safe
+    subprocess.run(["udisksctl", "power-off", "-b", disk], capture_output=True)
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "watch"
+    if cmd == "watch":
+        watch()
+    elif cmd == "eject" and len(sys.argv) > 2:
+        eject(sys.argv[2])
+    else:
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)

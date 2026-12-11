@@ -14,7 +14,9 @@ View {
     readonly property bool attention: (ev?.key ?? "").startsWith("urgent:")
     readonly property bool focusEvent: ev?.key === "focus" || attention
     // Click to open (a capture, a download) or to go to the window asking for you
-    readonly property bool clickable: ev?.key === "shot" || ev?.key === "rec" || ev?.key === "download" || attention
+    // A drive just plugged in: click to open it
+    readonly property bool driveEvent: (ev?.key ?? "").startsWith("drive:") && !!ev?.dev
+    readonly property bool clickable: ev?.key === "shot" || ev?.key === "rec" || ev?.key === "download" || attention || driveEvent
     readonly property bool shotEvent: ev?.key === "shot" || ev?.key === "rec" || (ev?.key === "clip" && hasImage)   // image preview
     // A plain status is as wide as its text needs (290–460); longer text gets "…"
     readonly property real textW: 14 + 16 + 10 + statusTitle.implicitWidth + 24 + statusSub.implicitWidth + 16
@@ -264,6 +266,7 @@ View {
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             if (v.attention) Hypr.dispatch(`hl.dsp.focus({ window = "address:${v.ev.address}" })`)
+            else if (v.driveEvent) { const d = Drives.find(v.ev.dev); if (d) Drives.open(d) }
             else Screenshot.open(v.ev.path)
             v.done()
         }

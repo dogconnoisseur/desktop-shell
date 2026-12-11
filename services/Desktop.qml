@@ -15,13 +15,20 @@ Singleton {
     readonly property string dataDir: home + "/.local/share/islet"
     readonly property string lister: Quickshell.shellDir + "/scripts/desktop-list"
 
-    // [{ name, path, dir, exec, app?, icon? }], sorted: the Recycle Bin, folders, then A to Z
-    property var items: []
+    // [{ name, path, dir, exec, app?, icon? }], sorted: the Recycle Bin, USB drives, folders, then A to Z
+    readonly property var items: [bin].concat(drives, fileItems)
+    property var fileItems: []          // what's in the folder
+    // USB drives and SD cards (services/Drives.qml): beside the Recycle Bin while plugged in.
+    // Named by their filesystem's UUID, so each keeps its spot on the desktop for next time.
+    readonly property var drives: Drives.all.map(d => ({ name: "::drive:" + (d.uuid || d.dev), drive: d,
+                                                         path: d.mount, dir: d.mount !== "", exec: false }))
     // The Recycle Bin isn't a file: it's an item of its own, always first
     readonly property string binName: "::recycle-bin"
     readonly property var bin: ({ name: binName, path: "trash:///", bin: true, dir: false, exec: false })
-    // Real files only (no Recycle Bin), for actions on a selection
-    function files(list) { return list.filter(i => !i.bin) }
+    // Real files only (no Recycle Bin, no drives), for actions on a selection
+    function files(list) { return list.filter(i => !i.bin && !i.drive) }
+    // Not a file: can't be renamed, trashed or copied
+    function special(item) { return !!(item?.bin || item?.drive) }
     // name -> [col, row]
     property var positions: ({})
     property bool loaded: false
@@ -60,10 +67,10 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.items = [root.bin].concat(JSON.parse(text)
+                    root.fileItems = JSON.parse(text)
                         .map(i => Object.assign(i, { path: root.dir + "/" + i.name }))
-                        .sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })))
-                } catch (e) { root.items = [root.bin] }
+                        .sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }))
+                } catch (e) { root.fileItems = [] }
                 root.loaded = true
             }
         }
@@ -109,12 +116,13 @@ Singleton {
     // ---- what each item looks like ----
     readonly property var imageExt: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif"]
     function ext(name) { const m = /\.([^.]+)$/.exec(name); return m ? m[1].toLowerCase() : "" }
-    function isImage(item) { return !item.bin && !item.dir && imageExt.includes(ext(item.name)) }
-    function isApp(item) { return !item.bin && !item.dir && item.name.endsWith(".desktop") }
-    function label(item) { return item.bin ? "Recycle Bin" : isApp(item) ? (item.app ?? item.name.replace(/\.desktop$/, "")) : item.name }
+    function isImage(item) { return !special(item) && !item.dir && imageExt.includes(ext(item.name)) }
+    function isApp(item) { return !special(item) && !item.dir && item.name.endsWith(".desktop") }
+    function label(item) { return item.bin ? "Recycle Bin" : item.drive ? item.drive.name : isApp(item) ? (item.app ?? item.name.replace(/\.desktop$/, "")) : item.name }
     // An icon name from the theme
     function iconName(item) {
         if (item.bin) return binFull ? "user-trash-full" : "user-trash"
+        if (item.drive) return item.drive.card ? "media-flash-sd-mmc" : "drive-removable-media-usb"
         if (item.dir) return "folder"
         if (isApp(item)) return item.icon || "application-x-executable"
         const e = ext(item.name)
@@ -137,6 +145,7 @@ Singleton {
     // ---- actions ----
     function open(item) {
         if (item.bin) openBin()
+        else if (item.drive) Drives.open(item.drive)
         else if (isApp(item)) Quickshell.execDetached(["gio", "launch", item.path])
         else Quickshell.execDetached(["xdg-open", item.path])
     }
@@ -145,7 +154,7 @@ Singleton {
     }
     // Rename; refuses to overwrite. Its spot on the desktop goes with it.
     function rename(item, newName) {
-        if (item.bin) return
+        if (special(item)) return
         newName = newName.trim()
         if (newName === "" || newName === item.name || newName.includes("/")) return
         if (items.some(i => i.name === newName)) return

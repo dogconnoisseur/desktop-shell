@@ -31,6 +31,8 @@ Singleton {
     property alias showCommands: island.showCommands    // a long terminal command finished (scripts/island-hook.sh)
     property alias showDownloads: island.showDownloads  // browser downloads: progress in the bubble, finished
     property alias showAttention: island.showAttention  // an app asks for attention (a terminal bell, a browser)
+    property alias showDrives: island.showDrives        // a USB drive or SD card plugged in, ejected, pulled out
+    property alias mountDrives: island.mountDrives      // mount a drive as it's plugged in (services/Drives.qml)
     // How long things stay up (ms), and when the battery counts as low (percent)
     property alias notifTimeout: island.notifTimeout
     property alias statusTimeout: island.statusTimeout
@@ -115,6 +117,8 @@ Singleton {
             property bool showCommands: true
             property bool showDownloads: true
             property bool showAttention: true
+            property bool showDrives: true
+            property bool mountDrives: true
             property int notifTimeout: 5000
             property int statusTimeout: 2500
             property int shotTimeout: 4000

@@ -13,7 +13,7 @@ Singleton {
     // Ignore the burst of "changes" services report while starting up.
     property bool armed: false
     // Services that only report into the island: referenced so they start with the shell
-    readonly property var reporters: [Clip, Power]   // Power: the night light, from the start
+    readonly property var reporters: [Clip, Power, Drives]   // Power: the night light, from the start; Drives: mounts as they're plugged in
     Timer { interval: 2500; running: true; onTriggered: root.armed = true }
 
     readonly property string mode:
@@ -481,6 +481,27 @@ Singleton {
         function onFinished(path) {
             root.pushStatus({ key: "download", icon: Theme.icons.download, color: Theme.green, path: path,
                               title: "Downloaded", subtitle: path.split("/").pop() })
+        }
+    }
+    // USB drives and SD cards (services/Drives.qml); one pop-up a stick, however many partitions
+    Connections {
+        target: Drives
+        enabled: Config.showDrives
+        function onArrived(d) {
+            root.pushStatus({ key: "drive:" + d.disk, dev: d.dev, icon: d.card ? Theme.icons.sdCard : Theme.icons.usb,
+                              color: Theme.accentLight, title: d.name, subtitle: d.size + " · click to open" })
+        }
+        function onEjected(d) {
+            root.pushStatus({ key: "drive:" + d.disk, icon: Theme.icons.eject, color: Theme.green,
+                              title: d.name, subtitle: "Safe to remove" })
+        }
+        function onFailed(d, why) {
+            root.pushStatus({ key: "drive:" + d.disk, icon: Theme.icons.eject, color: Theme.red,
+                              title: "Can't eject " + d.name, subtitle: why, timeout: 5000 })
+        }
+        function onPulled(d) {
+            root.pushStatus({ key: "drive:" + d.disk, icon: Theme.icons.usb, color: Theme.orange,
+                              title: d.name, subtitle: "Removed without ejecting", timeout: 5000 })
         }
     }
     // Caps Lock and the keyboard layout: the keyboard gives no feedback of its own when they change.

@@ -175,9 +175,11 @@ PanelWindow {
             const folder = Desktop.items.find(i => i.name === dropFolder)
             const paths = Desktop.files(moving).map(i => i.path)
             if (folder?.bin) { Desktop.trash(paths); selection = selection.filter(n => n === Desktop.binName) }
+            // Onto a drive: copied, as between drives on any desktop; the desktop keeps its own
+            else if (folder?.drive && paths.length) Quickshell.execDetached(["cp", "-rn", "--", ...paths, folder.path + "/"])
             else if (folder && paths.length) Quickshell.execDetached(["mv", "-n", "--", ...paths, folder.path + "/"])
             dropFolder = ""
-            if (paths.length) return   // only the Recycle Bin was dragged: it just moves
+            if (paths.length) return   // only the Recycle Bin or drives were dragged: they just move
         }
         const key = (c, r) => c + "," + r
         const taken = new Set(Desktop.items.filter(i => !selection.includes(i.name) && place[i.name])
@@ -237,7 +239,9 @@ PanelWindow {
     }
     function trashSelected() { Desktop.trash(Desktop.files(selectedItems()).map(i => i.path)); selection = [] }
     function copySelected() { Desktop.copyToClipboard(Desktop.files(selectedItems()).map(i => i.path)) }
-    function startRename() { if (selection.length === 1 && selection[0] !== Desktop.binName) renaming = selection[0] }
+    function startRename() {
+        if (selection.length === 1 && !Desktop.special(Desktop.items.find(i => i.name === selection[0]))) renaming = selection[0]
+    }
 
     // ---- empty desktop: selection box, right-click menu, keys ----
     MouseArea {
@@ -567,6 +571,13 @@ PanelWindow {
                   hint: Desktop.binFull ? Desktop.binCount + (Desktop.binCount === 1 ? " item" : " items") : "empty",
                   // Asks once more, as Windows does
                   act: () => { if (!menu.confirmEmpty) { menu.confirmEmpty = true; return false } Desktop.emptyBin() } }
+            ]
+            else if (item?.drive && !many) entries = [
+                { text: "Open", icon: Theme.icons.open, act: () => Drives.open(item.drive) },
+                sep,
+                { text: Drives.ejecting[item.drive.disk] ? "Ejecting…" : "Eject", icon: Theme.icons.eject,
+                  enabled: !Drives.ejecting[item.drive.disk],
+                  hint: item.drive.size, act: () => Drives.eject(item.drive) }
             ]
             else if (item) entries = [
                 { text: many ? "Open " + win.selection.length + " items" : "Open", icon: Theme.icons.open, act: () => win.openSelected() },

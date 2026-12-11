@@ -8,6 +8,7 @@ Most windows can also be opened over IPC: `qs ipc -p <islet folder> call <target
 
 - **Split island:** with two things going on, the second shows in a bubble beside the island: a timer as a ring with the minutes left, a recording as a red dot, music as its cover. Claude Code always keeps the main island while it works. Click the bubble, or `call island swap`, to swap them. Turn it off in Settings → Island.
 - **Clipboard:** copying briefly shows what you copied (text, an image thumbnail or files). Passwords flagged by a password manager show as "hidden".
+- **USB drives and SD cards:** mounted as they're plugged in (udisks, under `/run/media/$USER`); the island pops up with the drive's name and size, click it to open. Eject from the desktop or the launcher, and the island says when it's safe to pull out, or warns if one was pulled out without ejecting (`scripts/drives`, `services/Drives.qml`). Settings → Island turns off the pop-ups or the mounting.
 - **Downloads:** while Firefox or Chromium downloads into `~/Downloads`, the bubble shows an arrow and how much has come (click it for the folder). When it's done, "Downloaded" pops up: click it to open the file (`scripts/downloads`).
 - **Apps asking for attention:** when a window wants you (a terminal bell, a browser or chat asking for focus), the island says so with the app's icon, the window title and its workspace. Click it to go there. Not for a window on the workspace you're already on.
 - **From scripts:** `scripts/island "Backup done" "12 GB" --icon storage --color green` shows a pop-up from anything: a script, cron, a git hook, `make && island Built`. `--away` shows it only when you're not in the terminal it ran from. `scripts/island --help` lists the options, or call `island status '<json>'` directly.
@@ -35,7 +36,7 @@ Most windows can also be opened over IPC: `qs ipc -p <islet folder> call <target
 
 ## Desktop and gadgets (`SUPER+G`)
 
-- **Desktop:** icons for files, folders and app shortcuts in `~/Desktop`. Drag, drag-select, open, rename, trash, and right-click for a menu.
+- **Desktop:** icons for files, folders and app shortcuts in `~/Desktop`. Drag, drag-select, open, rename, trash, and right-click for a menu. A plugged-in USB drive or SD card shows beside the Recycle Bin: open it, drop files on it to copy them there, or right-click → Eject.
 - **Gadgets** show only on an empty workspace: they fade in after you switch and hide when a window opens. `SUPER+G` brings them in front of dimmed windows anywhere, and Esc or a click outside sends them back.
   - *GitHub contributions:* the last 20 weeks and this year's total. Click for your profile.
   - *Projects:* git repos under `~/Documents` with changes to commit, commits to push or branches never pushed. Click one for a terminal there. Local only (`scripts/projects`), every 5 minutes and on `SUPER+G`.

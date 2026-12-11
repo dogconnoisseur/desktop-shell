@@ -203,6 +203,26 @@ Singleton {
             out.unshift(cmd("shift-week", "Open schedule", "This week: " + Shifts.weekHours + " h  ·  add more: shift fri 2-10:30", () => Shifts.show()))
         return out
     }
+    // USB drives and SD cards: "eject", "usb", "sd", "drive" or a drive's name lists them,
+    // to open or eject (services/Drives.qml)
+    function driveCommands(q) {
+        if (q.length < 2 || !Drives.all.length) return []
+        const words = ["eject", "usb", "drive", "sd card", "unmount", "safely remove"]
+        const asked = words.some(w => w.startsWith(q))
+        const out = []
+        const disks = new Set()
+        for (const d of Drives.all) {
+            if (!asked && !d.name.toLowerCase().startsWith(q)) continue
+            const icon = d.card ? "sdCard" : "usb"
+            out.push({ id: "drive-open:" + d.dev, name: "Open " + d.name, desc: d.size + (d.mount ? " · " + d.mount : " · not mounted yet"),
+                       icon, words: [], action: () => Drives.open(d) })
+            if (disks.has(d.disk)) continue
+            disks.add(d.disk)
+            out.push({ id: "drive-eject:" + d.disk, name: "Eject " + d.name, desc: "Unmount it, so it's safe to pull out",
+                       icon: "eject", words: [], action: () => Drives.eject(d) })
+        }
+        return /^(ej|un|saf)/.test(q) ? out.filter(c => c.id.startsWith("drive-eject")) : out
+    }
     function matchCommands(q) {
         if (q.length < 2) return []
         return commands.filter(c => c.words.some(w => w.startsWith(q)))
@@ -407,7 +427,7 @@ Singleton {
                        .map(x => x.a)
         }
         // Power commands go after apps whose name starts with what you typed ("re" → Remmina, then Reboot)
-        const cmds = shiftCommands(q).concat(timerCommands(q), matchCommands(q)).map(c => ({ kind: "cmd", cmd: c }))
+        const cmds = shiftCommands(q).concat(timerCommands(q), driveCommands(q), matchCommands(q)).map(c => ({ kind: "cmd", cmd: c }))
         const appItems = list.slice(0, maxResults - cmds.length).map(a => ({ kind: "app", app: a }))
         const strong = q === "" ? 0 : appItems.filter(x => score(x.app, q) >= 80).length
         const items = appItems.slice(0, strong).concat(cmds, appItems.slice(strong))
