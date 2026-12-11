@@ -27,6 +27,8 @@ Singleton {
     property bool checking: false      // PAM is looking at a password
     property string message: ""        // why the last try failed, or what PAM says
     signal failed()                    // the field shakes
+    // Why it failed clears after a while: the field goes back to waiting, not scolding
+    Timer { interval: Theme.wrongFor; running: root.message !== "" && !root.checking; onTriggered: root.message = "" }
 
     function lock() {
         if (kept.locked) return

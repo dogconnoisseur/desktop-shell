@@ -128,6 +128,7 @@ Singleton {
     readonly property int motionMedium: 240   // panels and cards resizing or moving
     readonly property int motionSlow: 360     // the island's larger moves, a highlight fading out
     readonly property int motionPulse: 650    // each half of a breathing loop (recording, Claude)
+    readonly property int wrongFor: 4000      // how long a wrong password's red stays before it clears
     readonly property int ease: Easing.OutCubic       // coming in, or moving
     readonly property int easeIn: Easing.InCubic      // going away
     readonly property int easeBoth: Easing.InOutCubic // a move that runs both ways (the power bar)

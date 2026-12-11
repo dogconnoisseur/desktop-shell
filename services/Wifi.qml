@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 
 // Wi-Fi picker in the island (the Wi-Fi tile, or "wifi" in the launcher): nearby networks,
 // connect, disconnect, forget, Wi-Fi on/off. Talks to NetworkManager through nmcli.
@@ -29,6 +30,14 @@ Singleton {
     property bool scanning: false
     property string connecting: ""      // ssid being connected to
     property string asking: ""          // ssid whose password is being typed
+    property string trying: ""          // ssid whose typed password is being tried
+    // The password was wrong: the field closes, the row shakes, the keys go back to the list
+    // and the error says so; Enter on the network asks again
+    signal wrongPassword(string ssid)
+    onAskingChanged: if (asking) select(asking)   // the network asking is the one picked
+    function select(ssid) { const at = networks.findIndex(n => n.ssid === ssid); if (at >= 0) selected = at }
+    // "Wrong password for …" clears after a while
+    Timer { interval: Theme.wrongFor; running: root.error.startsWith("Wrong password"); onTriggered: root.error = "" }
     property string error: ""
     property bool settingsLooking: false    // Settings shows the list (its Wi-Fi & Bluetooth page)
     onSettingsLookingChanged: if (settingsLooking) { error = ""; asking = ""; refresh(false); rescan() }
@@ -94,13 +103,34 @@ Singleton {
                     const old = best[ssid]
                     if (!old || n.inUse || (!old.inUse && n.signal > old.signal)) best[ssid] = n
                 }
-                // Connected first, then ones you've used, then by signal
-                root.networks = Object.values(best).sort((a, b) =>
-                    (b.inUse - a.inUse) || (b.saved - a.saved) || (b.signal - a.signal))
+                // Connected first, then ones you've used, then by signal. The list re-sorts
+                // (a failed try adds and drops a saved profile): the pick stays on its network
+                const keep = root.trying || root.asking || root.networks[root.selected]?.ssid
+                // Right after a try (the device resetting) nmcli can list nothing for a moment:
+                // keep the list and look again shortly; only a second empty answer empties it
+                const fresh = Object.values(best)
+                if (!fresh.length && root.networks.length && !root.emptyOnce) {
+                    root.emptyOnce = true
+                    lookAgain.restart()
+                    return
+                }
+                root.emptyOnce = false
+                // Signal wobbles a few percent from scan to scan: within the same strength (a
+                // quarter: the icon's bars) networks keep their places, so the list doesn't shuffle
+                const was = {}
+                root.networks.forEach((n, i) => was[n.ssid] = i)
+                const bars = n => Math.min(3, Math.floor(n.signal / 25))
+                fresh.sort((a, b) => (b.inUse - a.inUse) || (b.saved - a.saved) || (bars(b) - bars(a))
+                    || ((a.ssid in was && b.ssid in was) ? was[a.ssid] - was[b.ssid] : b.signal - a.signal))
+                // Nothing new: leave the list as it is
+                if (JSON.stringify(fresh) !== JSON.stringify(root.networks)) root.networks = fresh
+                if (keep) root.select(keep)
             }
         }
         onExited: if (rescanNow) root.scanning = false
     }
+    property bool emptyOnce: false
+    Timer { id: lookAgain; interval: 1500; onTriggered: root.refresh(false) }
     // Refresh while open as NetworkManager reports changes
     Connections {
         target: Network
@@ -138,6 +168,7 @@ Singleton {
             + 'if nmcli connection up id "$ssid" passwd-file "$f"; then rm -f "$f"; else s=$?; rm -f "$f"; nmcli connection delete id "$ssid" >/dev/null 2>&1; exit $s; fi',
             "sh", file, n.ssid, keyMgmt]
         connecting = n.ssid
+        trying = n.ssid
         asking = ""
         passProc.running = true
     }
@@ -151,11 +182,10 @@ Singleton {
             stdinEnabled = true
             const ssid = root.connecting
             root.connecting = ""
-            if (code !== 0) {
-                root.error = /secrets|password|802-11-wireless-security/i.test(passErr.text)
-                    ? "Wrong password for " + ssid : "Couldn't connect to " + ssid
-                root.asking = /secrets|password/i.test(passErr.text) ? ssid : ""
-            }
+            const wrong = code !== 0 && /secrets|password|802-11-wireless-security/i.test(passErr.text)
+            if (code !== 0) root.error = (wrong ? "Wrong password for " : "Couldn't connect to ") + ssid
+            root.trying = ""
+            if (wrong) { root.select(ssid); root.wrongPassword(ssid) }
             root.refresh(false)
         }
     }

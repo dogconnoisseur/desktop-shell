@@ -796,22 +796,59 @@ Singleton {
     // While the page shows, Wi-Fi scans and Bluetooth looks for devices nearby
     readonly property bool networkShown: open && pageId === "network" && !query
     onNetworkShownChanged: { Wifi.settingsLooking = networkShown; Bt.settingsLooking = networkShown }
+    // The Wi-Fi password field, as the island's: it pops in, shrinks away when it closes, and a
+    // wrong password shakes the network's row and gives the keys back to the list. The rows are
+    // made again whenever Wi-Fi changes, so what's happening is kept here, not in them.
+    readonly property string wifiField: Wifi.trying || Wifi.asking   // the network whose field shows
+    property string wifiFieldWas: ""
+    property string wifiClosing: ""         // its field shrinking away, a moment, before the row comes back
+    property string wifiOpened: ""          // its field has popped in already (a remade row doesn't pop again)
+    property string wifiShake: ""           // a wrong password, for the row once it's back
+    property string wifiBack: ""            // the row back from its field: its buttons pop in
+    onWifiFieldChanged: {
+        if (wifiField) wifiClosing = ""
+        else if (wifiFieldWas) { wifiClosing = wifiFieldWas; wifiOpened = ""; wifiClosed.restart() }
+        wifiFieldWas = wifiField
+    }
+    Timer {
+        id: wifiClosed
+        interval: Theme.motionFast
+        onTriggered: {
+            const ssid = root.wifiClosing
+            root.wifiBack = ssid
+            root.wifiClosing = ""
+            // The selection back on the network (an error line above may have moved it)
+            const i = root.networkRows.findIndex(r => r.id === "wifi:" + ssid)
+            if (i >= 0) root.networkIndex = i
+        }
+    }
+    Connections { target: Wifi; function onWrongPassword(ssid) { root.wifiShake = ssid } }
+    function wifiEnter(ssid) { if (wifiOpened === ssid) return false; wifiOpened = ssid; return true }
+    function wifiTakeBack(ssid) { if (wifiBack !== ssid) return false; wifiBack = ""; return true }
+    function wifiTakeShake(ssid) { if (wifiShake !== ssid) return false; wifiShake = ""; return true }
     readonly property var networkRows: {
         const rows = [{ group: "Wi-Fi", title: "Wi-Fi", glyph: Wifi.enabled ? Theme.icons.wifi4 : Theme.icons.wifiOff,
                         detail: !Wifi.enabled ? "Off" : Wifi.networks.find(n => n.inUse) ? "Connected to " + Wifi.networks.find(n => n.inUse).ssid : "Not connected",
                         get: () => Wifi.enabled, set: v => Wifi.setEnabled(v) }]
-        if (Wifi.error) rows.push({ group: "Wi-Fi", kind: "info", title: Wifi.error, error: true, value: () => "" })
+        // A wrong password shows on its network's row instead (the list doesn't shift under you)
+        if (Wifi.error && !Wifi.error.startsWith("Wrong password")) rows.push({ group: "Wi-Fi", kind: "info", title: Wifi.error, error: true, value: () => "" })
         if (Wifi.enabled) {
             for (const n of Wifi.networks) {
-                if (Wifi.asking === n.ssid) {
+                // Typing its password, waiting to hear if it was right, or the field closing
+                const closing = root.wifiClosing === n.ssid
+                if (Wifi.asking === n.ssid || Wifi.trying === n.ssid || closing) {
                     rows.push({ group: "Wi-Fi", kind: "entry", id: "wifi-pass", title: n.ssid, glyph: Theme.wifiIcon(n.signal),
-                        detail: "Password", secret: true,
+                        detail: Wifi.trying === n.ssid ? "Connecting…" : "Password", secret: true,
+                        checking: () => Wifi.trying === n.ssid, closing: closing, enter: () => root.wifiEnter(n.ssid),
                         submit: t => Wifi.submitPassword(t), cancel: () => { Wifi.asking = "" } })
                     continue
                 }
-                const status = Wifi.connecting === n.ssid ? "Connecting…" : n.inUse ? "Connected" : n.saved ? "Saved" : n.secure ? "Needs a password" : "Open"
+                const wrong = Wifi.error === "Wrong password for " + n.ssid
+                const status = Wifi.connecting === n.ssid ? "Connecting…" : wrong ? "Wrong password · ↵ try again"
+                    : n.inUse ? "Connected" : n.saved ? "Saved" : n.secure ? "Needs a password" : "Open"
                 rows.push({ group: "Wi-Fi", kind: "buttons", id: "wifi:" + n.ssid, title: n.ssid, glyph: Theme.wifiIcon(n.signal),
-                    dim: !n.inUse, detail: status + "  ·  " + n.signal + "%",
+                    dim: !n.inUse, detail: status + "  ·  " + n.signal + "%", detailError: wrong,
+                    back: () => root.wifiTakeBack(n.ssid), shake: () => root.wifiTakeShake(n.ssid),
                     buttons: () => [{ label: n.inUse ? "Disconnect" : "Connect", run: () => Wifi.activate(Wifi.networks.indexOf(n)) }]
                         .concat(n.saved ? [{ label: "Forget", danger: true, confirm: true, run: () => Wifi.forget(Wifi.networks.indexOf(n)) }] : []) })
             }

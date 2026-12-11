@@ -159,7 +159,13 @@ Flickable {
                                 width: list.width
                                 height: kind === "picker" ? texts.implicitHeight + 30 + picker.height
                                       : Math.max(48, texts.implicitHeight + 22, control.height + 16)
-                                Component.onCompleted: page.rowItems[at] = row
+                                Component.onCompleted: {
+                                    page.rowItems[at] = row
+                                    // Back from its password field: the controls pop in, and a wrong password shakes it
+                                    if (spec.back?.()) controlPop.open()
+                                    if (spec.shake?.()) rowShake.play()
+                                }
+                                transform: Shake { id: rowShake }
                                 // Picked with the keyboard or the pointer: the page's ring slides here
                                 // (placeRing); a row growing (a picker opening) moves it along
                                 onHeightChanged: if (picked) Qt.callLater(page.placeRing, false)
@@ -311,7 +317,7 @@ Flickable {
                                     UiLabel {
                                         visible: !!row.spec.detail
                                         text: row.spec.detail ?? ""
-                                        color: Theme.fgDim
+                                        color: row.spec.detailError ? Theme.red : Theme.fgDim
                                         font.pixelSize: Theme.fontLabel
                                         wrapMode: Text.Wrap
                                         elide: Text.ElideNone
@@ -322,6 +328,7 @@ Flickable {
                                 // A switch, the choices side by side, a slider, or text
                                 Item {
                                     id: control
+                                    FieldPop { id: controlPop; target: control }
                                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                                     opacity: row.off ? 0.4 : 1
                                     width: row.kind === "meter" ? Math.min(180, row.width * 0.35) : row.kind === "entry" ? Math.min(240, row.width * 0.5) : row.kind === "choice" ? choices.width : row.kind === "slider" ? Math.min(220, row.width * 0.45)
@@ -355,31 +362,46 @@ Flickable {
                                             font.weight: Font.DemiBold
                                         }
                                     }
-                                    // Entry: a text field (a Wi-Fi password), typing into it at once;
-                                    // Enter sends it, Esc gives up
+                                    // Entry: a text field, typing into it at once; Enter sends it, Esc gives up.
+                                    // A secret one (a Wi-Fi password) is typed as the lock screen takes it:
+                                    // a pill of dots that breathe while it's tried.
                                     Rectangle {
+                                        id: entry
                                         visible: row.kind === "entry"
+                                        readonly property bool secret: !!row.spec.secret
+                                        readonly property Item input: secret ? secretField : field
                                         anchors.fill: parent
-                                        radius: Theme.radiusMedium
+                                        radius: secret ? height / 2 : Theme.radiusMedium
                                         color: Theme.fill
-                                        border.width: field.activeFocus ? Theme.focusWidth : 1
-                                        border.color: field.activeFocus ? Theme.focusRing : Theme.hairline
+                                        border.width: input.activeFocus || secretField.checking ? Theme.focusWidth : 1
+                                        border.color: input.activeFocus || secretField.checking ? Theme.focusRing : Theme.hairline
+                                        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+                                        // Typed into at once (a password asked for), unless it's one to click into (noFocus).
+                                        // A password field pops in when it opens and shrinks away when it closes
+                                        // (as the island's); made again while open, it just stays
+                                        FieldPop { id: entryPop; target: entry }
+                                        Component.onCompleted: {
+                                            if (row.kind !== "entry") return
+                                            if (row.spec.closing) { entryPop.snap(); entryPop.close(); return }
+                                            if (!row.spec.noFocus) { Settings.setRowIndex(page.pageId, row.at); input.forceActiveFocus(); Settings.typing = true }
+                                            if (row.spec.enter?.()) entryPop.open()
+                                        }
+                                        function send(t) { Settings.typing = false; row.spec.submit(t) }
+                                        function giveUp() { Settings.typing = false; row.spec.cancel() }
                                         TextInput {
                                             id: field
+                                            visible: !entry.secret
                                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                             verticalAlignment: TextInput.AlignVCenter
-                                            enabled: row.kind === "entry"
-                                            echoMode: row.spec.secret ? TextInput.Password : TextInput.Normal
+                                            enabled: row.kind === "entry" && !entry.secret
                                             color: Theme.fg
                                             selectionColor: Theme.accent
                                             font.family: Theme.uiFont
                                             font.pixelSize: Theme.fontBody + Theme.uiFontBump
                                             clip: true
-                                            // Typed into at once (a password asked for), unless it's one to click into (noFocus)
-                                            Component.onCompleted: if (row.kind === "entry" && !row.spec.noFocus) { Settings.setRowIndex(page.pageId, row.at); forceActiveFocus(); Settings.typing = true }
                                             Component.onDestruction: if (activeFocus) Settings.typing = false
-                                            onAccepted: { const t = text; text = ""; Settings.typing = false; row.spec.submit(t) }
-                                            Keys.onEscapePressed: e => { text = ""; Settings.typing = false; row.spec.cancel(); e.accepted = true }
+                                            onAccepted: { const t = text; text = ""; entry.send(t) }
+                                            Keys.onEscapePressed: e => { text = ""; entry.giveUp(); e.accepted = true }
                                             UiLabel {
                                                 visible: !field.text
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -388,7 +410,22 @@ Flickable {
                                                 font.pixelSize: Theme.fontLabel
                                             }
                                         }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: { field.forceActiveFocus(); Settings.typing = true } }
+                                        PasswordInput {
+                                            id: secretField
+                                            visible: entry.secret
+                                            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                                            enabled: row.kind === "entry" && entry.secret && !row.spec.closing
+                                            checking: row.spec.checking?.() ?? false
+                                            checkingText: "Connecting…"
+                                            placeholder: row.spec.noFocus ? "Click, then type" : "Type it, then Enter"
+                                            placeholderFamily: Theme.uiFont
+                                            placeholderSize: Theme.fontLabel + Theme.uiFontBump
+                                            Component.onDestruction: if (activeFocus) Settings.typing = false
+                                            // The dots stay, breathing, while it's tried
+                                            onAccepted: entry.send(text)
+                                            Keys.onEscapePressed: e => { text = ""; entry.giveUp(); e.accepted = true }
+                                        }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: { entry.input.forceActiveFocus(); Settings.typing = true } }
                                     }
 
                                     // Cycle: ‹ the one picked ›, stepping through the options

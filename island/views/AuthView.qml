@@ -13,7 +13,16 @@ View {
     wantH: col.implicitHeight + 26
     cornerRadius: 24
 
-    onShownChanged: if (shown) pass.forceActiveFocus()
+    onShownChanged: if (shown) { pass.text = ""; wrong = false; pass.forceActiveFocus() }
+
+    // A wrong password shows red for a while, then clears (or as soon as you type again)
+    property bool wrong: false
+    onWrongChanged: if (wrong) wrongTimer.restart()
+    Timer { id: wrongTimer; interval: Theme.wrongFor; onTriggered: v.wrong = false }
+    Connections {
+        target: v.flow
+        function onSupplementaryIsErrorChanged() { if (v.flow.supplementaryIsError) { v.wrong = true; wrongTimer.restart() } }
+    }
 
     ColumnLayout {
         id: col
@@ -39,52 +48,66 @@ View {
             }
         }
 
-        // The password, on the island's glass
+        // The password as the lock screen takes it: you, the dots, an Enter button, in one pill
         Rectangle {
             id: field
             Layout.fillWidth: true
-            Layout.preferredHeight: 34
-            radius: 17
+            Layout.preferredHeight: 44
+            radius: height / 2
             color: Theme.surface
             border.width: Theme.focusWidth
-            border.color: v.flow?.supplementaryIsError ? Theme.dangerLine
-                        : pass.activeFocus ? Theme.focusRing : "transparent"
+            border.color: v.wrong ? Theme.dangerLine
+                        : pass.activeFocus ? Theme.focusRing : Theme.hairline
             Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+            scale: v.shown ? 1 : 0.85
+            Behavior on scale { NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.easePop } }
 
-            transform: Translate { id: shake }
-            SequentialAnimation {
-                id: shakeAnim
-                NumberAnimation { target: shake; property: "x"; to: -10; duration: Theme.motionQuick }
-                NumberAnimation { target: shake; property: "x"; to: 8; duration: Theme.motionQuick }
-                NumberAnimation { target: shake; property: "x"; to: -5; duration: Theme.motionQuick }
-                NumberAnimation { target: shake; property: "x"; to: 0; duration: Theme.motionQuick }
-            }
+            transform: Shake { id: shake }
             Connections {
                 target: Auth
-                function onFailed() { shakeAnim.restart(); pass.text = "" }
+                function onFailed() { shake.play(); pass.text = ""; v.wrong = true; wrongTimer.restart() }
             }
 
-            TextInput {
+            Avatar {
+                id: face
+                anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
+                size: 32
+            }
+
+            PasswordInput {
                 id: pass
-                anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-                verticalAlignment: TextInput.AlignVCenter
-                echoMode: v.flow?.responseVisible ? TextInput.Normal : TextInput.Password
-                passwordCharacter: "•"
-                color: Theme.fg
-                font.family: Theme.font
-                font.pixelSize: Theme.fontBody
-                clip: true
+                anchors { left: face.right; right: go.left; leftMargin: 10; rightMargin: 8
+                          top: parent.top; bottom: parent.bottom }
+                reveal: v.flow?.responseVisible ?? false
+                // After Enter, till polkit answers
+                checking: !(v.flow?.isResponseRequired ?? false)
+                placeholder: Auth.identity !== "" ? "Password for " + Auth.identity : "Password"
                 focus: v.shown
-                enabled: v.flow?.isResponseRequired ?? false
                 Keys.onReturnPressed: v.send()
                 Keys.onEnterPressed: v.send()
                 Keys.onEscapePressed: { text = ""; Auth.cancel() }
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: pass.text === ""
-                    text: !(v.flow?.isResponseRequired ?? false) ? "Checking…"
-                        : Auth.identity !== "" ? "Password for " + Auth.identity : "Password"
-                    color: Theme.fgDim
+                onTextChanged: if (text !== "") v.wrong = false
+            }
+
+            // Enter, as a button: lights up once there's something to send
+            Rectangle {
+                id: go
+                anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                width: 32; height: 32
+                radius: width / 2
+                readonly property bool ready: pass.text !== "" && !pass.checking
+                color: ready ? Theme.accent : Theme.well
+                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                Icon {
+                    anchors.centerIn: parent
+                    text: Theme.icons.enter
+                    color: go.ready ? Theme.onAccent : Theme.fgDim
+                    size: Theme.iconMedium
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { v.send(); pass.forceActiveFocus() }
                 }
             }
         }
@@ -92,7 +115,8 @@ View {
         // PAM's own message under the field: "Sorry, try again", fingerprint hints, …
         Label {
             Layout.fillWidth: true
-            visible: text !== ""
+            // An error goes with the red; a hint (touch the reader) stays
+            visible: text !== "" && (v.wrong || !v.flow?.supplementaryIsError)
             text: v.flow?.supplementaryMessage ?? ""
             color: v.flow?.supplementaryIsError ? Theme.dangerText : Theme.fgDim
             font.pixelSize: Theme.fontSmall
@@ -107,7 +131,6 @@ View {
 
     function send() {
         if (pass.text === "" || !(flow?.isResponseRequired ?? false)) return
-        Auth.submit(pass.text)
-        pass.text = ""
+        Auth.submit(pass.text)   // the dots stay, breathing, till polkit answers
     }
 }

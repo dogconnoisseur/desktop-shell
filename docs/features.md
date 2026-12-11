@@ -86,7 +86,7 @@ An app store for pacman and the AUR. Also "Software" in the launcher, or `call s
 
 ## Lock screen (`SUPER+L`)
 
-Also opens from "Lock" in the launcher, `call lock lock`, and hypridle (after idle time and before sleep). It shows your blurred wallpaper, the time, your picture and name, battery and Wi-Fi. The password is checked by PAM (`/etc/pam.d/hyprlock`): Enter unlocks, Esc clears.
+Also opens from "Lock" in the launcher, `call lock lock`, and hypridle (after idle time and before sleep). It shows your blurred wallpaper, the time, your picture and name, battery and Wi-Fi. The password is checked by PAM (`/etc/pam.d/hyprlock`): Enter unlocks, Esc clears. Every password the shell asks for (polkit, Wi-Fi, here) is typed the same way: dots that pop in, breathe while it's checked, and a shake when it's wrong.
 
 There is no unlock over IPC. The lock survives the shell's hot reloads (`services/Lock.qml`). When the shell isn't running, hyprlock locks instead.
 
