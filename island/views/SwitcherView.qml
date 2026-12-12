@@ -7,7 +7,7 @@ import qs.services
 import qs.components
 
 // Alt+Tab and SUPER+Tab (services/Switcher.qml), laid out as Windows does it: a card for each
-// window on this workspace (or each workspace), the one you were last in first. A window's card
+// window on this workspace (or each workspace), in place (left to right; workspaces by number). A window's card
 // has its app's icon and title along the top and the icon large below; a workspace's has its
 // number and the window you were last in there along the top, and a map of it below (each
 // window where it sits as its app's icon, on a plain fill: no wallpaper). The

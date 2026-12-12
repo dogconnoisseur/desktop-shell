@@ -5,9 +5,10 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import qs.config
 
-// Alt+Tab: the windows on this workspace in the island, the one you were last in first.
-// SUPER+Tab: your workspaces the same way, the one you were last on first, each with its apps.
-// Hold the key and tap Tab (Shift+Tab back) to move along; let go to go to the picked one.
+// Alt+Tab: the windows on this workspace in the island, left to right as they sit on screen.
+// SUPER+Tab: your workspaces the same way, in number order, each with its apps. The order never
+// changes with focus: the one you're in is picked, and Tab (Shift+Tab back) moves to its
+// neighbour, wrapping round at the ends. Let go to go to the picked one.
 // Enter does the same, Esc closes without moving. hypr/shell.lua binds the keys and watches
 // Alt and SUPER, since the island may not see the key come up.
 //   qs ipc -p <shell dir> call switcher <next|prev|wsNext|wsPrev|commit|close>
@@ -15,7 +16,7 @@ Singleton {
     id: root
 
     // open: switching (Alt held). shown: the island shows it, once Alt has been held a moment: a
-    // quick Alt+Tab goes straight back to the last window without the island flashing open
+    // quick Alt+Tab goes straight to the next window without the island flashing open
     property bool open: false
     property bool shown: false
     onOpenChanged: { shown = false; if (open) showDelay.restart(); else showDelay.stop() }
@@ -27,7 +28,7 @@ Singleton {
     // The screen, for the workspaces' maps: where it is and how big, in the windows' units
     property var screen: ({ x: 0, y: 0, w: 1920, h: 1080, name: "" })
     // Windows: { address, cls, title, workspace, name, icon }. Workspaces: { workspace, apps:
-    // [{ name, icon }], title (the last window you were in there) }. Most recent first
+    // [{ name, icon }], title (the last window you were in there) }. In place, as above
     property var windows: []
     property int selected: 0
     property int pendingMoves: 0        // Tabs pressed before the list came in
@@ -69,16 +70,6 @@ Singleton {
         onTriggered: Hypr.dispatch(`hl.dsp.focus({ ${root.focusTo} })`)
     }
 
-    // The workspaces you've been on, most recent first (Hyprland doesn't keep this)
-    property var wsHistory: []
-    Connections {
-        target: Hypr
-        function onFocusedIdChanged() {
-            const id = Hypr.focusedId
-            if (id > 0) root.wsHistory = [id].concat(root.wsHistory.filter(w => w !== id)).slice(0, 20)
-        }
-    }
-    Component.onCompleted: if (Hypr.focusedId > 0) wsHistory = [Hypr.focusedId]
     function close() { open = false; pendingMoves = 0; commitWaiting = false; letGoAt = 0 }
 
     Process {
@@ -89,7 +80,8 @@ Singleton {
                 let list = []
                 try { list = JSON.parse(text) } catch (e) {}
                 // Windows you can go to (not the scratchpad, not ones still being mapped), most
-                // recently used first: focusHistoryID 0 is the one you're in
+                // recently used first (focusHistoryID 0 is the one you're in): a workspace's card
+                // names the last window you were in there
                 const wins = list
                     .filter(c => c.mapped && !c.hidden && (c.workspace?.id ?? -1) > 0)
                     .sort((a, b) => a.focusHistoryID - b.focusHistoryID)
@@ -100,9 +92,14 @@ Singleton {
                                  icon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
                                  at: c.at ?? [0, 0], size: c.size ?? [0, 0], floating: c.floating ?? false }
                     })
+                const focused = wins[0]?.address ?? ""
+                // Where they sit: left to right, then top to bottom (the address breaks a tie, so
+                // two windows stacked in one place keep their order too)
+                const placed = list => list.slice().sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]
+                    || (a.address < b.address ? -1 : a.address > b.address ? 1 : 0))
                 if (root.kind === "workspaces") {
-                    // Each workspace with windows (and this one, even empty): its apps, by how
-                    // recently you were in them; the workspaces by how recently you were on them
+                    // Each workspace with windows (and this one, even empty), in number order, with
+                    // its apps where they sit
                     const m = Hyprland.focusedMonitor?.lastIpcObject ?? {}, sc = m.scale || 1
                     // Sideways screens swap width and height (transform 1, 3, 5, 7)
                     const turned = (m.transform ?? 0) % 2 === 1
@@ -113,16 +110,16 @@ Singleton {
                     for (const w of wins) (by[w.workspace] = by[w.workspace] ?? []).push(w)
                     const ids = Object.keys(by).map(Number)
                     if (here > 0 && !ids.includes(here)) ids.push(here)
-                    const rank = id => { const r = root.wsHistory.indexOf(id); return r < 0 ? 100 + id : r }
-                    root.windows = ids.sort((a, b) => (a === here ? -1 : b === here ? 1 : rank(a) - rank(b)))
+                    root.windows = ids.sort((a, b) => a - b)
                         .map(id => ({ workspace: id, title: by[id]?.[0]?.title ?? "", name: by[id]?.[0]?.name ?? "",
-                                      apps: (by[id] ?? []).map(w => ({ name: w.name, icon: w.icon, at: w.at, size: w.size, floating: w.floating })) }))
+                                      apps: placed(by[id] ?? []).map(w => ({ name: w.name, icon: w.icon, at: w.at, size: w.size, floating: w.floating })) }))
+                    root.selected = Math.max(0, root.windows.findIndex(w => w.workspace === here))
                 } else {
                     // This workspace's windows only: SUPER+Tab is for the others
-                    root.windows = wins.filter(w => w.workspace === Hypr.focusedId)
+                    root.windows = placed(wins.filter(w => w.workspace === Hypr.focusedId))
+                    root.selected = Math.max(0, root.windows.findIndex(w => w.address === focused))
                 }
-                // The first Tab goes to the window before this one
-                root.selected = 0
+                // Starting on the one you're in, the first Tab goes to its neighbour
                 root.move(root.pendingMoves)
                 root.pendingMoves = 0
                 if (!root.open) return
