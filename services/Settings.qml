@@ -137,8 +137,21 @@ Singleton {
     readonly property string pageId: pages[page]?.id ?? ""
     function goTo(id) { const i = pages.findIndex(p => p.id === id); if (i >= 0) page = i }
     onPageIdChanged: {
-        if (pageId === "appearance" || pageId === "code") { const o = sectionsOf(pageId); if (!o.includes(section)) section = o[0] } zonePicking = false; if (pageId === "about") aboutInfo.running = true; if (pageId === "apps") loadApps(); if (pageId === "langs") langList.running = true;
-        if (pageId === "datetime") timeInfo.running = true; if (pageId === "storage") loadStorage(); editingName = false; armed = "" }
+        if (pageId === "appearance" || pageId === "code") { const o = sectionsOf(pageId); if (!o.includes(section)) section = o[0] }
+        zonePicking = false; editingName = false; armed = ""
+        pageLoad.restart()
+    }
+    // A page's details, read once you stop on it: holding j down the page list read every page
+    // it passed (a process each), and each answer rebuilt a page you'd already left
+    Timer {
+        id: pageLoad
+        interval: 150
+        onTriggered: {
+            const id = root.pageId
+            if (id === "about") aboutInfo.running = true; if (id === "apps") root.loadApps(); if (id === "langs") langList.running = true
+            if (id === "datetime") timeInfo.running = true; if (id === "storage") root.loadStorage()
+        }
+    }
 
     // Read everything once in the background shortly after the shell starts, so the first open
     // shows every page filled in rather than empty sections that load in. Opening and visiting

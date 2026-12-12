@@ -46,13 +46,11 @@ Item {
         border.color: tile.picked ? Theme.focusRing : Qt.rgba(Theme.focusRing.r, Theme.focusRing.g, Theme.focusRing.b, 0)
         Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
     }
-    Rectangle {
+    InUseMark {
         visible: tile.current || tile.busy
+        busy: tile.busy
+        size: 22
         anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
-        width: 22; height: 22; radius: 11
-        color: Theme.accent
-        opacity: tile.busy ? 0.6 : 1
-        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: Theme.iconMedium; color: Theme.onAccent }
     }
 
     MouseArea {

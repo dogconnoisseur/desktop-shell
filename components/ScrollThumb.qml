@@ -2,7 +2,7 @@ import QtQuick
 import qs.config
 
 // A slim scroll bar for a Flickable: how much there is and where you are in it. Shown only when
-// there's something to scroll; faint at rest, brighter while scrolling or under the pointer.
+// there's something to scroll, and only while scrolling or under the pointer: it fades out at rest.
 // Drag it to scroll, or click above or below it to jump there.
 //   ScrollThumb { flick: someFlickable }   (it places itself on the Flickable's right edge)
 Item {
@@ -30,9 +30,9 @@ Item {
         height: bar.thumbH
         radius: width / 2
         y: bar.span > 0 ? (bar.height - height) * Math.max(0, Math.min(1, bar.flick.contentY / bar.span)) : 0
-        // The theme's accent: easy to find at a glance, and of a piece with the rest
-        color: Theme.accent
-        opacity: area.pressed ? 1 : bar.active ? 0.85 : 0.4
+        // Grey, as a desktop's: the accent is for what's on
+        color: Theme.fg
+        opacity: area.pressed ? 0.55 : bar.active ? 0.4 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
         Behavior on width { NumberAnimation { duration: Theme.motionQuick } }
     }

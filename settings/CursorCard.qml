@@ -4,7 +4,7 @@ import qs.services
 import qs.components
 
 // A cursor theme in Settings: four of its cursors (the arrow, the hand, the text beam, busy) as
-// scripts/cursors drew them, its name underneath. A check marks the one in use; a ring marks the
+// scripts/cursors drew them, its name underneath. A tick marks the one in use; a ring marks the
 // one picked with the keyboard or the pointer, as on the theme cards.
 Item {
     id: card
@@ -45,18 +45,9 @@ Item {
                 }
             }
         }
-        // In use: a check in the corner, in the accent
-        Rectangle {
+        InUseMark {
             visible: card.current
             anchors { right: parent.right; bottom: parent.bottom; margins: 7 }
-            width: 18; height: 18; radius: 9
-            color: Theme.accent
-            Icon {
-                anchors.centerIn: parent
-                text: Theme.icons.check
-                size: Theme.iconSmall
-                color: Theme.onAccent
-            }
         }
 
         CardRing { on: card.picked }

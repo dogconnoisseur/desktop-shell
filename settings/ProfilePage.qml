@@ -19,7 +19,7 @@ Flickable {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     // Keys glide the page; a touchpad moves it itself (an animation there would lag and stop its coasting)
-    Behavior on contentY { enabled: !touchpad.active; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+    Behavior on contentY { enabled: !touchpad.active; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
 
     property bool compact: false
     // Geist is tight at heading size: a little air between the name's letters (and as you edit it)
@@ -143,8 +143,9 @@ Flickable {
         // ---- picture ----
         UiLabel {
             text: "Picture"
-            color: Theme.accentLight
-            font.weight: Font.Bold
+            color: Theme.fgDim
+            font.weight: Font.DemiBold
+            font.pixelSize: Theme.fontSmall
             Layout.topMargin: 26
             Layout.bottomMargin: 6
         }
@@ -184,14 +185,9 @@ Flickable {
                         Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
                     }
                     // In use
-                    Rectangle {
+                    InUseMark {
                         visible: parent.current
                         anchors { right: parent.right; bottom: parent.bottom; margins: 4 }
-                        width: 22; height: 22; radius: 11
-                        color: Theme.accent
-                        border.width: 2
-                        border.color: Theme.ink
-                        Icon { anchors.centerIn: parent; text: Theme.icons.check; size: Theme.iconSmall; color: Theme.onAccent }
                     }
                     MouseArea {
                         id: picMouse
@@ -213,8 +209,9 @@ Flickable {
             spacing: 6
             UiLabel {
                 text: "Terminal logo"
-                color: Theme.accentLight
-                font.weight: Font.Bold
+                color: Theme.fgDim
+                font.weight: Font.DemiBold
+                font.pixelSize: Theme.fontSmall
                 Layout.bottomMargin: 6
             }
             Flow {
@@ -231,7 +228,7 @@ Flickable {
                         implicitWidth: Math.min(220, tileRow.implicitWidth + 24)
                         implicitHeight: 32
                         radius: Theme.radiusMedium
-                        color: current ? Theme.accent : tileMouse.containsMouse ? Theme.hover : Theme.fill
+                        color: current ? Theme.surfaceHover : tileMouse.containsMouse ? Theme.hover : Theme.fill   // in use: lighter, as a segmented control's
                         border.width: Theme.focusWidth
                         border.color: picked ? Theme.focusRing : "transparent"
                         Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
@@ -245,14 +242,14 @@ Flickable {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Theme.icons.check
                                 size: Theme.iconSmall
-                                color: Theme.onAccent
+                                color: Theme.fg
                             }
                             UiLabel {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, 180)
                                 elide: Text.ElideMiddle
                                 text: tile.modelData.name
-                                color: tile.current ? Theme.onAccent : Theme.fg
+                                color: Theme.fg
                             }
                         }
                         MouseArea {
@@ -319,8 +316,9 @@ Flickable {
         // ---- account ----
         UiLabel {
             text: "Account"
-            color: Theme.accentLight
-            font.weight: Font.Bold
+            color: Theme.fgDim
+            font.weight: Font.DemiBold
+            font.pixelSize: Theme.fontSmall
             Layout.topMargin: 26
             Layout.bottomMargin: 2
         }

@@ -39,8 +39,9 @@ Rectangle {
 
             UiLabel {
                 text: "Picture"
-                color: Theme.accentLight
-                font.weight: Font.Bold
+                color: Theme.fgDim
+                font.weight: Font.DemiBold
+                font.pixelSize: Theme.fontSmall
             }
             UiLabel {
                 text: Settings.cropPath.split("/").pop()

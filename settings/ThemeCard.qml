@@ -5,7 +5,7 @@ import qs.components
 
 // A theme in Settings: a tiny terminal drawn in the theme's own colours, its palette as tags in
 // the title bar, its name underneath.
-// A check marks the one in use; a ring marks the one picked with the keyboard or the pointer.
+// A tick marks the one in use; a ring marks the one picked with the keyboard or the pointer.
 Item {
     id: card
 
@@ -69,19 +69,10 @@ Item {
             Rectangle { width: 44; height: 5; radius: 2.5; color: card.c("accentPale", "#c6a8ff") }
             Rectangle { width: 54; height: 5; radius: 2.5; color: card.c("grey5", "#7d7790") }
         }
-        // The accent itself
-        Rectangle {
-            anchors { right: parent.right; bottom: parent.bottom; margins: 9 }
-            width: 20; height: 20; radius: 10
-            color: card.c("accent", "#8b6cf6")
-            Icon {
-                anchors.centerIn: parent
-                visible: card.current || card.busy
-                text: Theme.icons.check
-                size: Theme.iconSmall
-                color: "white"
-                opacity: card.busy ? 0.5 : 1
-            }
+        InUseMark {
+            visible: card.current || card.busy
+            busy: card.busy
+            anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
         }
 
         CardRing { on: card.picked }

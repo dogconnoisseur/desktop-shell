@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 
 // A Settings page of rows, grouped in cards: the Island, Display & Power, Sound and Apps pages.
-// Settings.rowsOf(pageId) gives the rows; each is a switch, a choice (chips, or ‹ one › when
+// Settings.rowsOf(pageId) gives the rows; each is a switch, a choice (a segmented control, or ‹ one › when
 // spec.cycle), a slider, a pick (a tick on the one in use), buttons, or plain info; any can have
 // an icon (services/Settings.qml says how). Changes apply at once.
 //   j/k   move        Enter or Space   flip a switch, step a choice on, press a button
@@ -19,7 +19,7 @@ Flickable {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     // Keys glide the page; a touchpad moves it itself (an animation there would lag and stop its coasting)
-    Behavior on contentY { enabled: !touchpad.active; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+    Behavior on contentY { enabled: !touchpad.active; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
 
     property bool compact: false
     property string pageId: ""
@@ -57,10 +57,10 @@ Flickable {
         border.width: Theme.focusWidth
         border.color: Theme.focusRing
         Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
-        Behavior on x { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
-        Behavior on y { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
-        Behavior on width { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
-        Behavior on height { enabled: ring.glide; NumberAnimation { duration: Theme.motionFast; easing.type: Theme.ease } }
+        Behavior on x { enabled: ring.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+        Behavior on y { enabled: ring.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+        Behavior on width { enabled: ring.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+        Behavior on height { enabled: ring.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
     }
     Connections {
         target: Settings
@@ -135,8 +135,9 @@ Flickable {
 
                 UiLabel {
                     text: group.modelData.title
-                    color: Theme.accentLight
-                    font.weight: Font.Bold
+                    color: Theme.fgDim
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Theme.fontSmall
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -530,39 +531,15 @@ Flickable {
                                             color: "white"
                                         }
                                     }
-                                    // Choices
-                                    Row {
+                                    // Choices: a segmented control
+                                    Segmented {
                                         id: choices
                                         visible: row.kind === "choice"
-                                        spacing: 4
-                                        Repeater {
-                                            model: row.kind === "choice" ? row.spec.options : []
-                                            Rectangle {
-                                                required property var modelData
-                                                readonly property bool on: row.value === modelData.value
-                                                width: optLabel.implicitWidth + 16
-                                                height: 26
-                                                radius: Theme.radiusMedium
-                                                color: on ? Theme.accent : optMouse.containsMouse && !row.off ? Theme.hover : Theme.fill
-                                                Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
-                                                UiLabel {
-                                                    id: optLabel
-                                                    anchors.centerIn: parent
-                                                    text: modelData.label
-                                                    font.pixelSize: Theme.fontLabel
-                                                    font.weight: parent.on ? Font.DemiBold : Font.Normal
-                                                    color: parent.on ? Theme.onAccent : Theme.fgDim
-                                                }
-                                                MouseArea {
-                                                    id: optMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: row.off ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                                    onEntered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.setRowIndex(page.pageId, row.at) }
-                                                    onClicked: Settings.rowSet(row.spec, modelData.value)
-                                                }
-                                            }
-                                        }
+                                        options: row.kind === "choice" ? row.spec.options : []
+                                        value: row.value
+                                        off: row.off
+                                        onHovered: if (!Settings.keyboardNav) { Settings.inList = false; Settings.setRowIndex(page.pageId, row.at) }
+                                        onChosen: v => Settings.rowSet(row.spec, v)
                                     }
                                     // Slider: a track filled to the value, a knob to drag
                                     Item {

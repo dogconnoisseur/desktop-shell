@@ -23,10 +23,19 @@ LazyLoader {
         implicitHeight: 680
         minimumSize: Qt.size(360, 300)
         readonly property bool compact: width < 760
+        // Narrow tile: one pane at a time, as Settings. The page list, or a page (or a package)
+        // with a back arrow; Store.inSide (h from the list) says which. Wide: the list beside it.
+        readonly property bool single: compact
+        readonly property bool showSide: !single || Store.inSide
+        readonly property bool showMain: !single || !Store.inSide
+        // Switching panes: the page slides in from the right, the list back in from the left
+        onShowMainChanged: if (single && showMain) { listPaneIn.run(); detailIn.run() }
+        onShowSideChanged: if (single && showSide) sideIn.run()
         // The page list's width, margins included (the line beside it sits there)
         readonly property real sideMargin: compact ? 10 : 14
-        readonly property real sideWidth: compact ? 36 + 2 * sideMargin : 188 + 2 * sideMargin
-        color: Theme.ink
+        readonly property real sideWidth: 188 + 2 * sideMargin
+        // The island's near-black, as Settings; the page list a step lighter
+        color: Theme.island
         visible: Store.open
         onVisibleChanged: if (!visible) Store.close(); else content.forceActiveFocus()
 
@@ -102,7 +111,8 @@ LazyLoader {
                 e.accepted = true
             }
 
-            Rectangle { x: win.sideWidth; width: 1; height: parent.height; color: Theme.hairline; z: 1 }
+            Rectangle { visible: !win.single; width: win.sideWidth; height: parent.height; color: Theme.well }   // the page list's side
+            Rectangle { visible: !win.single; x: win.sideWidth; width: 1; height: parent.height; color: Theme.hairline; z: 1 }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -112,19 +122,51 @@ LazyLoader {
                 Item {
                     Layout.fillWidth: true
                     implicitHeight: 56
+                    // The app; one pane at a time, on a page, a back arrow to the page list instead of
+                    // its icon (a package has its own Back, to its page)
+                    readonly property bool back: win.single && !win.showSide && !Store.detail
+                    Rectangle {
+                        visible: parent.back
+                        anchors.fill: titleRow
+                        anchors.margins: -6
+                        radius: Theme.radiusMedium
+                        color: headerBack.containsMouse ? Theme.hover : "transparent"
+                        Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
+                    }
                     Row {
                         id: titleRow
-                        x: win.compact ? (win.sideWidth - width) / 2 : win.sideMargin + 10
+                        x: win.sideMargin + 10
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 9
+                        spacing: parent.back ? 4 : 9
+                        Icon {
+                            visible: titleRow.parent.back
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Theme.icons.chevronLeft
+                            size: Theme.iconLarge
+                            color: Theme.fg
+                        }
                         // The app's icon from the icon theme, as the launcher shows it
                         Image {
+                            visible: !titleRow.parent.back
                             anchors.verticalCenter: parent.verticalCenter
                             width: 24; height: 24
                             source: Quickshell.iconPath("system-software-install", true)
                             sourceSize: Qt.size(48, 48)
                         }
-                        UiLabel { visible: !win.compact; anchors.verticalCenter: parent.verticalCenter; text: "Software"; font.pixelSize: Theme.fontBody; font.weight: Font.Bold }
+                        UiLabel {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Software"
+                            font.pixelSize: Theme.fontBody; font.weight: Font.Bold
+                        }
+                    }
+                    MouseArea {
+                        id: headerBack
+                        enabled: parent.back
+                        anchors.fill: titleRow
+                        anchors.margins: -6
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { Store.inSide = true; content.forceActiveFocus() }
                     }
                     Row {
                         id: rightRow
@@ -134,6 +176,12 @@ LazyLoader {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: Store.isLoading("search") || Store.isLoading("featured") || Store.isLoading("installed")
                             text: "Loading…"; color: Theme.fgDim; font.pixelSize: Theme.fontSmall
+                        }
+                        UiLabel {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Store.busy && !win.showSide && !!Store.job
+                            text: Store.job ? (Store.job.action === "install" ? "Installing " : "Removing ") + Store.job.title + "…" : ""
+                            color: Theme.fgDim; font.pixelSize: Theme.fontSmall
                         }
                         Rectangle {
                             width: 24; height: 24; radius: 12; color: "transparent"
@@ -150,12 +198,16 @@ LazyLoader {
 
                     // ---- pages, and what's being installed ----
                     ColumnLayout {
-                        Layout.preferredWidth: win.sideWidth - 2 * win.sideMargin
-                        Layout.maximumWidth: win.sideWidth - 2 * win.sideMargin
-                        Layout.minimumWidth: win.sideWidth - 2 * win.sideMargin
+                        id: sidePane
+                        visible: win.showSide
+                        SlideIn { id: sideIn; target: sidePane; from: -48 }
+                        Layout.preferredWidth: win.single ? -1 : win.sideWidth - 2 * win.sideMargin
+                        Layout.maximumWidth: win.single ? Number.POSITIVE_INFINITY : win.sideWidth - 2 * win.sideMargin
+                        Layout.minimumWidth: win.single ? 0 : win.sideWidth - 2 * win.sideMargin
+                        Layout.fillWidth: win.single
                         Layout.fillHeight: true
                         Layout.margins: win.sideMargin
-                        spacing: 4
+                        spacing: win.single ? 0 : 4   // the grouped card's rows meet
                         Repeater {
                             model: Store.pages
                             Rectangle {
@@ -165,35 +217,56 @@ LazyLoader {
                                 readonly property bool active: Store.page === modelData.id
                                 readonly property int count: modelData.id === "updates" ? (Store.updatesLoaded ? Store.updates.length : Updates.count)
                                                            : modelData.id === "installed" ? Store.installed.length : 0
+                                // One pane at a time, the list on its own: one grouped card as on iOS, as
+                                // Settings' page list, rows joined by a line, a › on each
+                                readonly property bool cards: win.single
+                                readonly property bool first: index === 0
+                                readonly property bool last: index === Store.pages.length - 1
                                 Layout.fillWidth: true
-                                implicitHeight: 36
-                                radius: Theme.radiusMedium
-                                color: active ? Theme.selected : pageMouse.containsMouse ? Theme.hover : "transparent"
+                                implicitHeight: cards ? 42 : 36
+                                radius: cards ? 0 : Theme.radiusMedium
+                                topLeftRadius: cards ? (first ? Theme.radiusLarge : 0) : radius
+                                topRightRadius: topLeftRadius
+                                bottomLeftRadius: cards ? (last ? Theme.radiusLarge : 0) : radius
+                                bottomRightRadius: bottomLeftRadius
+                                color: active ? Theme.selected : pageMouse.containsMouse ? Theme.hover : cards ? Theme.well : "transparent"
+                                // The line between two rows of the card: from where the names start
+                                Rectangle {
+                                    visible: pageItem.cards && !pageItem.first
+                                    x: 40; width: parent.width - x
+                                    height: 1
+                                    color: Theme.hairline
+                                }
                                 // The ring: the keyboard is in the page list
                                 border.width: active && Store.inSide ? Theme.focusWidth : 0
                                 border.color: Theme.focusRing
                                 RowLayout {
-                                    anchors { fill: parent; leftMargin: win.compact ? 0 : 10; rightMargin: win.compact ? 0 : 10 }
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                     spacing: 10
                                     Icon {
                                         text: Theme.icons[pageItem.modelData.icon]; size: Theme.iconLarge
                                         color: pageItem.active ? Theme.accentLight : Theme.fgDim
-                                        Layout.preferredWidth: win.compact ? -1 : 20
-                                        Layout.fillWidth: win.compact
+                                        Layout.preferredWidth: 20
                                         horizontalAlignment: Text.AlignHCenter
                                     }
                                     UiLabel {
-                                        visible: !win.compact
                                         text: pageItem.modelData.name
                                         font.weight: pageItem.active ? Font.DemiBold : Font.Normal
                                         Layout.fillWidth: true
                                     }
                                     UiLabel {
-                                        visible: !win.compact && pageItem.count > 0
+                                        visible: pageItem.count > 0
                                         text: pageItem.count
                                         mono: true
                                         color: pageItem.modelData.id === "updates" ? Theme.accentLight : Theme.fgDim
                                         font.pixelSize: Theme.fontSmall
+                                    }
+                                    // It opens a page
+                                    Icon {
+                                        visible: pageItem.cards
+                                        text: Theme.icons.chevronRight; size: Theme.iconMedium
+                                        color: Theme.fgMuted
+                                        Layout.rightMargin: 2
                                     }
                                 }
                                 MouseArea {
@@ -208,7 +281,7 @@ LazyLoader {
                         Item { Layout.fillHeight: true }
                         // The job under way, and how many wait
                         Rectangle {
-                            visible: Store.busy && !win.compact
+                            visible: Store.busy
                             Layout.fillWidth: true
                             implicitHeight: jobCol.implicitHeight + 20
                             radius: Theme.radiusLarge
@@ -242,7 +315,7 @@ LazyLoader {
                         }
                         // No AppStream catalog: plain package names and no icons for apps not installed
                         Rectangle {
-                            visible: !Store.appstream && !win.compact && !Store.busy
+                            visible: !Store.appstream && !Store.busy
                             Layout.fillWidth: true
                             implicitHeight: hintCol.implicitHeight + 20
                             radius: Theme.radiusLarge
@@ -281,7 +354,9 @@ LazyLoader {
 
                     // ---- the list: built as it scrolls (Packages has every package) ----
                     ColumnLayout {
-                        visible: !Store.detail
+                        id: listPane
+                        visible: !Store.detail && win.showMain
+                        SlideIn { id: listPaneIn; target: listPane; from: 48 }
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         spacing: 0
@@ -323,15 +398,14 @@ LazyLoader {
                                 visible: Store.page === "packages"
                                 implicitWidth: hideRow.implicitWidth + 18
                                 implicitHeight: 26
-                                radius: 13
-                                color: Store.hideInstalled ? Qt.alpha(Theme.accent, 0.25) : hideMouse.containsMouse ? Theme.hover : Theme.fill
-                                border.width: Store.hideInstalled ? 1 : 0
-                                border.color: Theme.accent
+                                radius: Theme.radiusMedium
+                                // On: lighter, as a segmented control's choice in use
+                                color: Store.hideInstalled ? Theme.surfaceHover : hideMouse.containsMouse ? Theme.hover : Theme.fill
                                 Row {
                                     id: hideRow
                                     anchors.centerIn: parent
                                     spacing: 6
-                                    Icon { anchors.verticalCenter: parent.verticalCenter; visible: Store.hideInstalled; text: Theme.icons.check; size: Theme.iconSmall; color: Theme.accentLight }
+                                    Icon { anchors.verticalCenter: parent.verticalCenter; visible: Store.hideInstalled; text: Theme.icons.check; size: Theme.iconSmall; color: Theme.fg }
                                     UiLabel { anchors.verticalCenter: parent.verticalCenter; text: "Hide installed"; font.pixelSize: Theme.fontSmall; color: Store.hideInstalled ? Theme.fg : Theme.fgDim }
                                     UiLabel { anchors.verticalCenter: parent.verticalCenter; visible: !win.compact; text: "^H"; mono: true; font.pixelSize: Theme.fontCaption; color: Theme.fgDim; opacity: 0.7 }
                                 }
@@ -344,7 +418,7 @@ LazyLoader {
                                 readonly property bool busy: Store.isLoading("updates")
                                 implicitWidth: againRow.implicitWidth + 18
                                 implicitHeight: 26
-                                radius: 13
+                                radius: Theme.radiusMedium
                                 color: againMouse.containsMouse && !busy ? Theme.hover : Theme.fill
                                 Row {
                                     id: againRow
@@ -407,8 +481,8 @@ LazyLoader {
                             Layout.rightMargin: parent.pad
                             Layout.topMargin: 8
                             Layout.bottomMargin: 10
-                            implicitHeight: 36
-                            radius: Theme.radiusLarge
+                            implicitHeight: 32
+                            radius: Theme.radiusMedium
                             color: search.activeFocus ? Theme.surface : searchMouse.containsMouse ? Theme.hover : Theme.fill
                             border.width: search.activeFocus ? Theme.focusWidth : 0
                             border.color: Theme.focusRing
@@ -472,7 +546,8 @@ LazyLoader {
                     Flickable {
                         id: detailFlick
                         TouchpadMomentum {}   // touchpad swipes coast on
-                        visible: !!Store.detail
+                        SlideIn { id: detailIn; target: detailFlick; from: 48 }
+                        visible: !!Store.detail && win.showMain
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         contentHeight: detailBody.implicitHeight + 48
@@ -640,8 +715,9 @@ LazyLoader {
                             UiLabel {
                                 visible: (detailFlick.p.depends ?? []).length > 0
                                 text: "Needs"
-                                color: Theme.accentLight
-                                font.weight: Font.Bold
+                                color: Theme.fgDim
+                                font.weight: Font.DemiBold
+                                font.pixelSize: Theme.fontSmall
                                 Layout.topMargin: 6
                             }
                             Flow {

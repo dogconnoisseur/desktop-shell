@@ -16,7 +16,7 @@ Flickable {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     // Keys glide the page; a touchpad moves it itself (an animation there would lag and stop its coasting)
-    Behavior on contentY { enabled: !touchpad.active; NumberAnimation { duration: Theme.motionMedium; easing.type: Theme.ease } }
+    Behavior on contentY { enabled: !touchpad.active; SmoothedAnimation { duration: Theme.motionMedium; velocity: -1 } }
 
     property bool compact: false
     function scroll(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy)) }
@@ -64,8 +64,9 @@ Flickable {
 
                 UiLabel {
                     text: group.modelData.title
-                    color: Theme.accentLight
-                    font.weight: Font.Bold
+                    color: Theme.fgDim
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Theme.fontSmall
                 }
                 Rectangle {
                     Layout.fillWidth: true
