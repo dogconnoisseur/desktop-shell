@@ -9,6 +9,9 @@ import qs.components
 // from the search scrolls into view and lights up for a moment.
 Flickable {
     id: page
+    // Scrolled past its title: the header shows it instead (Settings.titleUp)
+    onContentYChanged: if (visible) Settings.titleUp = contentY > 40
+    onVisibleChanged: if (visible) Settings.titleUp = contentY > 40
     TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
     ScrollThumb { flick: page }
     PageIn { target: page }   // fades in when shown

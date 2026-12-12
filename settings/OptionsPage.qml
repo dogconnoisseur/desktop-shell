@@ -12,6 +12,8 @@ import qs.components
 //   h/l   pick a choice or a button, move a slider (h at the left: the page list)
 Flickable {
     id: page
+    // Scrolled past its title: the header shows it instead (Settings.titleUp)
+    onContentYChanged: if (visible) Settings.titleUp = contentY > 40
     TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
     ScrollThumb { flick: page }
     PageIn { target: page }   // fades in when shown
@@ -41,7 +43,7 @@ Flickable {
         ring.glide = false
     }
     onCurrentChanged: placeRing(visible)
-    onVisibleChanged: if (visible) Qt.callLater(placeRing, false)
+    onVisibleChanged: if (visible) { Settings.titleUp = contentY > 40; Qt.callLater(placeRing, false) }
     onWidthChanged: Qt.callLater(placeRing, false)
     onContentHeightChanged: Qt.callLater(placeRing, false)
     Rectangle {

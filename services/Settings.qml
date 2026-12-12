@@ -455,6 +455,9 @@ Singleton {
     // Moving with the keys: the page scrolls under a still pointer, which would count as hovering
     // whatever slides under it and pull the pick there. Hover counts again once the mouse moves.
     property bool keyboardNav: false
+    // The page showing is scrolled past its big title: one pane at a time, the header shows the
+    // page's name beside the back arrow instead (the pages set it)
+    property bool titleUp: false
     // j/k at the first or last item, with nowhere further to go: the page scrolls the rest of
     // the way to its top or bottom (its title, or whatever is below the last item)
     signal pageEdge(int dy)

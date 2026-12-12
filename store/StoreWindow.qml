@@ -31,6 +31,13 @@ LazyLoader {
         // Switching panes: the page slides in from the right, the list back in from the left
         onShowMainChanged: if (single && showMain) { listPaneIn.run(); detailIn.run() }
         onShowSideChanged: if (single && showSide) sideIn.run()
+        // Back (the mouse's back button, Alt+Left): from a package to its page, or from a page to
+        // the page list when it's one pane at a time
+        function goBack() {
+            if (Store.detail) Store.detail = null
+            else if (single && !Store.inSide) Store.inSide = true
+            content.forceActiveFocus()
+        }
         // The page list's width, margins included (the line beside it sits there)
         readonly property real sideMargin: compact ? 10 : 14
         readonly property real sideWidth: 188 + 2 * sideMargin
@@ -93,8 +100,10 @@ LazyLoader {
                     else Store.close()
                 }
             }
+            BackGestures { onBack: win.goBack() }
             Keys.onPressed: e => {
                 const k = e.key, ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier
+                if (k === Qt.Key_Back || k === Qt.Key_Left && (e.modifiers & Qt.AltModifier)) { win.goBack(); e.accepted = true; return }
                 if (k === Qt.Key_Slash || (ctrl && k === Qt.Key_F)) { search.forceActiveFocus(); e.accepted = true; return }
                 if (ctrl && k === Qt.Key_H) { Store.toggleHideInstalled(); e.accepted = true; return }
                 const name = k === Qt.Key_J || k === Qt.Key_Down ? "j"

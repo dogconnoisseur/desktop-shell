@@ -8,6 +8,9 @@ import qs.components
 // software (Settings reads them from fastfetch when the page opens). j/k scroll.
 Flickable {
     id: page
+    // Scrolled past its title: the header shows it instead (Settings.titleUp)
+    onContentYChanged: if (visible) Settings.titleUp = contentY > 40
+    onVisibleChanged: if (visible) Settings.titleUp = contentY > 40
     TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
     ScrollThumb { flick: page }
     PageIn { target: page }   // fades in when shown

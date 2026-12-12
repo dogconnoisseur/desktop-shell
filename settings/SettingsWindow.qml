@@ -32,6 +32,14 @@ LazyLoader {
         // Switching panes: the page slides in from the right, the list back in from the left
         onShowPageChanged: if (single && showPage) pageIn.run()
         onShowListChanged: if (single && showList) listIn.run()
+        // Back (the mouse's back button, Alt+Left): out of a search, or from a page to the list
+        // when it's one pane at a time
+        function goBack() {
+            if (Settings.cropping || Settings.editingName) return
+            if (Settings.query) Settings.query = ""
+            else if (single && !Settings.inList) Settings.inList = true
+            content.forceActiveFocus()
+        }
         // The page list's width without its margins: room for "Keyboard & Touchpad", highlighted
         readonly property real listWidth: 188
         readonly property real sideMargin: compact ? 10 : 14
@@ -64,9 +72,11 @@ LazyLoader {
                 target: Settings
                 function onTypingChanged() { if (!Settings.typing) content.forceActiveFocus() }
             }
+            BackGestures { onBack: win.goBack() }
             Keys.onPressed: e => {
                 const k = e.key
                 Settings.keyboardNav = true
+                if (k === Qt.Key_Back || k === Qt.Key_Left && (e.modifiers & Qt.AltModifier)) { win.goBack(); e.accepted = true; return }
                 // About and Shortcuts are read-only: j/k scroll them
                 const scrolling = Settings.pageId === "about" ? aboutPage : Settings.pageId === "shortcuts" ? shortcutsPage : null
                 const about = !!scrolling && !Settings.inList
@@ -83,6 +93,7 @@ LazyLoader {
                     e.accepted = true; return
                 }
                 if (k === Qt.Key_Slash || (k === Qt.Key_F && (e.modifiers & Qt.ControlModifier))) {
+                    if (win.single) Settings.inList = true   // the search is on the page list
                     search.forceActiveFocus(); e.accepted = true; return
                 }
                 if (Settings.query) {                         // results showing: j/k move, Enter opens
@@ -196,8 +207,24 @@ LazyLoader {
                             onClicked: { Settings.query = ""; Settings.inList = true; content.forceActiveFocus() }
                         }
                     }
-                    // Search: / to get here, Esc to clear and leave
+                    // One pane at a time, on a page scrolled past its title: the page's name in the
+                    // middle of the header (as iOS's large titles), in place of the search
+                    readonly property bool pageTitle: win.single && !win.showList && !Settings.query
+                    UiLabel {
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - 2 * titleRow.width)
+                        elide: Text.ElideRight
+                        text: Settings.pages[Settings.page]?.name ?? ""
+                        font.pixelSize: Theme.fontBody
+                        font.weight: Font.DemiBold
+                        opacity: parent.pageTitle && Settings.titleUp ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                    }
+                    // Search: / to get here, Esc to clear and leave. One pane at a time it lives on
+                    // the page list, as on iOS; on a page, / goes back to the list to search
                     Item {
+                        visible: !parent.pageTitle
                         anchors { left: titleRow.right; leftMargin: 16; right: rightRow.left; rightMargin: 12; top: parent.top; bottom: parent.bottom }
                         Rectangle {
                             id: searchBox
@@ -707,6 +734,8 @@ LazyLoader {
                                 if (y < contentY + 10) contentY = Math.max(0, y - 40)
                                 else if (y + item.height > contentY + height - 10) contentY = Math.min(contentHeight - height, y + item.height - height + 40)
                             }
+                            onContentYChanged: if (visible) Settings.titleUp = contentY > 40
+                            onVisibleChanged: if (visible) Settings.titleUp = contentY > 40
                             Behavior on contentY { enabled: !appearanceTouchpad.active; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
 
                             ColumnLayout {

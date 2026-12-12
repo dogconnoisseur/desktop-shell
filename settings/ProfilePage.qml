@@ -12,6 +12,9 @@ import qs.components
 //   c on the logos           a file of yours for the logo (or drop one on the preview)
 Flickable {
     id: page
+    // Scrolled past its title: the header shows it instead (Settings.titleUp)
+    onContentYChanged: if (visible) Settings.titleUp = contentY > 40
+    onVisibleChanged: if (visible) Settings.titleUp = contentY > 40
     TouchpadMomentum { id: touchpad }   // touchpad swipes coast on
     ScrollThumb { flick: page }
     PageIn { target: page }   // fades in when shown
