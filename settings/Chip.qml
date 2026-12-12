@@ -3,8 +3,9 @@ import qs.config
 import qs.services
 import qs.components
 
-// One choice among others (a font, a size): filled in the accent with a check when it's in use
-// (the check in the corner when there's a note), the focus ring when the keyboard is on it. The text can be in a font of
+// One choice among others (a font): lighter, bold and ticked when it's in use (the tick in the
+// corner when there's a note), as a segmented control's choice, not in the accent; the focus
+// ring when the keyboard is on it. The text can be in a font of
 // its own (a font shows itself), with a quiet note on a line under it.
 Rectangle {
     id: chip
@@ -20,7 +21,7 @@ Rectangle {
     implicitWidth: body.implicitWidth + 24
     implicitHeight: chip.note ? 46 : 32
     radius: Theme.radiusMedium
-    color: current ? Theme.accent : mouse.containsMouse ? Theme.hover : Theme.fill
+    color: current ? Theme.surfaceHover : mouse.containsMouse ? Theme.hover : Theme.fill
     border.width: Theme.focusWidth
     border.color: picked ? Theme.focusRing : "transparent"
     Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
@@ -39,13 +40,14 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Theme.icons.check
                 size: Theme.iconSmall
-                color: Theme.onAccent
+                color: Theme.fg
             }
             UiLabel {
                 anchors.verticalCenter: parent.verticalCenter
                 text: chip.text
                 font.family: chip.family || Theme.uiFont
-                color: chip.current ? Theme.onAccent : Theme.fg
+                font.weight: chip.current ? Font.DemiBold : Font.Normal
+                color: Theme.fg
             }
         }
         UiLabel {
@@ -53,7 +55,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: chip.note
             font.pixelSize: Theme.fontLabel
-            color: chip.current ? Theme.onAccent : Theme.fgDim
+            color: Theme.fgDim
         }
     }
     // In use, with a note: the check in the corner, leaving the name its room
@@ -62,7 +64,7 @@ Rectangle {
         anchors { right: parent.right; top: parent.top; margins: 6 }
         text: Theme.icons.check
         size: Theme.iconSmall
-        color: Theme.onAccent
+        color: Theme.fg
     }
     MouseArea {
         id: mouse

@@ -925,7 +925,7 @@ LazyLoader {
                                 ColumnLayout {
                                     visible: Settings.pageId === "code"
                                     Layout.fillWidth: true
-                                    spacing: 8
+                                    spacing: 18   // between the groups: well over the 6 between a group's cards
 
                                     CodePreview {
                                         id: preview
@@ -936,7 +936,7 @@ LazyLoader {
                                         // Alacritty's size: points at 96 dpi, 4/3 px each (the screen's scale applies to both)
                                         size: Math.round(((Settings.section === 7 ? Settings.termSizes[Settings.fontSizeIndex] : 0) || Settings.termFontSize || 9) * 4 / 3)
                                         Layout.fillWidth: true
-                                        Layout.bottomMargin: 10
+                                        Layout.bottomMargin: 4   // 22 in all under the preview
                                     }
 
                                     RowLayout {
@@ -1029,21 +1029,15 @@ LazyLoader {
                                             Layout.alignment: Qt.AlignTop
                                             Layout.topMargin: 7
                                         }
-                                        Flow {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-                                            Repeater {
-                                                model: Settings.termSizes
-                                                Chip {
-                                                    required property real modelData
-                                                    required property int index
-                                                    text: modelData
-                                                    current: modelData === Settings.termFontSize
-                                                    picked: !Settings.inList && Settings.section === 7 && Settings.fontSizeIndex === index
-                                                    onHovered: { Settings.inList = false; Settings.section = 7; Settings.fontSizeIndex = index }
-                                                    onClicked: Settings.setTermFont(Settings.termFont, modelData)
-                                                }
-                                            }
+                                        // A segmented control, as the cursor's size on Appearance
+                                        Segmented {
+                                            options: Settings.termSizes.map(z => ({ label: String(z), value: z }))
+                                            value: Settings.termFontSize
+                                            segHeight: 30
+                                            fontSize: Theme.fontBody
+                                            picked: !Settings.inList && Settings.section === 7 ? Settings.fontSizeIndex : -1
+                                            onHovered: i => { if (!Settings.keyboardNav) { Settings.inList = false; Settings.section = 7; Settings.fontSizeIndex = i } }
+                                            onChosen: v => Settings.setTermFont(Settings.termFont, v)
                                         }
                                     }
                                 }

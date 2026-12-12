@@ -4,8 +4,8 @@ import qs.services
 import qs.components
 
 // A set of code colours in Settings: its name and a dot for each of its main colours. The code
-// preview above shows them properly. The one in use is filled in the accent with a check, as the
-// font and size are (Chip); a ring marks the one picked with the keyboard or the pointer.
+// preview above shows them properly. The one in use is lighter, bold and ticked, as the fonts are
+// (Chip), not in the accent; a ring marks the one picked with the keyboard or the pointer.
 Rectangle {
     id: chip
 
@@ -21,7 +21,7 @@ Rectangle {
 
     implicitHeight: 34
     radius: Theme.radiusMedium
-    color: current ? Theme.accent : mouse.containsMouse ? Theme.hover : Theme.fill
+    color: current ? Theme.surfaceHover : mouse.containsMouse ? Theme.hover : Theme.fill
     Behavior on color { ColorAnimation { duration: Theme.motionQuick } }
     border.width: Theme.focusWidth
     border.color: picked ? Theme.focusRing : "transparent"
@@ -48,7 +48,7 @@ Rectangle {
         text: chip.name
         elide: Text.ElideRight
         font.weight: chip.current ? Font.DemiBold : Font.Normal
-        color: chip.current ? Theme.onAccent : Theme.fgSoft
+        color: chip.current ? Theme.fg : Theme.fgSoft
     }
 
     Icon {
@@ -57,7 +57,7 @@ Rectangle {
         visible: chip.current || chip.busy
         text: Theme.icons.check
         size: Theme.iconSmall
-        color: chip.current ? Theme.onAccent : Theme.accentLight
+        color: chip.current ? Theme.fg : Theme.fgDim
         opacity: chip.busy ? 0.5 : 1
     }
 
