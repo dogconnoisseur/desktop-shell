@@ -94,12 +94,14 @@ Singleton {
     // white, or the dark ink if a theme's accent is too light for it
     readonly property color onAccent: 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b > 0.65 ? ink : "#ffffff"
 
-    // Corners: small marks and thumbnails, rows and buttons, cards, whole panels. Pills use
-    // height / 2, and an outline inset in a card its radius minus the inset.
-    readonly property int radiusSmall: 6
-    readonly property int radiusMedium: 9
-    readonly property int radiusLarge: 14
-    readonly property int radiusPanel: 22
+    // Corners, one scale for the whole shell, stepping down from Hyprland's window rounding:
+    // whole panels (the windows', the opened island's), cards, rows and buttons, small marks
+    // and thumbnails. Each sits inside the one before, so it's never rounder than what holds it.
+    // Pills use height / 2, and an outline inset in a card its radius minus the inset.
+    readonly property int radiusSmall: 4
+    readonly property int radiusMedium: 6
+    readonly property int radiusLarge: 8
+    readonly property int radiusPanel: windowRadius
 
     // Fonts
     readonly property string font: "CaskaydiaCove Nerd Font Propo"   // proportional version of the terminal font
