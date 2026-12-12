@@ -774,6 +774,7 @@ LazyLoader {
                                         onColumnsChanged: Settings.themeColumns = columns
                                         Component.onCompleted: Settings.themeColumns = columns
                                         Repeater {
+                                            id: themeRepeater
                                             model: Settings.themes
                                             ThemeCard {
                                                 required property var modelData
@@ -781,7 +782,7 @@ LazyLoader {
                                                 colors: modelData.colors
                                                 name: modelData.name
                                                 current: modelData.id === Settings.theme
-                                                picked: !Settings.inList && Settings.section === 0 && Settings.themeIndex === index
+                                                picked: false   // the page's ring glides to it (pickRing)
                                                 busy: Settings.busy === modelData.id
                                                 onHovered: { Settings.inList = false; Settings.section = 0; Settings.themeIndex = index }
                                                 onClicked: Settings.applyTheme(modelData.id)
@@ -857,7 +858,7 @@ LazyLoader {
                                                 height: Math.round(walls.cellW * 10 / 16)
                                                 path: modelData
                                                 current: modelData === Settings.wallpaper
-                                                picked: !Settings.inList && Settings.section === 3 && Settings.wallIndex === index
+                                                picked: false   // the page's ring glides to it (pickRing)
                                                 busy: Settings.busy === modelData
                                                 onHovered: { Settings.inList = false; Settings.section = 3; Settings.wallIndex = index }
                                                 onClicked: Settings.setWallpaper(modelData)
@@ -891,7 +892,7 @@ LazyLoader {
                                                 images: modelData.images
                                                 name: modelData.name
                                                 current: modelData.id === Config.cursorTheme
-                                                picked: !Settings.inList && Settings.section === 4 && Settings.cursorIndex === index
+                                                picked: false   // the page's ring glides to it (pickRing)
                                                 onHovered: { Settings.inList = false; Settings.section = 4; Settings.cursorIndex = index }
                                                 onClicked: Settings.setCursor(modelData.id)
                                             }
@@ -909,11 +910,12 @@ LazyLoader {
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
                                         Segmented {
+                                            id: cursorSizeSeg
                                             options: Settings.cursorSizes
                                             value: Config.cursorSize
                                             segHeight: 30
                                             fontSize: Theme.fontBody
-                                            picked: !Settings.inList && Settings.section === 5 ? Settings.cursorSizeIndex : -1
+                                            // the page's ring glides to it (pickRing)
                                             onHovered: i => { if (!Settings.keyboardNav) { Settings.inList = false; Settings.section = 5; Settings.cursorSizeIndex = i } }
                                             onChosen: v => Settings.setCursorSize(v)
                                         }
@@ -971,7 +973,7 @@ LazyLoader {
                                                     colors: Settings.combined(Settings.themeNow, modelData)
                                                     name: modelData.name
                                                     current: modelData.id === Settings.code
-                                                    picked: !Settings.inList && Settings.section === 1 && Settings.codeIndex === index
+                                                    picked: false   // the page's ring glides to it (pickRing)
                                                     busy: Settings.busy === "code:" + modelData.id
                                                     onHovered: { Settings.inList = false; Settings.section = 1; Settings.codeIndex = index }
                                                     onClicked: Settings.applyCode(modelData.id)
@@ -1009,7 +1011,7 @@ LazyLoader {
                                                     family: modelData.family
                                                     note: modelData.nerd ? "with icons" : "no icons"
                                                     current: modelData.family === Settings.termFont
-                                                    picked: !Settings.inList && Settings.section === 6 && Settings.fontIndex === index
+                                                    picked: false   // the page's ring glides to it (pickRing)
                                                     onHovered: { Settings.inList = false; Settings.section = 6; Settings.fontIndex = index }
                                                     onClicked: Settings.setTermFont(modelData.family, Settings.termFontSize || 9)
                                                 }
@@ -1031,11 +1033,12 @@ LazyLoader {
                                         }
                                         // A segmented control, as the cursor's size on Appearance
                                         Segmented {
+                                            id: sizeSeg
                                             options: Settings.termSizes.map(z => ({ label: String(z), value: z }))
                                             value: Settings.termFontSize
                                             segHeight: 30
                                             fontSize: Theme.fontBody
-                                            picked: !Settings.inList && Settings.section === 7 ? Settings.fontSizeIndex : -1
+                                            // the page's ring glides to it (pickRing)
                                             onHovered: i => { if (!Settings.keyboardNav) { Settings.inList = false; Settings.section = 7; Settings.fontSizeIndex = i } }
                                             onChosen: v => Settings.setTermFont(Settings.termFont, v)
                                         }
@@ -1060,6 +1063,75 @@ LazyLoader {
                                     else if (Settings.section === 7) page.reveal(fontSizes)
                                     else if (Settings.section === 5) page.reveal(cursorSizes)
                                     else page.reveal(wallRepeater.itemAt(Settings.wallIndex))
+                                }
+                            }
+
+                            // The keyboard's pick on Appearance and Code & terminal: one ring for the page,
+                            // gliding from choice to choice (and from group to group) as the rows' does on the
+                            // other pages (OptionsPage), instead of each choice ringing itself. Placed by hand,
+                            // so a resize moves it at once.
+                            Rectangle {
+                                id: pickRing
+                                parent: page.contentItem
+                                z: 5
+                                property bool shown: false
+                                property bool glide: false
+                                opacity: shown ? 1 : 0
+                                visible: opacity > 0
+                                color: Qt.rgba(1, 1, 1, 0.05)
+                                border.width: Theme.focusWidth
+                                border.color: Theme.focusRing
+                                Behavior on opacity { NumberAnimation { duration: Theme.motionQuick } }
+                                Behavior on x { enabled: pickRing.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+                                Behavior on y { enabled: pickRing.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+                                Behavior on width { enabled: pickRing.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+                                Behavior on height { enabled: pickRing.glide; SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+                                // What the keyboard is on, how much of it to ring (a theme or cursor card: its
+                                // picture, not its name) and the ring's corners
+                                function target() {
+                                    if (Settings.inList) return null
+                                    const seg = (sg, i) => ({ item: sg.segmentAt(i), r: sg.radius - sg.inset })
+                                    const card = (it, h) => ({ item: it, h: h, r: Theme.radiusLarge })
+                                    if (Settings.pageId === "appearance") {
+                                        if (Settings.section === 0) return card(themeRepeater.itemAt(Settings.themeIndex), 80)
+                                        if (Settings.section === 3) return card(wallRepeater.itemAt(Settings.wallIndex))
+                                        if (Settings.section === 4) return card(cursorRepeater.itemAt(Settings.cursorIndex), 80)
+                                        if (Settings.section === 5) return seg(cursorSizeSeg, Settings.cursorSizeIndex)
+                                    } else if (Settings.pageId === "code") {
+                                        if (Settings.section === 1) return { item: codeRepeater.itemAt(Settings.codeIndex), r: Theme.radiusMedium }
+                                        if (Settings.section === 6) return { item: fontRepeater.itemAt(Settings.fontIndex), r: Theme.radiusMedium }
+                                        if (Settings.section === 7) return seg(sizeSeg, Settings.fontSizeIndex)
+                                    }
+                                    return null
+                                }
+                                function place(glide) {
+                                    const t = target()
+                                    shown = !!t?.item && page.visible
+                                    if (!shown) return
+                                    const p = t.item.mapToItem(page.contentItem, 0, 0)
+                                    radius = t.r
+                                    pickRing.glide = glide && visible
+                                    x = p.x; y = p.y; width = t.item.width; height = t.h ?? t.item.height
+                                    pickRing.glide = false
+                                }
+                                Connections {
+                                    target: Settings
+                                    function onCodeIndexChanged() { pickRing.place(true) }
+                                    function onThemeIndexChanged() { pickRing.place(true) }
+                                    function onWallIndexChanged() { pickRing.place(true) }
+                                    function onCursorIndexChanged() { pickRing.place(true) }
+                                    function onCursorSizeIndexChanged() { pickRing.place(true) }
+                                    function onFontIndexChanged() { pickRing.place(true) }
+                                    function onFontSizeIndexChanged() { pickRing.place(true) }
+                                    function onSectionChanged() { pickRing.place(true) }
+                                    function onInListChanged() { pickRing.place(false) }
+                                    function onPageIdChanged() { Qt.callLater(pickRing.place, false) }
+                                }
+                                Connections {
+                                    target: page
+                                    function onWidthChanged() { Qt.callLater(pickRing.place, false) }
+                                    function onContentHeightChanged() { Qt.callLater(pickRing.place, false) }   // wallpapers coming in
+                                    function onVisibleChanged() { if (page.visible) Qt.callLater(pickRing.place, false) }
                                 }
                             }
                         }

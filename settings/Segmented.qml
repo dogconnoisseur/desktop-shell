@@ -14,6 +14,8 @@ Rectangle {
     property int fontSize: Theme.fontLabel
     signal chosen(var value)
     signal hovered(int index)
+    // An option's own item: for a ring that glides over the page to it (Settings' Code & terminal)
+    function segmentAt(i) { return rep.itemAt(i) }
 
     readonly property int current: options.findIndex(o => o.value === value)
     readonly property int inset: 2
