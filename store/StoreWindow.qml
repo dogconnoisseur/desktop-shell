@@ -207,74 +207,107 @@ LazyLoader {
                         Layout.fillWidth: win.single
                         Layout.fillHeight: true
                         Layout.margins: win.sideMargin
-                        spacing: win.single ? 0 : 4   // the grouped card's rows meet
-                        Repeater {
-                            model: Store.pages
+                        spacing: 4
+                        // The pages, under one highlight that glides from page to page, as in Settings
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: storePagesCol.implicitHeight
                             Rectangle {
-                                id: pageItem
-                                required property var modelData
-                                required property int index
-                                readonly property bool active: Store.page === modelData.id
-                                readonly property int count: modelData.id === "updates" ? (Store.updatesLoaded ? Store.updates.length : Updates.count)
-                                                           : modelData.id === "installed" ? Store.installed.length : 0
-                                // One pane at a time, the list on its own: one grouped card as on iOS, as
-                                // Settings' page list, rows joined by a line, a › on each
-                                readonly property bool cards: win.single
-                                readonly property bool first: index === 0
-                                readonly property bool last: index === Store.pages.length - 1
-                                Layout.fillWidth: true
-                                implicitHeight: cards ? 42 : 36
-                                radius: cards ? 0 : Theme.radiusMedium
-                                topLeftRadius: cards ? (first ? Theme.radiusLarge : 0) : radius
-                                topRightRadius: topLeftRadius
-                                bottomLeftRadius: cards ? (last ? Theme.radiusLarge : 0) : radius
-                                bottomRightRadius: bottomLeftRadius
-                                color: active ? Theme.selected : pageMouse.containsMouse ? Theme.hover : cards ? Theme.well : "transparent"
-                                // The line between two rows of the card: from where the names start
-                                Rectangle {
-                                    visible: pageItem.cards && !pageItem.first
-                                    x: 40; width: parent.width - x
-                                    height: 1
-                                    color: Theme.hairline
-                                }
+                                id: storeHighlight
+                                // Looked up as each row is made (the Repeater's count comes before them)
+                                property Item target: null
+                                function find() { target = storePageRepeater.itemAt(Store.pages.findIndex(p => p.id === Store.page)) }
+                                Connections { target: Store; function onPageChanged() { storeHighlight.find() } }
+                                // In the card, inset in the row and round all round, as the focus on a row
+                                readonly property real inset: win.single ? 3 : 0
+                                visible: !!target
+                                x: target ? target.x + inset : 0
+                                y: target ? target.y + inset : 0
+                                width: target ? target.width - 2 * inset : 0
+                                height: target ? target.height - 2 * inset : 0
+                                radius: win.single ? Theme.radiusLarge - inset : Theme.radiusMedium
+                                color: Theme.selected
                                 // The ring: the keyboard is in the page list
-                                border.width: active && Store.inSide ? Theme.focusWidth : 0
-                                border.color: Theme.focusRing
-                                RowLayout {
-                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                    spacing: 10
-                                    Icon {
-                                        text: Theme.icons[pageItem.modelData.icon]; size: Theme.iconLarge
-                                        color: pageItem.active ? Theme.accentLight : Theme.fgDim
-                                        Layout.preferredWidth: 20
-                                        horizontalAlignment: Text.AlignHCenter
-                                    }
-                                    UiLabel {
-                                        text: pageItem.modelData.name
-                                        font.weight: pageItem.active ? Font.DemiBold : Font.Normal
+                                border.width: Theme.focusWidth
+                                border.color: Store.inSide ? Theme.focusRing : "transparent"
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionQuick } }
+                                Behavior on y { SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+                                Behavior on height { SmoothedAnimation { duration: Theme.motionFast; velocity: -1 } }
+                            }
+                            ColumnLayout {
+                                id: storePagesCol
+                                width: parent.width
+                                spacing: win.single ? 0 : 4   // the grouped card's rows meet
+                                Repeater {
+                                    id: storePageRepeater
+                                    onItemAdded: storeHighlight.find()
+                                    model: Store.pages
+                                    Rectangle {
+                                        id: pageItem
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool active: Store.page === modelData.id
+                                        readonly property int count: modelData.id === "updates" ? (Store.updatesLoaded ? Store.updates.length : Updates.count)
+                                                                   : modelData.id === "installed" ? Store.installed.length : 0
+                                        // One pane at a time, the list on its own: one grouped card as on iOS, as
+                                        // Settings' page list, rows joined by a line, a › on each
+                                        readonly property bool cards: win.single
+                                        readonly property bool first: index === 0
+                                        readonly property bool last: index === Store.pages.length - 1
                                         Layout.fillWidth: true
+                                        implicitHeight: cards ? 42 : 36
+                                        radius: cards ? 0 : Theme.radiusMedium
+                                        topLeftRadius: cards ? (first ? Theme.radiusLarge : 0) : radius
+                                        topRightRadius: topLeftRadius
+                                        bottomLeftRadius: cards ? (last ? Theme.radiusLarge : 0) : radius
+                                        bottomRightRadius: bottomLeftRadius
+                                        // The picked page's highlight glides under it (above); this is just the hover
+                                        // (and, in the card, the card itself)
+                                        color: !active && pageMouse.containsMouse ? Theme.hover : cards ? Theme.well : "transparent"
+                                        // The line between two rows of the card: from where the names start
+                                        Rectangle {
+                                            visible: pageItem.cards && !pageItem.first
+                                            x: 40; width: parent.width - x
+                                            height: 1
+                                            color: Theme.hairline
+                                        }
+                                        RowLayout {
+                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                            spacing: 10
+                                            Icon {
+                                                text: Theme.icons[pageItem.modelData.icon]; size: Theme.iconLarge
+                                                color: pageItem.active ? Theme.accentLight : Theme.fgDim
+                                                Layout.preferredWidth: 20
+                                                horizontalAlignment: Text.AlignHCenter
+                                            }
+                                            UiLabel {
+                                                text: pageItem.modelData.name
+                                                font.weight: pageItem.active ? Font.DemiBold : Font.Normal
+                                                Layout.fillWidth: true
+                                            }
+                                            UiLabel {
+                                                visible: pageItem.count > 0
+                                                text: pageItem.count
+                                                mono: true
+                                                color: pageItem.modelData.id === "updates" ? Theme.accentLight : Theme.fgDim
+                                                font.pixelSize: Theme.fontSmall
+                                            }
+                                            // It opens a page
+                                            Icon {
+                                                visible: pageItem.cards
+                                                text: Theme.icons.chevronRight; size: Theme.iconMedium
+                                                color: Theme.fgMuted
+                                                Layout.rightMargin: 2
+                                            }
+                                        }
+                                        MouseArea {
+                                            id: pageMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: { Store.inSide = false; Store.page = pageItem.modelData.id; content.forceActiveFocus() }
+                                        }
                                     }
-                                    UiLabel {
-                                        visible: pageItem.count > 0
-                                        text: pageItem.count
-                                        mono: true
-                                        color: pageItem.modelData.id === "updates" ? Theme.accentLight : Theme.fgDim
-                                        font.pixelSize: Theme.fontSmall
-                                    }
-                                    // It opens a page
-                                    Icon {
-                                        visible: pageItem.cards
-                                        text: Theme.icons.chevronRight; size: Theme.iconMedium
-                                        color: Theme.fgMuted
-                                        Layout.rightMargin: 2
-                                    }
-                                }
-                                MouseArea {
-                                    id: pageMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: { Store.inSide = false; Store.page = pageItem.modelData.id; content.forceActiveFocus() }
                                 }
                             }
                         }

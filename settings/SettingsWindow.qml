@@ -373,16 +373,14 @@ LazyLoader {
                         function find() { target = pageRepeater.itemAt(Settings.page) }
                         Connections { target: Settings; function onPageChanged() { pageHighlight.find() } }
                         visible: !!target
-                        x: target ? pagesCol.x + target.x : 0
-                        y: target ? pagesCol.y + target.y : 0
-                        width: target ? target.width : 0
-                        height: target ? target.height : 0
-                        // In the grouped cards, the shape of the row it's on (round only at a card's ends)
-                        radius: win.single ? 0 : Theme.radiusMedium
-                        topLeftRadius: target ? target.topLeftRadius : radius
-                        topRightRadius: target ? target.topRightRadius : radius
-                        bottomLeftRadius: target ? target.bottomLeftRadius : radius
-                        bottomRightRadius: target ? target.bottomRightRadius : radius
+                        // In the grouped cards, inset in the row and round all round, as the focus on
+                        // a page's rows (OptionsPage's ring)
+                        readonly property real inset: win.single ? 3 : 0
+                        x: target ? pagesCol.x + target.x + inset : 0
+                        y: target ? pagesCol.y + target.y + inset : 0
+                        width: target ? target.width - 2 * inset : 0
+                        height: target ? target.height - 2 * inset : 0
+                        radius: win.single ? Theme.radiusLarge - inset : Theme.radiusMedium
                         color: Theme.selected
                         border.width: Theme.focusWidth
                         border.color: Settings.inList ? Theme.focusRing : "transparent"
