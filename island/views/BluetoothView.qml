@@ -12,7 +12,6 @@ View {
     id: v
     readonly property bool listShown: Bt.enabled && Bt.entries.length > 0
     wantW: 440
-    cornerRadius: 24
     wantH: 60 + (listShown ? list.implicitHeight + 8 : 40) + 30
 
     property var confirmForget: null

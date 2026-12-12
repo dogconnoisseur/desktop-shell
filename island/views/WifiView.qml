@@ -14,7 +14,6 @@ View {
     readonly property int visibleRows: Math.min(7, Wifi.networks.length)
     readonly property bool listShown: Wifi.enabled && Wifi.networks.length > 0
     wantW: 440
-    cornerRadius: 24
     wantH: 60 + (listShown ? visibleRows * rowH + (Wifi.asking || Wifi.trying ? askH : 0) + 8 : 40) + 30
 
     property string confirmForget: ""

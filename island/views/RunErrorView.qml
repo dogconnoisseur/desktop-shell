@@ -12,7 +12,6 @@ View {
     readonly property var err: Runner.error
     wantW: 440
     wantH: col.implicitHeight + 26
-    cornerRadius: 24
 
     readonly property bool kbd: IslandState.errorFocus && shown
     property int sel: 2                  // Dismiss, Restart, Go to line

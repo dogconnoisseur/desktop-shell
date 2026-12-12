@@ -11,7 +11,6 @@ View {
     readonly property var req: Claude.pending
     wantW: 400
     wantH: col.implicitHeight + 26
-    cornerRadius: 24
 
     ColumnLayout {
         id: col

@@ -31,7 +31,6 @@ View {
     readonly property int visibleCount: Math.min(4, Switcher.windows.length)
     wantW: Math.max(320, visibleCount * (cardW + gap) - gap + 28)
     wantH: 14 + cardH + 14
-    cornerRadius: 20
 
     onShownChanged: if (shown) keys.forceActiveFocus()
 

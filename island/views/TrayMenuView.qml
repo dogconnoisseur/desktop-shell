@@ -14,7 +14,6 @@ View {
     readonly property int sepH: 9
     readonly property var entries: Tray.entries
     wantW: 340
-    cornerRadius: 24
     wantH: 58 + Math.max(list.implicitHeight, 30) + 34
 
     onShownChanged: if (shown) keys.forceActiveFocus()

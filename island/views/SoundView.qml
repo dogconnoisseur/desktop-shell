@@ -9,7 +9,6 @@ import qs.components
 View {
     id: v
     wantW: 440
-    cornerRadius: 24
     wantH: 60 + (Sound.entries.length ? list.implicitHeight + 8 : 40) + 30
 
     onShownChanged: if (shown) keys.forceActiveFocus()

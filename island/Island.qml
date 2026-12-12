@@ -232,9 +232,10 @@ Item {
         height: Math.max(minH, animH)
         y: root.dot ? (root.atBottom ? -1 : 1) : 0
         Behavior on y { NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.ease } }
-        radius: root.current.cornerRadius >= 0
-            ? Math.min(height / 2, root.current.cornerRadius)
-            : Math.min(height / 2, Theme.islandMaxRadius)
+        // Round up to a one-line pop-up's height, then over the next 16 px to the windows' corners
+        radius: Math.min(height / 2, root.current.cornerRadius >= 0 ? root.current.cornerRadius
+            : Theme.pillMaxHeight / 2 - (Theme.pillMaxHeight / 2 - Theme.windowRadius)
+                * Math.max(0, Math.min(1, (height - Theme.pillMaxHeight) / 16)))
         color: "transparent"   // drawn by `backdrop` below
         clip: true
 

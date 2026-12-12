@@ -17,7 +17,6 @@ View {
     readonly property int cellH: 92
     readonly property int gridRows: Launcher.browsing ? Math.min(4, Math.ceil(Launcher.results.length / Launcher.gridColumns)) : 0
     wantW: 520
-    cornerRadius: 24
     // header + rows + 7px above the list + 14px below it
     wantH: 52 + (count > 0 ? count * rowH + 21 : 0) + (gridRows > 0 ? gridRows * cellH + 21 : 0)
 

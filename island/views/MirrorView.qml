@@ -10,7 +10,6 @@ View {
     id: v
     wantW: 380
     wantH: 226
-    cornerRadius: 28
 
     onShownChanged: if (shown) keys.forceActiveFocus()
     Item {
@@ -21,7 +20,7 @@ View {
     ClippingRectangle {
         anchors.fill: parent
         anchors.margins: 8
-        radius: 21
+        radius: Theme.radiusSmall   // inside the opened island's corners, 8 px in
         color: Theme.fill
 
         Loader {

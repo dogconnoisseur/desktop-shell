@@ -17,7 +17,6 @@ View {
     readonly property int labelW: 92        // "10–6:30 · 8.5h" right of the bars
     wantW: 480
     wantH: col.implicitHeight + 28
-    cornerRadius: 24
 
     onShownChanged: if (shown) keys.forceActiveFocus()
 

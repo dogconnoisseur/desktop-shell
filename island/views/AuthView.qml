@@ -11,7 +11,6 @@ View {
     readonly property var flow: Auth.flow
     wantW: 420
     wantH: col.implicitHeight + 26
-    cornerRadius: 24
 
     onShownChanged: if (shown) { pass.text = ""; wrong = false; pass.forceActiveFocus() }
 

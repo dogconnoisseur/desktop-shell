@@ -25,7 +25,11 @@ Singleton {
     // Layout
     readonly property int islandTop: 2
     readonly property int restHeight: 30      // resting island height (date/time and playing pills)
-    readonly property int islandMaxRadius: 30
+    // The opened island's corners: Hyprland's window rounding (~/.config/hypr/hyprland.lua), so
+    // a pop-up or the dashboard is shaped like the windows under it. Resting and one-line
+    // pills (up to pillMaxHeight) stay fully round, and it eases between the two as it grows.
+    readonly property int windowRadius: 10
+    readonly property int pillMaxHeight: 34
     readonly property int idleWidth: 110
     readonly property int mediaExtraWidth: 40   // playing pill = date/time pill + this
     readonly property int restExtraWidth: 14    // added to every resting pill's width

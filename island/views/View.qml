@@ -10,7 +10,7 @@ Item {
     property bool expanded: false
     property real wantW: 140
     property real wantH: Theme.restHeight
-    property real cornerRadius: -1   // -1: the pill picks (half its height, capped)
+    property real cornerRadius: -1   // -1: the pill picks (round when short, the windows' corners when open)
 
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
